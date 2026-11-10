@@ -1,0 +1,4 @@
+id = "meteo"
+nom = "Météo"
+api = 1
+page = true

@@ -1,0 +1,4 @@
+id = "syncthing"
+nom = "Syncthing"
+api = 1
+controles = ["syncthing"]

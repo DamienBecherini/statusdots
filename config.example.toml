@@ -1,0 +1,54 @@
+# Copy this file to config.toml, then adapt it. config.toml is ignored by git.
+# Secrets never go in this file: use a reference (env:NAME, file:/path, sops:file#NAME).
+
+[service]
+titre = "statusdots"
+port = 8300
+# ecoute = "0.0.0.0"              # default: 127.0.0.1 only
+# hotes = ["monitor.lan"]         # accepted Host headers when listening on the network
+
+# Free space of volumes: orange under 15 %, red under 5 %.
+[[controle]]
+type = "espace"
+groupe = "This machine"
+intervalle = 600
+volumes = [{ chemin = "/", nom = "System" }]
+
+# Websites: response code, response time, optional expected text.
+[[controle]]
+type = "http"
+groupe = "Web"
+intervalle = 300
+elements = [{ nom = "Example", url = "https://example.com/" }]
+
+# Router that answers instead of the site when it blocks this device (parental control, access hours).
+# Give a name found in its certificate, or its IP address. Without this, a blocked site is only "unreachable".
+# [reseau]
+# box = ["router.example", "192.0.2.1"]
+
+# Your own modules, relative to this file.
+# [modules]
+# chemins = ["modules"]
+
+# E-mail when a dot turns red.
+# [alertes]
+# smtp = "smtp.example.com"
+# utilisateur = "alerts@example.com"
+# expediteur = "alerts@example.com"
+# destinataires = ["you@example.com"]
+# mot_de_passe = "env:SMTP_PASSWORD"
+
+# New tab page, at /onglet. Without this section, there is no such page.
+[onglet]
+fond = "bing"                     # unsplash, bing, locales or aucun
+# unsplash = { cle = "env:UNSPLASH_ACCESS_KEY" }
+
+# A local application that the new tab page can start, stop and open.
+# [[service_local]]
+# id = "my-service"
+# nom = "My service"
+# commande = ["python", "-m", "http.server", "4410"]
+# dossier = "/path/to/my-service"
+# port = 4410
+# url = "http://127.0.0.1:4410/"
+# sante = "http://127.0.0.1:4410/"

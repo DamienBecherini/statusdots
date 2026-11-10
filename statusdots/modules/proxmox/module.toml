@@ -1,0 +1,4 @@
+id = "proxmox"
+nom = "Proxmox"
+api = 1
+controles = ["proxmox"]

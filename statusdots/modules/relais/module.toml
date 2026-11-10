@@ -1,0 +1,4 @@
+id = "relais"
+nom = "Relais entre postes"
+api = 1
+controles = ["distant", "battement"]

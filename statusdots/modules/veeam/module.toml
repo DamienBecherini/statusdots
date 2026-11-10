@@ -1,0 +1,5 @@
+id = "veeam"
+nom = "Veeam Agent"
+api = 1
+controles = ["veeam"]
+plateformes = ["windows"]

@@ -1,0 +1,16 @@
+/* Service local (ex. mon-service) : même présentation que l'IA locale */
+.mod-service { display: flex; flex-direction: column; gap: .35em; padding: .45em .8em; border-radius: 6px;
+               background: rgba(0, 0, 0, .45); min-width: 13em; }
+.mod-service .ligne { display: flex; align-items: center; gap: .55em; white-space: nowrap; }
+.mod-service .titre-ia { font-weight: 600; }
+.mod-service small { opacity: .8; }
+.mod-service .boutons { display: flex; align-items: center; gap: .5em; margin-top: .15em; }
+.mod-service button { font: inherit; font-size: .9em; color: var(--texte); background: rgba(255, 255, 255, .12);
+                      border: 1px solid rgba(255, 255, 255, .3); border-radius: 5px; padding: .15em .7em; cursor: pointer; }
+.mod-service button:hover, .mod-service button:focus-visible { background: rgba(255, 255, 255, .25); outline: none; }
+.mod-service button:disabled { opacity: .5; cursor: default; }
+.mod-service button.attente { opacity: .85; }
+.mod-service button.attente::before { content: ""; display: inline-block; width: .75em; height: .75em; margin-right: .45em;
+  vertical-align: -.1em; border-radius: 50%; border: 2px solid currentColor; border-top-color: transparent;
+  animation: tourne 1s linear infinite; }
+.mod-service .erreur-ia { font-size: .8em; color: var(--critique); white-space: pre-wrap; max-width: 30em; }
