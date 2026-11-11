@@ -93,3 +93,27 @@ def diffuser(flux, sujets, ecrire, arret=None, ping=PING):
         numero, signale = flux.attendre(numero, ping)
         if not signale:
             ecrire(": ping\n\n")
+
+
+def lire_sse(reponse, recevoir):
+    """Côté client : lit un flux SSE ligne à ligne (réponse HTTP itérable) ; recevoir(evenement, donnees JSON)
+    à chaque message, recevoir("ping", None) à chaque commentaire. Renvoie le `retry` conseillé (s) ou None."""
+    evenement, donnees, retry = "message", [], None
+    for brut in reponse:
+        ligne = brut.decode("utf-8").rstrip("\r\n")
+        if not ligne:
+            if donnees:
+                recevoir(evenement, json.loads("\n".join(donnees)))
+            evenement, donnees = "message", []
+        elif ligne.startswith(":"):
+            recevoir("ping", None)
+        else:
+            champ, _, valeur = ligne.partition(":")
+            valeur = valeur.removeprefix(" ")
+            if champ == "event":
+                evenement = valeur
+            elif champ == "data":
+                donnees.append(valeur)
+            elif champ == "retry" and valeur.isdigit():
+                retry = int(valeur) / 1000
+    return retry

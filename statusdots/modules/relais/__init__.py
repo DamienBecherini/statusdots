@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from statusdots.registre import Route
 
 from . import battement, distant
+from .abonnement import Abonnement
 from .postes import Postes, relancer_serveurs, relayer_action
 
 
@@ -32,6 +33,18 @@ def creer(ctx):
         moteur.sur_relance_complete.append(
             lambda: threading.Thread(target=relancer_serveurs, args=(moteur, distants), daemon=True).start())
         moteur.relais_actions.append(lambda tache: relayer_action(moteur, tache))
+    # Flux d'événements de chaque serveur (abonnement.py) : son état arrive en direct entre deux signes de vie.
+    moteur.abonnements_serveur = {}
+    for c in distants:
+        url = c["url"].rstrip("/")
+        if c.get("flux", True) and url not in moteur.abonnements_serveur:
+            moteur.abonnements_serveur[url] = Abonnement(
+                url, lambda c=c: ctx.secrets.lire(c.get("jeton", "SUPERVISION_JETON"), c),
+                lambda url=url: moteur.relancer(lambda x: x["type"] == "distant" and x["url"].rstrip("/") == url),
+                ca=c.get("ca"))
+    abonnements = list(moteur.abonnements_serveur.values())
     return {"controles": {"distant": distant,
                           "battement": SimpleNamespace(controler=lambda p, c: battement.controler(p, c, postes))},
-            "routes": routes(moteur, postes, jeton)}
+            "routes": routes(moteur, postes, jeton),
+            "demarrer": lambda: [a.demarrer() for a in abonnements],
+            "arreter": lambda redemarrage: [a.arreter() for a in abonnements]}
