@@ -26,16 +26,34 @@ import http.client
 import json
 import logging
 import shutil
+import socket
 import subprocess
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from statusdots.adaptateurs import plateformes
 from statusdots.ports import ServiceGere
 from statusdots.systeme import _SANS_FENETRE
 
 log = logging.getLogger(__name__)
+
+# Sous Windows, une connexion vers un port local fermé n'échoue qu'au bout d'environ 2 s (le système réessaie) :
+# un service arrêté faisait attendre toute la page. Un service qui écoute accepte la connexion en moins d'1 ms.
+CONNEXION_S = 0.3
+
+
+def ecoute(adresse: str) -> bool:
+    """Quelque chose écoute-t-il sur l'hôte et le port de cette adresse ? (réponse en CONNEXION_S au plus)"""
+    u = urlsplit(adresse)
+    try:
+        port = u.port or (443 if u.scheme == "https" else 80)
+        socket.create_connection((u.hostname or "127.0.0.1", port), timeout=CONNEXION_S).close()
+        return True
+    except (OSError, ValueError):
+        return False
 
 
 class ServiceLocal:
@@ -49,8 +67,11 @@ class ServiceLocal:
 
     def _sante(self):
         """Réponse de l'adresse de santé : dict ({} si ce n'est pas un objet JSON), ou None si elle ne répond pas."""
+        adresse = self.p.get("sante") or self.p["url"]
+        if not ecoute(adresse):
+            return None
         try:
-            with urllib.request.urlopen(self.p.get("sante") or self.p["url"], timeout=2) as r:
+            with urllib.request.urlopen(adresse, timeout=2) as r:
                 if not 200 <= r.status < 300:
                     return None
                 try:
@@ -122,6 +143,15 @@ class ServiceLocal:
         self.processus = None
         log.info("Service %s arrêté (pid %s)", self.id, ", ".join(map(str, sorted(pids))) or "aucun")
         return self.etat()
+
+
+def etats(services) -> list[dict]:
+    """États de plusieurs services, vérifiés en même temps (ordre gardé)."""
+    services = list(services)
+    if len(services) < 2:
+        return [s.etat() for s in services]
+    with ThreadPoolExecutor(max_workers=min(16, len(services))) as ex:
+        return list(ex.map(lambda s: s.etat(), services))
 
 
 def creer(config, dossier) -> dict[str, ServiceGere]:

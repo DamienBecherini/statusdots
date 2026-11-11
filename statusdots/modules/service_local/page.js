@@ -1,30 +1,63 @@
 "use strict";
-// Services locaux ([[service_local]] de la configuration, ex. mon-service) : état lu sur /api/services toutes
-// les 3 s pendant un démarrage, 15 s sinon ; un module affiche le service choisi dans ses réglages (le premier
-// déclaré par défaut), avec Lancer/Arrêter et Ouvrir.
+// Services locaux ([[service_local]] de la configuration, ex. mon-service) : état relu toutes les 2 s pendant un
+// démarrage, 15 s sinon ; un module affiche le service choisi dans ses réglages (le premier déclaré par défaut),
+// avec Lancer/Arrêter et Ouvrir. Chaque service est interrogé à part (/api/services/<id>) : un module s'affiche dès
+// que le sien répond, sans attendre les autres.
 const ETATS_SERVICE = { arrete: ["Arrêté", "inconnu"], demarrage: ["Démarrage…", "attention"], pret: ["En marche", "ok"],
                         erreur: ["Erreur", "critique"] };
-let servicesConnus = {}, ordreServices = [], prochainService = 0;
+let servicesConnus = {}, ordreServices = [], listeServices = null, prochainService = 0, majServicesEnCours = null;
 
-async function majServices() {
-  let liste = null;
-  try { const r = await fetch("/api/services"); liste = r.status === 404 ? [] : await r.json(); } catch { /* service de supervision injoignable */ }
-  if (Array.isArray(liste)) {
-    servicesConnus = Object.fromEntries(liste.map(s => [s.id, s]));
-    ordreServices = liste.map(s => s.id);
+// Services déclarés (id, nom, url), sans vérification : réponse immédiate, lue une fois.
+async function chargerListeServices() {
+  if (listeServices) return listeServices;
+  try {
+    const r = await fetch("/api/services?etat=0");
+    listeServices = r.status === 404 ? [] : await r.json();
+  } catch { return null; /* service de supervision injoignable */ }
+  ordreServices = listeServices.map(s => s.id);
+  return listeServices;
+}
+
+// Une seule mise à jour à la fois : au chargement, chaque module la demande.
+function majServices() {
+  majServicesEnCours ||= majServicesMaintenant().finally(() => { majServicesEnCours = null; });
+  return majServicesEnCours;
+}
+
+async function majServicesMaintenant() {
+  const liste = await chargerListeServices();
+  const modules = [...document.querySelectorAll(".mod-service")];
+  if (!liste) {
+    modules.forEach(el => afficherService(el, null, null));
+    prochainService = Date.now() + 15000;
+    return;
+  }
+  for (const el of modules) {
+    if (!ordreServices.includes(el.dataset.service)) el.dataset.service = ordreServices[0] || "";
+    const d = liste.find(s => s.id === el.dataset.service);
+    if (d && !servicesConnus[d.id]) el.querySelector(".titre-ia").textContent = d.nom;   // nom tout de suite
+    if (!d) afficherService(el, null, liste);
   }
   let actif = false, occupe = false;
-  document.querySelectorAll(".mod-service").forEach(el => {
-    const s = servicesConnus[el.dataset.service] || servicesConnus[ordreServices[0]];
-    if (s) el.dataset.service = s.id;
-    // Fin de l'attente : état visé atteint, erreur, ou délai dépassé.
-    const attente = el.dataset.attente;
-    if (attente && s && (s.etat === (attente === "demarrer" ? "pret" : "arrete") || s.etat === "erreur"
-                         || Date.now() > Number(el.dataset.attenteFin))) delete el.dataset.attente;
-    afficherService(el, s, liste);
-    actif ||= !!el.dataset.attente || (!!s && s.etat === "demarrage");
-    occupe ||= !!s?.occupe;
-  });
+  const ids = [...new Set(modules.map(el => el.dataset.service).filter(Boolean))];
+  await Promise.all(ids.map(async id => {
+    let s = null, joignable = true;
+    try {
+      const r = await fetch(`/api/services/${encodeURIComponent(id)}`);
+      if (r.ok) s = await r.json();
+    } catch { joignable = false; }
+    if (s) servicesConnus[id] = s;
+    for (const el of document.querySelectorAll(".mod-service")) {
+      if (el.dataset.service !== id) continue;
+      // Fin de l'attente : état visé atteint, erreur, ou délai dépassé.
+      const attente = el.dataset.attente;
+      if (attente && s && (s.etat === (attente === "demarrer" ? "pret" : "arrete") || s.etat === "erreur"
+                           || Date.now() > Number(el.dataset.attenteFin))) delete el.dataset.attente;
+      afficherService(el, s, joignable ? liste : null);
+      actif ||= !!el.dataset.attente || (!!s && s.etat === "demarrage");
+      occupe ||= !!s?.occupe;
+    }
+  }));
   prochainService = Date.now() + (actif ? 2000 : occupe ? 5000 : 15000);  // l'activité affichée (« lot 3/22 ») reste à jour
 }
 
@@ -93,7 +126,7 @@ Onglet.module({
   reglages(m) {
     const r = m.reglages || {};
     return champ("Service", ordreServices.length
-      ? `<select data-reglage="service">${ordreServices.map(id => `<option value="${echapper(id)}"${(r.service || ordreServices[0]) === id ? " selected" : ""}>${echapper(servicesConnus[id].nom)}</option>`).join("")}</select>`
+      ? `<select data-reglage="service">${ordreServices.map(id => `<option value="${echapper(id)}"${(r.service || ordreServices[0]) === id ? " selected" : ""}>${echapper((listeServices || []).find(s => s.id === id)?.nom || id)}</option>`).join("")}</select>`
       : '<p class="aide">Aucun service : ajouter une section [[service_local]] à config.toml.</p>',
       "Services déclarés dans config.toml ([[service_local]]) : seuls eux peuvent être lancés.");
   },

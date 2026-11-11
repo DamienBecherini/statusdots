@@ -5,7 +5,11 @@ import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from statusdots.ports import ServiceGere
-from statusdots.modules.service_local.service import ServiceLocal, creer
+import time
+
+from statusdots.modules.service_local import routes
+from statusdots.modules.service_local.service import ServiceLocal, creer, etats
+from statusdots.registre import Requete
 
 from .outils import CasEssai, port_libre
 
@@ -114,3 +118,37 @@ class Etats(CasEssai):
         p = {"id": "a", "url": "http://127.0.0.1:1/", "commande": ["x"]}
         self.assertEqual(list(creer({"service_local": [p]}, self.dossier)), ["a"])
         self.assertEqual(creer({}, self.dossier), {})
+
+
+class Rapidite(CasEssai):
+    """Un service arrêté ne doit pas faire attendre la page (Windows met ~2 s à refuser une connexion locale)."""
+
+    def service(self, ident, url):
+        return ServiceLocal({"id": ident, "url": url, "commande": [sys.executable, "-c", "pass"]}, self.dossier)
+
+    def test_service_arrete_vu_vite(self):
+        t = time.perf_counter()
+        self.assertEqual(self.service("a", f"http://127.0.0.1:{port_libre()}/").etat()["etat"], "arrete")
+        self.assertLess(time.perf_counter() - t, 1)
+
+    def test_etats_en_parallele_dans_l_ordre(self):
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), Repond200)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        self.addCleanup(httpd.server_close)
+        self.addCleanup(httpd.shutdown)
+        liste = [self.service("arrete1", f"http://127.0.0.1:{port_libre()}/"),
+                 self.service("pret", f"http://127.0.0.1:{httpd.server_port}/"),
+                 self.service("arrete2", f"http://127.0.0.1:{port_libre()}/")]
+        t = time.perf_counter()
+        self.assertEqual([(e["id"], e["etat"]) for e in etats(liste)],
+                         [("arrete1", "arrete"), ("pret", "pret"), ("arrete2", "arrete")])
+        self.assertLess(time.perf_counter() - t, 1.5)
+
+    def test_routes_liste_seule_et_un_service(self):
+        services = {"a": self.service("a", f"http://127.0.0.1:{port_libre()}/")}
+        r = {(x.methode, x.chemin): x.fonction for x in routes(services)}
+        req = lambda chemin, params=None: Requete("GET", chemin, params or {}, {}, None)
+        self.assertEqual(r[("GET", "/api/services")](req("/api/services", {"etat": ["0"]})),
+                         [{"id": "a", "nom": "a", "url": services["a"].p["url"]}])
+        self.assertEqual(r[("GET", "/api/services/")](req("/api/services/a"))["etat"], "arrete")
+        self.assertEqual(r[("GET", "/api/services/")](req("/api/services/inconnu"))[0], 404)
