@@ -20,21 +20,21 @@ class TestRegle(unittest.TestCase):
             self.assertTrue(self.permis(a), a)
 
     def test_reseau_sans_jeton_refuse(self):
-        self.assertFalse(self.permis("192.168.1.25"))
-        self.assertFalse(self.permis("192.168.1.25", "Bearer "))
-        self.assertFalse(self.permis("192.168.1.25", "Bearer mauvais"))
+        self.assertFalse(self.permis("203.0.113.25"))
+        self.assertFalse(self.permis("203.0.113.25", "Bearer "))
+        self.assertFalse(self.permis("203.0.113.25", "Bearer mauvais"))
 
     def test_reseau_avec_jeton(self):
-        self.assertTrue(self.permis("192.168.1.25", f"Bearer {JETON}"))
-        self.assertTrue(self.permis("192.168.1.25", f"bearer {JETON}"))
+        self.assertTrue(self.permis("203.0.113.25", f"Bearer {JETON}"))
+        self.assertTrue(self.permis("203.0.113.25", f"bearer {JETON}"))
 
     def test_jeton_du_service_introuvable(self):
-        self.assertFalse(serveur.ecriture_sans_origine_permise("192.168.1.25", f"Bearer {JETON}", lambda: None))
+        self.assertFalse(serveur.ecriture_sans_origine_permise("203.0.113.25", f"Bearer {JETON}", lambda: None))
 
     def test_jeton_lu_seulement_s_il_sert(self):
         lu = mock.Mock(return_value=JETON)
         serveur.ecriture_sans_origine_permise("127.0.0.1", "", lu)
-        serveur.ecriture_sans_origine_permise("192.168.1.25", "", lu)
+        serveur.ecriture_sans_origine_permise("203.0.113.25", "", lu)
         lu.assert_not_called()
 
 
@@ -50,7 +50,7 @@ class TestServeurVuDuReseau(CasEssai):
         p.start()
         self.addCleanup(p.stop)
         reseau = mock.patch.object(serveur, "ecriture_sans_origine_permise",
-                                   side_effect=lambda _a, aut, j: serveur_reel("192.168.1.25", aut, j))
+                                   side_effect=lambda _a, aut, j: serveur_reel("203.0.113.25", aut, j))
         reseau.start()
         self.addCleanup(reseau.stop)
 
@@ -71,7 +71,7 @@ serveur_reel = serveur.ecriture_sans_origine_permise
 
 class TestLePCEnvoieLeJeton(unittest.TestCase):
     def test_relance_et_action_relayees(self):
-        distant = {"url": "http://192.168.1.198:8300", "jeton": "env:ESSAI_JETON_SUPERVISION"}
+        distant = {"url": "http://203.0.113.198:8300", "jeton": "env:ESSAI_JETON_SUPERVISION"}
         with mock.patch.dict("os.environ", {"ESSAI_JETON_SUPERVISION": JETON}), \
                 mock.patch.object(postes, "json_api") as api, mock.patch.object(postes.time, "sleep"):
             postes.relancer_serveurs(mock.Mock(), [distant])
