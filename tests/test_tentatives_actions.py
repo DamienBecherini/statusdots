@@ -88,6 +88,13 @@ class TestActions(unittest.TestCase):
         {"tache": "Deverrouillage", "libelle": "Déverrouiller", "si": "dépôt verrouillé"}]},
         "action": None}
 
+    def test_condition_sauf_change_le_libelle(self):
+        c = {"actions": {"R": [{"tache": "S", "libelle": "Lancer", "sauf": "verrouillé"},
+                               {"tache": "S", "libelle": "Déverrouiller et relancer", "si": "verrouillé"}]}}
+        self.assertEqual([a["libelle"] for a in actions_du(c, "R", {"valeur": "dépôt VERROUILLÉ"})],
+                         ["Déverrouiller et relancer"])
+        self.assertEqual([a["libelle"] for a in actions_du(c, "R", {"valeur": "il y a 2 h"})], ["Lancer"])
+
     def test_condition_si(self):
         verrouille = {"valeur": "échec le 11/11 : rotation : Dépôt verrouillé", "detail": ""}
         normal = {"valeur": "il y a 2 h", "detail": "Dernière tentative : réussie"}

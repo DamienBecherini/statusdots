@@ -4,10 +4,12 @@ Un contrôle déclare ses actions dans la configuration, par titre de résultat 
     actions = { "Documents (restic)" = { tache = "Sauvegarde des documents", libelle = "Lancer la sauvegarde" } }
 ou `action = { … }` pour tous ses résultats. `confirmer` (facultatif) : avertissement affiché avant le
 lancement (ex. « WSL va être arrêté »). Plusieurs boutons : une liste, ex.
-    actions = { "Documents (restic)" = [{ tache = "Sauvegarde…", libelle = "Lancer" },
-                                        { tache = "Déverrouillage…", libelle = "Déverrouiller", si = "dépôt verrouillé" }] }
-`si` (facultatif) : expression régulière cherchée (sans tenir compte de la casse) dans la valeur et le détail
-du résultat ; le bouton n'est proposé que si elle s'y trouve (ex. seulement quand le dépôt est verrouillé).
+    actions = { "Documents (restic)" = [
+        { tache = "Sauvegarde…", libelle = "Lancer la sauvegarde", sauf = "dépôt verrouillé" },
+        { tache = "Sauvegarde…", libelle = "Déverrouiller et relancer", si = "dépôt verrouillé" }] }
+`si`, `sauf` (facultatifs) : expressions régulières cherchées (sans tenir compte de la casse) dans la valeur et
+le détail du résultat ; le bouton n'est proposé que si `si` s'y trouve et que `sauf` ne s'y trouve pas. Une même
+tâche peut ainsi changer de libellé selon la situation.
 
 Deux sortes d'actions, désignées par `tache` (leur nom, le seul que la page transmet) :
 - sans `hote` : `tache` est une tâche planifiée Windows, démarrée par Start-ScheduledTask (supervision du PC) ;
@@ -37,12 +39,14 @@ def _liste(x):
 
 def actions_du(controle, titre, resultat=None):
     """Actions déclarées pour un résultat (par son titre), dans l'ordre ; avec `resultat`, seulement celles
-    dont la condition `si` est remplie."""
+    dont les conditions `si` et `sauf` sont remplies."""
     declarees = _liste((controle.get("actions") or {}).get(titre) or controle.get("action"))
     if resultat is None:
         return declarees
     texte = f"{resultat.get('valeur', '')}\n{resultat.get('detail', '')}"
-    return [a for a in declarees if not a.get("si") or re.search(a["si"], texte, re.IGNORECASE)]
+    trouve = lambda motif: re.search(motif, texte, re.IGNORECASE) is not None  # noqa: E731
+    return [a for a in declarees
+            if (not a.get("si") or trouve(a["si"])) and (not a.get("sauf") or not trouve(a["sauf"]))]
 
 
 def action_du(controle, titre, resultat=None):
