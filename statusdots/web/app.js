@@ -74,8 +74,10 @@ async function chargerHistorique(cle, liste) {
 // Action d'un contrôle (tâche planifiée Windows déclarée dans la configuration, ex. relancer une
 // sauvegarde). Avec « confirmer » : un 1er clic affiche l'avertissement, un 2e dans les 6 s lance.
 // « En cours » vient du service, jusqu'à la fin de la tâche ; la pastille est alors recalculée.
-function boutonAction(c) {
-  const a = c.action, repos = a.en_cours ? "En cours…" : a.libelle || "Lancer";
+// Un résultat peut en avoir plusieurs (c.actions, ex. « Lancer » et « Déverrouiller ») : un bouton chacune.
+const actionsDe = c => c.actions || (c.action ? [c.action] : []);
+function boutonAction(c, a = c.action) {
+  const repos = a.en_cours ? "En cours…" : a.libelle || "Lancer";
   const b = el("button", "action" + (a.en_cours ? " en-cours" : ""), repos);
   b.type = "button";
   b.disabled = a.en_cours;
@@ -124,7 +126,7 @@ function detail(c) {
   if (c.detail) d.append(el("pre", "", c.detail));
   const materiel = ficheMateriel(c.cle, dernier);
   if (materiel) d.append(partie("materiel", "Matériel et usages", materiel));
-  if (c.action) { const p = el("p", "actions"); p.append(boutonAction(c)); d.append(p); }
+  if (actionsDe(c).length) { const p = el("p", "actions"); p.append(...actionsDe(c).map(a => boutonAction(c, a))); d.append(p); }
   d.append(el("p", "discret", `Mesuré le ${heure(c.mesure)}${c.duree != null ? ` en ${c.duree} s` : ""}.`));
   if (c.fiche) {
     const p = el("p"), a = el("a", "", "Ouvrir la fiche de procédure");
@@ -224,7 +226,11 @@ function carteProbleme(c, groupe) {
   if (ico) nom.append(icone(ico));
   nom.append(nomControle(c));
   texte.append(el("small", "contexte", groupe), nom, el("span", "valeur-pb", c.valeur));
-  if (c.action) texte.append(boutonAction(c));
+  if (actionsDe(c).length) {
+    const boutons = el("span", "actions-pb");
+    boutons.append(...actionsDe(c).map(a => boutonAction(c, a)));
+    texte.append(boutons);
+  }
   b.append(el("span", "pastille " + c.etat), texte);
   b.addEventListener("click", () => allerA(c.cle, groupe));
   return b;

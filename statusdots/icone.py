@@ -2,10 +2,13 @@
 import threading
 import webbrowser
 from datetime import datetime
+from urllib.parse import quote
 
 import pystray
 from PIL import Image, ImageDraw
 
+from . import notification_windows
+from .modele import ETATS
 from .preferences import THEMES
 
 COULEURS = {"ok": "#2e9e5b", "inconnu": "#8a8f98", "attention": "#e8a33d", "critique": "#d64545"}
@@ -76,12 +79,35 @@ def lancer(moteur, url, arret, prefs, bureau=None, redemarrer=None):
     # Pastille passée au rouge : notification ; revenue (vert ou orange) : une seconde, avec les heures
     # de la panne. Les pastilles du serveur (distant/…) disent « serveur » : Internet coupé côté serveur
     # se distingue ainsi de celui du PC (alerte = false, pas de notification).
-    pannes = {}
+    # Pastille qui a des actions (relancer une sauvegarde…) et qui passe à l'orange ou au rouge : notification
+    # persistante, avec un bouton par action (sans `confirmer`), si le poste a un gestionnaire de liens
+    # (`protocole_actions` de [service], voir notification_windows.py) ; retirée quand elle revient au vert.
+    pannes, persistantes = {}, set()
+    protocole = moteur.service.get("protocole_actions")
+
+    def boutons(r):
+        if not protocole:
+            return []
+        actions = moteur.boutons_de(moteur.controles[r["source"]], r).get("actions", [])
+        return [(a.get("libelle") or "Lancer", f"{protocole}:action/{quote(a['tache'], safe='')}")
+                for a in actions if not a.get("confirmer")]
 
     def alerter(cle, ancien, r):
         if not moteur.alerte(r):
             return
         titre = r["titre"] + (" (serveur)" if cle.startswith("distant/") else "")
+        liste = boutons(r) if r["etat"] in ("attention", "critique") else []
+        if liste and ETATS.index(r["etat"]) > ETATS.index(ancien or "ok"):
+            if r["etat"] == "critique":
+                pannes.setdefault(cle, datetime.now())
+            persistantes.add(cle)
+            notification_windows.afficher(
+                cle, f"{'✖' if r['etat'] == 'critique' else '⚠'} {titre}", r["valeur"],
+                "Supervision : reste affichée jusqu'à un clic", liste, url)
+            return
+        if cle in persistantes and r["etat"] == "ok":
+            persistantes.discard(cle)
+            notification_windows.retirer(cle)
         if r["etat"] == "critique" and ancien != "critique":
             pannes[cle] = datetime.now()
             icone.notify(r["valeur"], f"✖ {titre}")

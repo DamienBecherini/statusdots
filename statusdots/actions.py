@@ -3,7 +3,11 @@
 Un contrôle déclare ses actions dans la configuration, par titre de résultat :
     actions = { "Documents (restic)" = { tache = "Sauvegarde des documents", libelle = "Lancer la sauvegarde" } }
 ou `action = { … }` pour tous ses résultats. `confirmer` (facultatif) : avertissement affiché avant le
-lancement (ex. « WSL va être arrêté »).
+lancement (ex. « WSL va être arrêté »). Plusieurs boutons : une liste, ex.
+    actions = { "Documents (restic)" = [{ tache = "Sauvegarde…", libelle = "Lancer" },
+                                        { tache = "Déverrouillage…", libelle = "Déverrouiller", si = "dépôt verrouillé" }] }
+`si` (facultatif) : expression régulière cherchée (sans tenir compte de la casse) dans la valeur et le détail
+du résultat ; le bouton n'est proposé que si elle s'y trouve (ex. seulement quand le dépôt est verrouillé).
 
 Deux sortes d'actions, désignées par `tache` (leur nom, le seul que la page transmet) :
 - sans `hote` : `tache` est une tâche planifiée Windows, démarrée par Start-ScheduledTask (supervision du PC) ;
@@ -15,6 +19,7 @@ jamais une commande. Pendant l'exécution, le résultat porte « en_cours » ; �
 déclarent l'action sont relancés, pour que la pastille reflète aussitôt le résultat.
 """
 import logging
+import re
 import subprocess
 import threading
 import time
@@ -26,13 +31,27 @@ log = logging.getLogger(__name__)
 DUREE_MAX = 6 * 3600  # au-delà, on cesse de suivre l'action (elle continue de tourner)
 
 
-def action_du(controle, titre):
-    """Action déclarée pour un résultat (par son titre), ou None."""
-    return (controle.get("actions") or {}).get(titre) or controle.get("action")
+def _liste(x):
+    return x if isinstance(x, list) else ([x] if x else [])
+
+
+def actions_du(controle, titre, resultat=None):
+    """Actions déclarées pour un résultat (par son titre), dans l'ordre ; avec `resultat`, seulement celles
+    dont la condition `si` est remplie."""
+    declarees = _liste((controle.get("actions") or {}).get(titre) or controle.get("action"))
+    if resultat is None:
+        return declarees
+    texte = f"{resultat.get('valeur', '')}\n{resultat.get('detail', '')}"
+    return [a for a in declarees if not a.get("si") or re.search(a["si"], texte, re.IGNORECASE)]
+
+
+def action_du(controle, titre, resultat=None):
+    """Première action applicable à un résultat, ou None."""
+    return next(iter(actions_du(controle, titre, resultat)), None)
 
 
 def _declarees(controle):
-    return [a for a in [controle.get("action"), *(controle.get("actions") or {}).values()] if a]
+    return [a for x in [controle.get("action"), *(controle.get("actions") or {}).values()] for a in _liste(x)]
 
 
 def _ssh(hote, mot):

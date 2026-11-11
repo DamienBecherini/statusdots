@@ -206,6 +206,9 @@ button.action.arme { border-color: var(--attention); color: color-mix(in srgb, v
 button.action:disabled { cursor: default; color: var(--discret); }
 .detail .actions { margin: 8px 0; }
 .detail .actions button.action { margin-top: 0; }
+/* Boutons d'un point à traiter (« Lancer », « Déverrouiller »…) : côte à côte, à la ligne si besoin */
+.actions-pb { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.actions-pb button.action { margin-top: 0; }
 
 /* Mise en évidence de la pastille visée et de son cadre */
 @keyframes eclat {

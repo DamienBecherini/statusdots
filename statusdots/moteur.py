@@ -10,7 +10,7 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
 
-from .actions import action_du
+from .actions import actions_du
 from .modele import Indisponible, age_max, effectif, pire, transitions
 from .registre import Registre
 
@@ -181,17 +181,22 @@ class Moteur:
                 "contenu": (r.get("donnees") or {}).get("contenu"),
                 "avec_valeur": bool((r.get("donnees") or {}).get("avec_valeur")),
                 **({"onglet": False} if c.get("onglet") is False else {}),
-                **({"action": {**a, "en_cours": a["tache"] in self.actions_en_cours}}
-                   if (a := action_du(c, r["titre"])) else
-                   # pastille relayée du serveur : son bouton, en cours chez lui ou relayé d'ici à l'instant
-                   {"action": {**a, "en_cours": bool(a.get("en_cours")) or a["tache"] in self.actions_en_cours}}
-                   if (a := (r.get("donnees") or {}).get("action_serveur")) else {}),
+                **self.boutons_de(c, r),
             })
         icones = self.service.get("icones_groupes", {})
         liste = [{"nom": n, "etat": pire(x["etat"] for x in groupes[n]), "controles": groupes[n],
                   "icone": icones.get(n, "")} for n in ordre if n in groupes]
         return {"global": pire(g["etat"] for g in liste), "hote": socket.gethostname(),
                 "maj": _iso(now), "groupes": liste}
+
+    def boutons_de(self, c, r):
+        """Boutons d'un résultat : « actions » (toutes celles dont la condition est remplie, dans l'ordre) et
+        « action » (la première : relais vers le PC, vue schéma). Pastille relayée du serveur : son bouton, en
+        cours chez lui ou relayé d'ici à l'instant."""
+        liste = [{**a, "en_cours": a["tache"] in self.actions_en_cours} for a in actions_du(c, r["titre"], r)]
+        if not liste and (a := (r.get("donnees") or {}).get("action_serveur")):
+            liste = [{**a, "en_cours": bool(a.get("en_cours")) or a["tache"] in self.actions_en_cours}]
+        return {"action": liste[0], "actions": liste} if liste else {}
 
     def alerte(self, r):
         """Le contrôle de ce résultat prévient-il (notification, e-mail, état envoyé au serveur) ?
