@@ -3,10 +3,18 @@ import json
 import logging
 import time
 
+from statusdots import jetons
 from statusdots.modele import Indisponible
 from statusdots.reseau import json_api
 
 log = logging.getLogger(__name__)
+
+
+def _autorisation(distant):
+    """En-tête du jeton partagé avec le serveur (le même que le signe de vie) : le serveur refuse un POST
+    venu du réseau sans lui."""
+    jeton = jetons.lire(distant.get("jeton", "SUPERVISION_JETON"), distant)
+    return {"Authorization": f"Bearer {jeton}"} if jeton else {}
 
 
 class Postes:
@@ -35,7 +43,7 @@ def relancer_serveurs(moteur, distants):
     """Relance complète sur le PC : le serveur relance aussi les siens, puis on relit son état une fois ses mesures faites."""
     for c in distants:
         try:
-            json_api(c["url"].rstrip("/") + "/api/relancer", corps={}, timeout=5)
+            json_api(c["url"].rstrip("/") + "/api/relancer", _autorisation(c), corps={}, timeout=5)
         except Indisponible as e:
             log.warning("Relance du serveur %s impossible : %s", c["url"], e)
     for attente in (15, 45):  # les contrôles ssh du serveur prennent quelques secondes, les sites plus
@@ -51,7 +59,8 @@ def relayer_action(moteur, tache):
     if distant is None:
         return None
     try:
-        json_api(distant["url"].rstrip("/") + "/api/action", corps={"tache": tache}, timeout=30)
+        json_api(distant["url"].rstrip("/") + "/api/action", _autorisation(distant), corps={"tache": tache},
+                 timeout=30)
     except Indisponible as e:
         raise ValueError(f"lancement impossible sur le serveur : {e}") from e
     log.info("Action « %s » relayée au serveur", tache)

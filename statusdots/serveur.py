@@ -25,6 +25,7 @@ Service du serveur (sans section [onglet]) : seules les routes ci-dessus existen
                           configuration, tâche planifiée Windows ou commande SSH, voir actions.py) ; PC et serveur
   GET  /api/onglet/pages  fichiers page.js et page.css des modules actifs ; /modules/<id>/page.js|page.css : ces fichiers
 """
+import hmac
 import io
 import json
 import logging
@@ -36,12 +37,27 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import emplacement
+from . import emplacement, jetons
 from .adaptateurs import plateformes
 from .registre import Requete
 
 WEB = Path(__file__).parent / "web"
 log = logging.getLogger(__name__)
+
+
+def ecriture_sans_origine_permise(adresse, autorisation, jeton):
+    """POST sans en-tête Origin : tout navigateur l'envoie, donc c'est un programme. Accepté depuis ce poste
+    même (PC : lien des notifications, outils locaux), ou avec le jeton partagé (« Authorization: Bearer »,
+    ex. le PC qui relaie une action ou une relance au serveur). Sinon, n'importe quel appareil du réseau
+    pourrait lancer les actions déclarées du serveur. `jeton` : fonction qui le lit, appelée seulement
+    s'il sert (sops : une ou deux secondes la première fois)."""
+    if adresse in ("127.0.0.1", "::1") or adresse.startswith("::ffff:127."):
+        return True
+    fourni = autorisation[7:].strip() if autorisation[:7].lower() == "bearer " else ""
+    if not fourni:
+        return False
+    attendu = jeton()
+    return bool(attendu) and hmac.compare_digest(fourni.encode(), attendu.encode())
 
 
 class _Serveur(ThreadingHTTPServer):
@@ -69,6 +85,8 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
     noms = {"127.0.0.1", "localhost", *hotes}
     hotes_ok = {f"{h}:{port}" for h in noms}
     origines = {f"http://{h}" for h in hotes_ok}
+    svc = moteur.service
+    jeton_du_service = lambda: jetons.lire(svc.get("jeton", "SUPERVISION_JETON"), svc)  # noqa: E731
 
     class Gestionnaire(BaseHTTPRequestHandler):
         def log_message(self, *args):
@@ -88,10 +106,13 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
             # Pas d'en-tête CORS : seules nos propres pages lisent l'API. Le contrôle de l'en-tête
             # Host bloque en plus le « DNS rebinding » (un site qui se ferait passer pour 127.0.0.1).
             # Pour les écritures (POST), l'en-tête Origin doit être le nôtre : un autre site ouvert dans
-            # le navigateur ne peut pas ajouter ou supprimer des tâches à notre place.
+            # le navigateur ne peut pas ajouter ou supprimer des tâches à notre place. Sans Origin (un
+            # programme) : ce poste même, ou le jeton partagé (ecriture_sans_origine_permise).
             origine = self.headers.get("Origin")
-            if (self.headers.get("Host") in hotes_ok
-                    and (self.command == "GET" or origine is None or origine in origines)):
+            if self.headers.get("Host") in hotes_ok and (
+                    self.command == "GET" or origine in origines
+                    or (origine is None and ecriture_sans_origine_permise(
+                        self.client_address[0], self.headers.get("Authorization", ""), jeton_du_service))):
                 return False
             self._envoyer(403, {"erreur": "hôte refusé"})
             return True
