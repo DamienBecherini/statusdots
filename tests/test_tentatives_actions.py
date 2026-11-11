@@ -125,6 +125,12 @@ class TestNotificationXml(unittest.TestCase):
         self.assertIn('scenario="reminder"', x)
         self.assertIn('arguments="dismiss"', x)
 
+    def test_montrer_refuse_un_groupe_douteux(self):
+        with self.assertRaises(ValueError):
+            notification_windows.montrer("x", "<toast/>", "a'; Remove-Item")
+        with self.assertRaises(ValueError):
+            notification_windows.retirer("x", "a b")
+
     def test_etiquette_stable_et_courte(self):
         e = notification_windows.etiquette("fraicheur/Sauvegarde (restic)")
         self.assertEqual(e, notification_windows.etiquette("fraicheur/Sauvegarde (restic)"))

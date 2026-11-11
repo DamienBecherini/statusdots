@@ -7,6 +7,9 @@ POST /api/action (ex. supervision/lien-action.ps1, déclaré par supervision/ins
 « Ouvrir » : le tableau de bord ; « Fermer » : rien. Au retour au vert, la notification est retirée.
 Affichées par PowerShell (API WinRT, identifiant d'application de Windows PowerShell : rien à installer),
 dans un fil, pour ne jamais bloquer le moteur.
+
+`montrer(cle, xml, groupe)` affiche une notification dont un module fournit le XML complet (ex. module agenda :
+bouton « Reporter » géré par Windows) ; `retirer(cle, groupe)` la retire.
 """
 import base64
 import hashlib
@@ -62,18 +65,27 @@ def _powershell(script):
     threading.Thread(target=executer, daemon=True, name="notification").start()
 
 
-def afficher(cle, titre, texte, attribution, boutons, ouvrir):
-    """Affiche (ou remplace, même pastille) une notification persistante avec boutons."""
-    contenu = base64.b64encode(xml(titre, texte, attribution, boutons, ouvrir).encode("utf-8")).decode()
+def montrer(cle, contenu_xml, groupe=GROUPE):
+    """Affiche (ou remplace, même clé et même groupe) une notification à partir de son XML complet."""
+    if not groupe.replace("-", "").isalnum():
+        raise ValueError(f"groupe de notification invalide : {groupe!r}")
+    contenu = base64.b64encode(contenu_xml.encode("utf-8")).decode()
     _powershell(_ENTETE +
                 f"$xml = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String('{contenu}'))\n"
                 "$doc = New-Object Windows.Data.Xml.Dom.XmlDocument\n$doc.LoadXml($xml)\n"
                 "$n = [Windows.UI.Notifications.ToastNotification]::new($doc)\n"
-                f"$n.Group = '{GROUPE}'\n$n.Tag = '{etiquette(cle)}'\n"
+                f"$n.Group = '{groupe}'\n$n.Tag = '{etiquette(cle)}'\n"
                 "[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($appId).Show($n)\n")
 
 
-def retirer(cle):
-    """Retire du centre de notifications la notification persistante d'une pastille (revenue au vert)."""
+def afficher(cle, titre, texte, attribution, boutons, ouvrir):
+    """Affiche (ou remplace, même pastille) une notification persistante avec boutons."""
+    montrer(cle, xml(titre, texte, attribution, boutons, ouvrir))
+
+
+def retirer(cle, groupe=GROUPE):
+    """Retire du centre de notifications la notification d'une pastille (revenue au vert) ou d'un module."""
+    if not groupe.replace("-", "").isalnum():
+        raise ValueError(f"groupe de notification invalide : {groupe!r}")
     _powershell(_ENTETE + "[Windows.UI.Notifications.ToastNotificationManager]::History.Remove("
-                f"'{etiquette(cle)}', '{GROUPE}', $appId)\n")
+                f"'{etiquette(cle)}', '{groupe}', $appId)\n")
