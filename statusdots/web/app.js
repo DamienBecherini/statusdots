@@ -530,10 +530,12 @@ addEventListener("resize", () => {
   afficher(dernier, true);
 });
 
-async function actualiser() {
+// etat : celui poussé par le flux (flux.js) ; absent, il est lu ; null : service injoignable.
+async function actualiser(etat) {
   try {
-    const r = await fetch("/api/etat");
-    afficher(await r.json());
+    const e = etat === undefined ? await (await fetch("/api/etat")).json() : etat;
+    if (!e) throw new Error("service injoignable");
+    afficher(e);
     const h = await (await fetch("/api/historique")).json();
     const liste = document.getElementById("historique");
     if (liste.dataset.empreinte !== JSON.stringify(h.slice(0, 15))) {
@@ -556,7 +558,7 @@ async function relancerControles() {
   await fetch("/api/relancer", { method: "POST" });
   while (Date.now() - debut < 60000) {
     await new Promise(ok => setTimeout(ok, 1500));
-    await actualiser();
+    if (!Flux.ouvert) await actualiser();    // avec le flux, les résultats arrivent seuls (dernier à jour)
     const controles = dernier ? dernier.groupes.flatMap(g => g.controles) : [];
     if (controles.length && controles.every(c => c.note || new Date(c.mesure) >= debut - 1000)) break;
   }
@@ -614,5 +616,6 @@ if (WIDGET) {
   });
 }
 
+// État poussé par le service à la connexion puis à chaque changement (flux.js), au lieu d'une lecture toutes les 15 s.
 actualiser();
-setInterval(actualiser, 15000);
+Flux.abonner("etat", e => actualiser(e), "/api/etat");

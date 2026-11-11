@@ -97,10 +97,12 @@ class Actions:
                 self.plateforme.lancer_tache(tache)
         except Exception as e:
             self.moteur.actions_en_cours.pop(tache, None)
+            self.moteur.flux.signaler("etat")
             raise ValueError(f"lancement impossible : {e}") from e
         log.info("Action lancée depuis la page : « %s »%s", tache, f" sur {a['hote']}" if a.get("hote") else "")
         threading.Thread(target=self._suivre, args=(tache, a), daemon=True, name="action").start()
         self.moteur.reveil.set()
+        self.moteur.flux.signaler("etat")
         return {"ok": True}
 
     def _suivre(self, tache, a):
@@ -124,5 +126,6 @@ class Actions:
                 break
             time.sleep(10)
         self.moteur.actions_en_cours.pop(tache, None)
+        self.moteur.flux.signaler("etat")
         log.info("Action « %s » : %s", tache, fin)
         self.moteur.relancer(lambda c: any(x["tache"] == tache for x in _declarees(c)))

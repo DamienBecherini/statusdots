@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from .actions import actions_du
+from .flux import Flux
 from .modele import Indisponible, age_max, effectif, pire, transitions
 from .registre import Registre
 
@@ -41,6 +42,7 @@ class Moteur:
         self.derniers_etats = {}      # cle → état effectif, pour détecter les changements
         self.actions_en_cours = {}    # tâche planifiée lancée depuis la page → horodatage (actions.py)
         self.sur_relance_complete = []  # fonctions sans argument appelées quand tous les contrôles sont relancés
+        self.flux = Flux()            # flux d'événements des pages (flux.py) : signalé après chaque mesure
         self.relais_actions = []      # fonctions(tache) pour une action déclarée ailleurs : réponse, ou None si elle n'est pas la leur
         self._charger()
         self.registre = registre or Registre(config, self)
@@ -135,6 +137,7 @@ class Moteur:
             self.en_cours.discard(i)
             self._sauver()
         self.reveil.set()
+        self.flux.signaler("etat")
         for f in self.apres_mesure:
             try:
                 f()

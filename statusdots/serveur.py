@@ -4,6 +4,8 @@
   GET  /static/<fichier>  fichiers de web/
   GET  /api/etat          état de tous les contrôles, regroupés
   GET  /api/historique    changements d'état récents (?cle=… pour un seul contrôle)
+  GET  /api/flux?sujets=etat,onglet,…  flux d'événements (SSE, voir flux.py) : état complet de chaque sujet
+                          à la connexion, puis à chaque changement ; sujets des modules (ex. ia) compris
   POST /api/relancer      relance tous les contrôles maintenant
 Les modules ajoutent leurs routes (registre.Route) : /api/battement (relais), /api/ia (ia_locale), /api/services (service_local), /api/taches, /api/connexion.
 Service du serveur (sans section [onglet]) : seules les routes ci-dessus existent.
@@ -38,6 +40,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import emplacement, jetons
+from .flux import MAX_ABONNES, diffuser
 from .adaptateurs import plateformes
 from .registre import Requete
 
@@ -82,6 +85,12 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
         fonds = Fonds(onglet, prefs, reglages.fond, locales, exclusions)
     from .actions import Actions
     lanceur = Actions(moteur)  # aussi sur le serveur : actions déclarées par sa configuration
+    # Sujets du flux d'événements : l'état (le même que /api/etat ; « maj », l'heure de génération, ne compte
+    # pas comme un changement) et, avec la page Nouvel onglet, ses réglages (onglets ouverts synchronisés).
+    moteur.flux.sujet("etat", lambda: {**moteur.etat(), "theme": prefs.theme if prefs else "auto",
+                                         "page": page or {}}, ignorer=("maj",))
+    if complet:
+        moteur.flux.sujet("onglet", lambda: {"reglages": reglages.lire()})
     noms = {"127.0.0.1", "localhost", *hotes}
     hotes_ok = {f"{h}:{port}" for h in noms}
     origines = {f"http://{h}" for h in hotes_ok}
@@ -187,11 +196,37 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                 return True
             return False
 
+        def _flux(self, sujets):
+            """Flux SSE : tient la connexion (un fil du service) jusqu'au départ du client."""
+            connus = [s for s in dict.fromkeys(sujets) if s in moteur.flux.sources]
+            if not connus:
+                return self._envoyer(400, {"erreur": "sujets possibles : " + ", ".join(moteur.flux.sources)})
+            if not moteur.flux.entrer():
+                return self._envoyer(503, {"erreur": f"plus de {MAX_ABONNES} abonnés au flux"})
+            try:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-store")
+                self.send_header("X-Accel-Buffering", "no")
+                self.end_headers()
+
+                def ecrire(texte):
+                    self.wfile.write(texte.encode("utf-8"))
+                    self.wfile.flush()
+                diffuser(moteur.flux, connus, ecrire)
+            except OSError:          # client parti (onglet fermé ou masqué, veille) : fin normale
+                pass
+            finally:
+                moteur.flux.sortir()
+                self.close_connection = True
+
         def do_GET(self):
             if self._route_traitee():
                 return
             url = urllib.parse.urlsplit(self.path)
             q = urllib.parse.parse_qs(url.query)
+            if url.path == "/api/flux":
+                return self._flux(",".join(q.get("sujets", ["etat"])).split(","))
             if not complet and url.path not in ("/", "/index.html", "/api/etat", "/api/historique") \
                     and not url.path.startswith("/static/"):
                 return self._envoyer(404, {"erreur": "introuvable"})
@@ -263,9 +298,11 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                 if longueur > 200_000:
                     return self._envoyer(413, {"erreur": "réglages trop volumineux"})
                 try:
-                    return self._envoyer(200, reglages.ecrire(json.loads(self.rfile.read(longueur))))
+                    reponse = reglages.ecrire(json.loads(self.rfile.read(longueur)))
                 except ValueError as e:
                     return self._envoyer(400, {"erreur": str(e)})
+                moteur.flux.signaler("onglet")      # les autres onglets ouverts se mettent à jour
+                return self._envoyer(200, reponse)
             # Photo affichée : favori (bascule), « ne plus voir », suppression d'une image locale.
             gestes = {"/api/fond/favori": fonds.basculer_favori, "/api/fond/exclure": fonds.exclure,
                       "/api/fond/supprimer": fonds.supprimer_locale}
@@ -287,7 +324,9 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                     return self._envoyer(400, {"erreur": str(e)})
                 return self._envoyer(200, {"ok": True})
             if self.path == "/api/onglet/reinitialiser":
-                return self._envoyer(200, reglages.reinitialiser())
+                reponse = reglages.reinitialiser()
+                moteur.flux.signaler("onglet")
+                return self._envoyer(200, reponse)
             if self.path == "/api/bureau" and getattr(self.server, "bureau", None):
                 try:
                     return self._envoyer(200, self.server.bureau.depuis_web(self._corps()))

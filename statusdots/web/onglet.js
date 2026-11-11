@@ -283,17 +283,15 @@ function compteurs(aRegarder) {
 }
 
 // Bouton ⟳ : relance tous les contrôles (comme « Relancer les contrôles » de l'icône de la barre des
-// tâches), puis relit l'état à mesure que les résultats arrivent.
+// tâches) ; les résultats arrivent par le flux à mesure qu'ils tombent. La roue tourne 8 s.
 async function relancerSupervision(el, bouton) {
   if (el._relance) return;
-  el._relance = true;  // la roue tourne jusqu'à la dernière relecture (le module est redessiné entre-temps)
+  el._relance = true;  // le module est redessiné entre-temps : la roue y est remise
   bouton.classList.add("tourne");
-  try { await fetch("/api/relancer", { method: "POST" }); } catch { /* service injoignable : la relecture le dira */ }
-  for (const ms of [2000, 4000, 8000]) {
-    await new Promise(r => setTimeout(r, ms));
-    if (ms === 8000) el._relance = false;
-    await majSupervision(el);
-  }
+  try { await fetch("/api/relancer", { method: "POST" }); } catch { /* service injoignable : le flux le dira */ }
+  await new Promise(r => setTimeout(r, 8000));
+  el._relance = false;
+  majSupervision(el, Flux.ouvert ? dernierEtat : undefined);
 }
 
 // Contenu d'une carte de groupe, en sous-zones comme le tableau de bord :
@@ -364,7 +362,8 @@ function champColonnes(r, ou, libelle, cleLargeur, defaut, min, max) {
 
 let redimSup = false;  // poignée tirée : pas de rafraîchissement du module (il recréerait la poignée)
 
-async function majSupervision(el) {
+// etat : celui poussé par le flux ; absent, il est lu ; null : service injoignable.
+async function majSupervision(el, etat) {
   if (redimSup) return;
   const r = R.modules.find(m => m.id === el.dataset.id)?.reglages || {};
   const niveau = r.niveau || "groupes", masques = r.masques || [];
@@ -382,7 +381,9 @@ async function majSupervision(el) {
   const cartes = niveau === "tout" || niveau === "cartes_problemes";
   el.classList.toggle("detaille", cartes);
   try {
-    const e = dernierEtat = await (await fetch("/api/etat")).json();
+    const e = etat === undefined ? await (await fetch("/api/etat")).json() : etat;
+    if (!e) throw new Error("service injoignable");
+    dernierEtat = e;
     // Contrôles marqués « onglet = false » (ex. réseau du PC, déjà dit par la pastille de connexion)
     // retirés ; état de chaque groupe recalculé sans eux.
     const groupes = e.groupes.filter(g => !masques.includes(g.nom)).map(g => {
@@ -540,9 +541,9 @@ function poigneesSupervision(el) {
   el.append(info);
 }
 
-// Rafraîchissements périodiques (seulement onglet visible)
+// État des contrôles poussé par le service (flux.js) : à l'ouverture de l'onglet, puis à chaque changement.
 function siVisible(f) { return () => { if (document.visibilityState === "visible") f(); }; }
-setInterval(siVisible(() => { document.querySelectorAll(".mod-supervision").forEach(majSupervision); }), 30000);
+Flux.abonner("etat", e => { document.querySelectorAll(".mod-supervision").forEach(el => majSupervision(el, e)); }, "/api/etat");
 
 // --- Photo de fond -------------------------------------------------------------------------------
 // L'ancienne photo disparaît aussitôt (fond noir + roue) ; en cas d'échec, nouvel essai toutes les 10 s,
@@ -908,11 +909,29 @@ function changement(structure = false, module = null) {
   enregistrerBientot();
 }
 
+let enregistrementEnAttente = false;   // modification pas encore enregistrée : les réglages reçus attendent
+
 function enregistrerBientot() {
   clearTimeout(minuterieSauvegarde);
+  enregistrementEnAttente = true;
   minuterieSauvegarde = setTimeout(async () => {
     try { await poster("/api/onglet/reglages", R); } catch (e) { alert("Réglages non enregistrés : " + e.message); }
+    enregistrementEnAttente = false;
   }, 400);
+}
+
+// Réglages enregistrés depuis un autre onglet (flux, sujet « onglet ») : appliqués ici, sauf pendant une
+// modification dans cet onglet (cadenas ouvert, panneau ou fenêtre de module ouverts, enregistrement en attente).
+function reglagesRecus(d) {
+  if (!d || !R) return;
+  if (enregistrementEnAttente || document.body.classList.contains("edition")
+      || !$("#panneau").hidden || !$("#popup-module").hidden) return;
+  const avant = R, json = JSON.stringify(avant);
+  R = structuredClone(d.reglages);
+  completerReglages();
+  if (JSON.stringify(R) === json) { R = avant; return; }     // rien de neuf (ou notre propre enregistrement)
+  afficherModules(true);
+  appliquerFondReglages();
 }
 
 // Réglage du fond changé (source, collection, bascule) : enregistrer d'abord, pour que le service
@@ -921,6 +940,7 @@ async function sauverPuisChangerPhoto() {
   clearTimeout(minuterieSauvegarde);
   afficherModules(true);
   try { await poster("/api/onglet/reglages", R); } catch (e) { return alert("Réglages non enregistrés : " + e.message); }
+  finally { enregistrementEnAttente = false; }
   changerPhoto("suivante");
 }
 
@@ -1305,6 +1325,7 @@ async function demarrer() {
   afficherModules();
   fond(onglet.fond_image);
   window.dernierChangement = Date.now();
+  Flux.abonner("onglet", reglagesRecus);
   for (const d of Object.values(TYPES_MODULES)) d.pret?.();
 }
 
