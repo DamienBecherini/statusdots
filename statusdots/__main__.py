@@ -109,7 +109,8 @@ def main():
                 return
             time.sleep(0.5)  # l'instance précédente libère le port
     else:
-        logging.error("Redémarrage : port %d toujours occupé", port)
+        logging.error("Port %d occupé (une autre instance, ou un autre programme) : choisir un autre `port` dans "
+                      "[service] ou arrêter ce qui l'occupe", port)
         return
     logging.info("Démarrage : %s, %d contrôles, données dans %s", url, len(moteur.controles), dossier)
 

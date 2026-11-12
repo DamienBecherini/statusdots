@@ -96,7 +96,7 @@ anglais). Un agent exécute des commandes sur votre machine : relisez ce qu'il p
 ```
 git clone https://github.com/DamienBecherini/statusdots.git
 cd statusdots
-python -m venv .venv
+python3 -m venv .venv                         # Windows: python -m venv .venv
 .venv/bin/pip install .                       # Windows : .venv/Scripts/python -m pip install ".[windows]"
 cp config.example.toml config.toml            # Windows : copy config.example.toml config.toml
 .venv/bin/python -m statusdots                # Windows : .venv/Scripts/python -m statusdots

@@ -13,6 +13,7 @@ tourné et pourquoi elle a échoué. Sans tentative depuis `orange_h` heures, le
 tourné (PC éteint, tâche désactivée). Ses raisons servent aussi de condition aux boutons (`si` des actions).
 """
 import json
+import os
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -32,7 +33,7 @@ def _tentative(dossier, nom):
 def controler(p, ctx):
     resultats = []
     for e in p["elements"]:
-        nom, dossier, motif = e["nom"], Path(e["dossier"]), e.get("motif", "*")
+        nom, dossier, motif = e["nom"], Path(os.path.expanduser(os.path.expandvars(e["dossier"]))), e.get("motif", "*")
         orange, rouge = e.get("orange_h", 26), e.get("rouge_h", 50)
         cle = f"fraicheur/{nom}"
         aide = f"\n{e['aide']}" if e.get("aide") else ""

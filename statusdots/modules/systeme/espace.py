@@ -1,8 +1,9 @@
 """Espace libre de volumes ou de partages réseau.
 
 Paramètres : volumes = [{chemin, nom}], orange_pct (15), rouge_pct (5) en % libre.
-Un chemin injoignable (partage éteint, lecteur non monté) donne un état critique.
+Chemin : ~ et variables d'environnement acceptés. Un chemin injoignable (partage éteint, lecteur non monté) donne un état critique.
 """
+import os
 import shutil
 
 from statusdots.modele import jauge, Resultat
@@ -16,7 +17,7 @@ def controler(p, ctx):
     orange, rouge = p.get("orange_pct", 15), p.get("rouge_pct", 5)
     resultats = []
     for v in p["volumes"]:
-        chemin, nom = v["chemin"], v.get("nom", v["chemin"])
+        chemin, nom = os.path.expanduser(os.path.expandvars(v["chemin"])), v.get("nom", v["chemin"])
         cle = f"espace/{nom}"
         try:
             u = shutil.disk_usage(chemin)

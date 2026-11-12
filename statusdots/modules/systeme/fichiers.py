@@ -1,6 +1,6 @@
 """Taille de fichiers qui grossissent sans prévenir (disques virtuels WSL, Docker…).
 
-Paramètres : fichiers = [{chemin, nom}], orange_go (80), rouge_go (120).
+Paramètres : fichiers = [{chemin, nom}], orange_go (80), rouge_go (120). Chemin : ~ et variables acceptés.
 """
 import os
 
@@ -13,7 +13,7 @@ def controler(p, ctx):
     for f in p["fichiers"]:
         nom = f.get("nom", os.path.basename(f["chemin"]))
         try:
-            go = os.path.getsize(f["chemin"]) / 1e9
+            go = os.path.getsize(os.path.expanduser(os.path.expandvars(f["chemin"]))) / 1e9
         except OSError as e:
             resultats.append(Resultat(f"fichier/{nom}", nom, "inconnu", "introuvable", str(e)))
             continue
