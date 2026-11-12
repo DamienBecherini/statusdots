@@ -358,6 +358,41 @@ function resume(g) {
 let dernier = null;
 let derniereEmpreinte = null;
 
+// Thème : choix de ce navigateur (bouton ◐, gardé dans localStorage) s'il y en a un, sinon celui du service
+// (icône du PC : auto / clair / sombre ; serveur : auto). « auto » suit le thème de l'appareil.
+const THEMES = { auto: ["◐", "Thème automatique (celui de l'appareil)"], clair: ["☀", "Thème clair"],
+                 sombre: ["☾", "Thème sombre"] };
+function themeChoisi() { try { return localStorage.getItem("statusdots.theme"); } catch { return null; } }
+function appliquerTheme(themeService) {
+  const t = THEMES[themeChoisi()] ? themeChoisi() : (themeService || "auto");
+  if (t === "auto") delete document.documentElement.dataset.theme;
+  else document.documentElement.dataset.theme = t;
+  const b = document.getElementById("theme");
+  if (b) { b.textContent = THEMES[t][0]; b.title = THEMES[t][1] + " : cliquer pour changer (ce navigateur seulement)"; }
+}
+document.getElementById("theme")?.addEventListener("click", () => {
+  const ordre = Object.keys(THEMES);
+  const actuel = THEMES[themeChoisi()] ? themeChoisi() : (dernier?.theme || "auto");
+  try { localStorage.setItem("statusdots.theme", ordre[(ordre.indexOf(actuel) + 1) % ordre.length]); } catch { /* navigation privée */ }
+  appliquerTheme(dernier?.theme);
+});
+
+// Liens vers un service local (127.0.0.1, localhost : page Nouvel onglet et tableau de bord du PC) : ils ne mènent
+// quelque part que sur l'appareil qui fait tourner ce service. Vus d'ailleurs (téléphone, autre PC), on vérifie
+// qu'ils répondent (1,5 s au plus) et on les masque sinon. Réponse opaque (no-cors) : seule la joignabilité compte.
+const LOCAUX = new Set(["127.0.0.1", "localhost", "[::1]"]);
+function masquerLiensLocauxInjoignables(nav) {
+  if (LOCAUX.has(location.hostname)) return;
+  for (const a of nav.querySelectorAll("a")) {
+    let url;
+    try { url = new URL(a.href); } catch { continue; }
+    if (!LOCAUX.has(url.hostname)) continue;
+    a.hidden = true;                                   // visible seulement une fois la réponse obtenue
+    fetch(url.origin + "/", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(1500) })
+      .then(() => { a.hidden = false; }).catch(() => { /* service absent sur cet appareil : lien masqué */ });
+  }
+}
+
 // force : redessiner même si rien n'a changé (dépliage d'une zone).
 function afficher(etat, force = false) {
   dernier = etat;
@@ -376,19 +411,20 @@ function afficher(etat, force = false) {
     a.title = "Revenir à la page Nouvel onglet";
     nav.append(a);
   }
-  if (nav.children.length < 2 && (page.pages || []).length > 1)
+  if (nav.children.length < 2 && (page.pages || []).length > 1) {
     nav.append(...page.pages.map(p => {
       const a = el("a", new URL(p.url).host === location.host ? "actuelle" : "", p.nom);
       a.href = p.url;
       return a;
     }));
+    masquerLiensLocauxInjoignables(nav);
+  }
   if (!force && empreinte === derniereEmpreinte) {
     document.querySelectorAll(".controle .age[data-mesure]").forEach(s => { s.textContent = depuis(s.dataset.mesure); });
     return;
   }
   derniereEmpreinte = empreinte;
-  if (etat.theme === "auto") delete document.documentElement.dataset.theme;
-  else document.documentElement.dataset.theme = etat.theme;
+  appliquerTheme(etat.theme);
   // Un compteur par gravité (rouge : à traiter, orange : à surveiller) plutôt qu'un total.
   const tous = etat.groupes.flatMap(g => g.controles);
   const comptes = [["critique", "à traiter"], ["attention", "à surveiller"]]
