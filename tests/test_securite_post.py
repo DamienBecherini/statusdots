@@ -62,8 +62,10 @@ class TestServeurVuDuReseau(CasEssai):
         code, _ = appeler(self.port, "POST", "/api/relancer", {}, {"Authorization": f"Bearer {JETON}"})
         self.assertEqual(code, 202)
 
-    def test_lecture_toujours_libre(self):
-        self.assertEqual(appeler(self.port, "GET", "/api/etat")[0], 200)
+    def test_lecture_exige_identification(self):
+        # Section [auth] : sans session ni jeton, un navigateur du réseau ne lit plus l'état (voir test_authentification).
+        self.assertEqual(appeler(self.port, "GET", "/api/etat")[0], 401)
+        self.assertEqual(appeler(self.port, "GET", "/api/etat", entetes={"Authorization": f"Bearer {JETON}"})[0], 200)
 
 
 serveur_reel = serveur.ecriture_sans_origine_permise

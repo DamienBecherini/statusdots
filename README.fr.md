@@ -44,7 +44,45 @@ cp config.example.toml config.toml            # Windows : copy config.example.to
 
 Ouvrez <http://127.0.0.1:8300/> pour le tableau de bord et <http://127.0.0.1:8300/onglet> pour la page « Nouvel onglet ». Ajoutez `--sans-icone` sous Windows pour ne pas avoir d'icône, et `--config chemin/fichier.toml` pour utiliser une autre configuration.
 
-Le service écoute sur `127.0.0.1` seulement et vérifie l'en-tête `Host`. Si vous réglez `ecoute` pour écouter sur le réseau, n'importe qui sur ce réseau peut lire l'état sans s'identifier : réservez cela à un réseau de confiance.
+Le service écoute sur `127.0.0.1` seulement et vérifie l'en-tête `Host`. Les requêtes de la machine elle-même sont toujours acceptées.
+
+## Se connecter depuis le réseau
+
+Si vous réglez `ecoute` pour écouter sur le réseau, les navigateurs doivent s'identifier. Choisissez comment dans la section `[auth]` :
+
+| `mode` | Quand l'utiliser | Ce qu'il faut |
+|---|---|---|
+| `integre` (par défaut) | Accès par adresse IP ou nom local, sans autre logiciel | Une empreinte de mot de passe (ci-dessous). Le service affiche sa propre page de connexion et garde un cookie de session signé. |
+| `proxy` | Vous avez déjà un mandataire avec connexion unique (Caddy, nginx ou Traefik avec Authelia, Authentik…) | Les adresses du mandataire dans `mandataires`. Le nom d'utilisateur est lu dans `Remote-User`, et seulement si la requête vient de l'une de ces adresses. |
+| `aucune` | Un réseau de confiance totale | Rien. Un avertissement est journalisé si le service écoute sur le réseau. |
+
+```toml
+[auth]
+mode = "integre"
+mot_de_passe = "file:/etc/statusdots/empreinte-mdp"   # référence vers l'EMPREINTE, jamais le mot de passe
+# utilisateur = "admin"
+# duree_session = 168             # heures
+# cookie_securise = true          # si le service n'est joint qu'en HTTPS
+```
+
+Créez l'empreinte avec `python -m statusdots --hacher-mot-de-passe` (mot de passe saisi deux fois, sans s'afficher), puis rangez-la dans le fichier ou le secret désigné par la référence. Après cinq échecs en dix minutes, une adresse est bloquée quinze minutes. Changer le mot de passe ferme toutes les sessions ouvertes.
+
+```toml
+[auth]
+mode = "proxy"
+mandataires = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
+# entete = "Remote-User"
+```
+
+En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `ecoute` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hotes` (par exemple `hotes = ["etat.exemple.org"]`).
+
+Les programmes qui envoient le jeton partagé (`Authorization: Bearer`, le `jeton` de `[service]`) sont acceptés dans tous les modes : c'est ainsi qu'un PC rend compte à un serveur.
+
+Le nom et le certificat relèvent de votre installation, pas de statusdots :
+
+- **Adresse IP** : rien à installer, mais HTTP en clair (ou certificat auto-signé) et pas de connexion unique.
+- **Noms locaux et autorité de certification locale** (DNS local, Caddy `tls internal`) : connexion unique et clés d'accès fonctionnent ; le certificat racine s'installe une fois sur chaque appareil.
+- **Nom de domaine public et Let's Encrypt** (validation DNS-01, les adresses peuvent rester privées) : rien à installer sur les appareils. Option gratuite : un sous-domaine de [deSEC](https://desec.io/), pris en charge par Caddy.
 
 ## Où sont les fichiers
 

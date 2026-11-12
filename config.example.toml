@@ -7,6 +7,12 @@ port = 8300
 # ecoute = "0.0.0.0"              # default: 127.0.0.1 only
 # hotes = ["monitor.lan"]         # accepted Host headers when listening on the network
 
+# Browsers on the network must sign in (this machine itself never has to). See README, "Signing in from the network".
+# [auth]
+# mode = "integre"                # integre (default) | proxy | aucune
+# mot_de_passe = "file:/etc/statusdots/password-hash"   # hash from: python -m statusdots --hacher-mot-de-passe
+# mandataires = ["192.0.2.10"]    # proxy mode: addresses of the reverse proxies that set Remote-User
+
 # Free space of volumes: orange under 15 %, red under 5 %.
 [[controle]]
 type = "espace"

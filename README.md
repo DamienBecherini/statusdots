@@ -46,7 +46,45 @@ cp config.example.toml config.toml            # Windows: copy config.example.tom
 
 Open <http://127.0.0.1:8300/> for the dashboard and <http://127.0.0.1:8300/onglet> for the new tab page. Add `--sans-icone` on Windows to run without the tray icon, and `--config path/to/file.toml` to use another configuration.
 
-The service listens on `127.0.0.1` only and checks the `Host` header. If you set `ecoute` to listen on the network, anyone on it can read the state without authentication, so keep it on a network you trust.
+The service listens on `127.0.0.1` only and checks the `Host` header. Requests from the machine itself are always accepted.
+
+## Signing in from the network
+
+If you set `ecoute` to listen on the network, browsers must sign in. Choose how in the `[auth]` section:
+
+| `mode` | When to use it | What you need |
+|---|---|---|
+| `integre` (default) | Access by IP address or local name, no extra software | A password hash (below). The service shows its own sign-in page and keeps a signed session cookie. |
+| `proxy` | You already run a reverse proxy with single sign-on (Caddy, nginx or Traefik with Authelia, Authentik…) | The proxy's addresses in `mandataires`. The user name is read from `Remote-User`, and only when the request comes from one of those addresses. |
+| `aucune` | A network you fully trust | Nothing. A warning is logged when the service listens on the network. |
+
+```toml
+[auth]
+mode = "integre"
+mot_de_passe = "file:/etc/statusdots/password-hash"   # a reference to the HASH, never the password
+# utilisateur = "admin"
+# duree_session = 168             # hours
+# cookie_securise = true          # when the service is only reached over HTTPS
+```
+
+Create the hash with `python -m statusdots --hacher-mot-de-passe` (the password is typed twice and not shown), then store it in the file or secret the reference points to. After five failed attempts in ten minutes, an address is blocked for fifteen minutes. Changing the password ends every open session.
+
+```toml
+[auth]
+mode = "proxy"
+mandataires = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
+# entete = "Remote-User"
+```
+
+With `proxy`, make the service reachable only through the proxy (firewall, or `ecoute` on an address the proxy alone can reach): anything else is refused. Add the public name to `hotes` (for example `hotes = ["status.example.org"]`).
+
+Programs that send the shared token (`Authorization: Bearer`, the `jeton` of `[service]`) are accepted in every mode: this is how a PC reports to a server.
+
+Which name and certificate to use is up to your installation, not to statusdots:
+
+- **IP address**: nothing to set up, but plain HTTP (or a self-signed certificate) and no single sign-on.
+- **Local names and a local certificate authority** (local DNS, Caddy `tls internal`): single sign-on and passkeys work, and the root certificate is installed once on each device.
+- **A public domain name with Let's Encrypt** (DNS-01 challenge, the addresses can stay private): nothing to install on devices. A free option is a subdomain from [deSEC](https://desec.io/), supported by Caddy.
 
 ## Where things are stored
 

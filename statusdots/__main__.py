@@ -1,4 +1,5 @@
 """Point d'entrée : python -m statusdots [--config fichier.toml] [--sans-icone] [--tester-alerte]
+                  python -m statusdots --hacher-mot-de-passe   (empreinte pour [auth] mot_de_passe)
 
 Sous Linux (service du serveur), jamais d'icône. Sans section [onglet] dans la configuration, pas de
 page « Nouvel onglet ».
@@ -16,6 +17,7 @@ from pathlib import Path
 
 from . import emplacement, reseau, serveur
 from .alertes import Alertes
+from .authentification import Authentification, hacher
 from .moteur import Moteur
 from .preferences import Preferences
 
@@ -26,8 +28,19 @@ def main():
     p.add_argument("--sans-icone", action="store_true", help="service web seul, sans icône")
     p.add_argument("--attendre-port", action="store_true", help=argparse.SUPPRESS)  # redémarrage par le service
     p.add_argument("--tester-alerte", action="store_true", help="envoie un e-mail d'essai ([alertes]) et s'arrête")
+    p.add_argument("--hacher-mot-de-passe", action="store_true",
+                   help="demande un mot de passe (sans l'afficher) et écrit son empreinte pour [auth] mot_de_passe")
     a = p.parse_args()
     a.sans_icone = a.sans_icone or sys.platform != "win32"
+    if a.hacher_mot_de_passe:
+        import getpass
+        mdp = getpass.getpass("Mot de passe (12 caractères au moins) : ")
+        if mdp != getpass.getpass("Encore une fois : "):
+            sys.exit("Les deux saisies diffèrent.")
+        if len(mdp) < 12:
+            sys.exit("Trop court.")
+        print(hacher(mdp))
+        return
 
     config = tomllib.loads(Path(a.config).read_text(encoding="utf-8"))
     svc = config.setdefault("service", {})
@@ -76,6 +89,10 @@ def main():
         redemarrage.set()
         arret.set()
 
+    # Identification des navigateurs ([auth], voir authentification.py) ; secrets lus comme ceux de [service].
+    auth = Authentification(config.get("auth", {}), dossier, svc)
+    for message in auth.avertissements(svc.get("ecoute", "127.0.0.1")):
+        logging.warning(message)
     for essai in range(30 if a.attendre_port else 1):
         try:
             httpd = serveur.creer(moteur, port, prefs, onglet, redemarrer, svc.get("ecoute", "127.0.0.1"),
@@ -83,7 +100,7 @@ def main():
                                   {"titre": svc.get("titre", "Supervision"), "description": svc.get("description", ""),
                                    "schema": schema, "sauvegardes": sauvegardes, "fiches": svc.get("fiches", ""),
                                    "pages": svc.get("pages", []),
-                                   "accueil": svc.get("accueil", "")})
+                                   "accueil": svc.get("accueil", "")}, auth)
             break
         except OSError:
             if not a.attendre_port and not a.sans_icone:

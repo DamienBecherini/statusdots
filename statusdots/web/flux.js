@@ -12,7 +12,8 @@ const Flux = (() => {
 
   function replier() {                           // flux injoignable : lecture lente, sujet par sujet
     if (minuterieRepli || document.visibilityState !== "visible") return;
-    const lire = () => { for (const [sujet, a] of abonnes) if (a.repli) fetch(a.repli).then(r => r.ok ? r.json() : Promise.reject(r.status)).then(d => diffuser(sujet, d)).catch(() => diffuser(sujet, null)); };
+    // 401 : session expirée (section [auth]) ; recharger mène à la page de connexion, qui ramène ici.
+    const lire = () => { for (const [sujet, a] of abonnes) if (a.repli) fetch(a.repli).then(r => { if (r.status === 401) location.reload(); return r.ok ? r.json() : Promise.reject(r.status); }).then(d => diffuser(sujet, d)).catch(() => diffuser(sujet, null)); };
     lire();
     minuterieRepli = setInterval(lire, 60000);
   }

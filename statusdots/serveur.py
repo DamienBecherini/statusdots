@@ -26,6 +26,9 @@ Service du serveur (sans section [onglet]) : seules les routes ci-dessus existen
   POST /api/action        lance l'action d'un contrôle ({"tache"} : seulement une action déclarée dans la
                           configuration, tâche planifiée Windows ou commande SSH, voir actions.py) ; PC et serveur
   GET  /api/onglet/pages  fichiers page.js et page.css des modules actifs ; /modules/<id>/page.js|page.css : ces fichiers
+Identification des navigateurs (section [auth], voir authentification.py) ; mode « integre » seulement :
+  GET  /auth/connexion    page de connexion (?suite=/chemin : page où revenir)
+  POST /auth/connexion    {"utilisateur", "mot_de_passe", "suite"} → cookie de session ; /auth/deconnexion : le retire
 """
 import hmac
 import io
@@ -40,6 +43,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import emplacement, jetons
+from .authentification import Authentification, est_local, suite_sure
 from .flux import MAX_ABONNES, diffuser
 from .adaptateurs import plateformes
 from .registre import Requete
@@ -54,7 +58,7 @@ def ecriture_sans_origine_permise(adresse, autorisation, jeton):
     ex. le PC qui relaie une action ou une relance au serveur). Sinon, n'importe quel appareil du réseau
     pourrait lancer les actions déclarées du serveur. `jeton` : fonction qui le lit, appelée seulement
     s'il sert (sops : une ou deux secondes la première fois)."""
-    if adresse in ("127.0.0.1", "::1") or adresse.startswith("::ffff:127."):
+    if est_local(adresse):
         return True
     fourni = autorisation[7:].strip() if autorisation[:7].lower() == "bearer " else ""
     if not fourni:
@@ -68,10 +72,13 @@ class _Serveur(ThreadingHTTPServer):
     allow_reuse_address = os.name != "nt"
 
 
-def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.0.1", hotes=(), page=None):
+def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.0.1", hotes=(), page=None,
+          auth=None):
     """onglet : section [onglet] de la configuration ; absente (service du serveur), pas de page « Nouvel
     onglet ». ecoute : adresse d'écoute ; hotes : noms ou adresses par lesquels on joint le service
-    (en plus de 127.0.0.1 et localhost)."""
+    (en plus de 127.0.0.1 et localhost). auth : Authentification (section [auth]) ; absente : mode « integre »
+    sans mot de passe, donc seuls ce poste et les porteurs du jeton sont acceptés."""
+    auth = auth or Authentification()
     complet = onglet is not None
     routes = moteur.registre.routes()
     if complet:
@@ -92,8 +99,9 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
     if complet:
         moteur.flux.sujet("onglet", lambda: {"reglages": reglages.lire()})
     noms = {"127.0.0.1", "localhost", *hotes}
-    hotes_ok = {f"{h}:{port}" for h in noms}
-    origines = {f"http://{h}" for h in hotes_ok}
+    # Avec le port (accès direct) ou sans (derrière un mandataire HTTPS, ex. Caddy : Host « supervision.exemple »).
+    hotes_ok = {f"{h}:{port}" for h in noms} | set(hotes)
+    origines = {f"{schema}://{h}" for h in hotes_ok for schema in ("http", "https")}
     svc = moteur.service
     jeton_du_service = lambda: jetons.lire(svc.get("jeton", "SUPERVISION_JETON"), svc)  # noqa: E731
 
@@ -101,15 +109,62 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
         def log_message(self, *args):
             pass  # pas de journal par requête
 
-        def _envoyer(self, code, corps, type_="application/json; charset=utf-8", cache="no-store"):
+        def _envoyer(self, code, corps, type_="application/json; charset=utf-8", cache="no-store", entetes=()):
             if isinstance(corps, (dict, list)):
                 corps = json.dumps(corps, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", type_)
             self.send_header("Content-Length", str(len(corps)))
             self.send_header("Cache-Control", cache)
+            for nom, valeur in entetes:
+                self.send_header(nom, valeur)
             self.end_headers()
             self.wfile.write(corps)
+
+        def _acces_refuse(self):
+            """Identification (section [auth]) : ce poste, le jeton partagé, puis le mode choisi. Refus : une page
+            redirige vers la connexion (mode integre), l'API répond 401 (les pages se rechargent, voir flux.js)."""
+            adresse = self.client_address[0]
+            if ecriture_sans_origine_permise(adresse, self.headers.get("Authorization", ""), jeton_du_service):
+                return False
+            if auth.identifier(adresse, self.headers):
+                return False
+            chemin = urllib.parse.urlsplit(self.path).path
+            if auth.mode == "integre" and self.command == "GET" and not chemin.startswith("/api/"):
+                cible = "/auth/connexion?suite=" + urllib.parse.quote(suite_sure(self.path), safe="")
+                self._envoyer(303, b"", "text/plain", entetes=[("Location", cible)])
+            elif auth.mode == "proxy":
+                self._envoyer(403, {"erreur": "accès seulement par le mandataire d'identification"})
+            else:
+                self._envoyer(401, {"erreur": "identification requise", "connexion": "/auth/connexion"})
+            return True
+
+        def _auth_traitee(self):
+            """Routes /auth/* (mode integre) ; ailleurs, refus si l'identification manque. True : réponse envoyée."""
+            url = urllib.parse.urlsplit(self.path)
+            if not url.path.startswith("/auth/"):
+                return self._acces_refuse()
+            if auth.mode != "integre":
+                self._envoyer(404, {"erreur": "introuvable"})
+            elif url.path == "/auth/connexion" and self.command == "GET":
+                self._envoyer(200, (WEB / "connexion.html").read_bytes(), "text/html; charset=utf-8")
+            elif url.path == "/auth/connexion" and self.command == "POST":
+                try:
+                    c = self._corps()
+                except ValueError as e:
+                    self._envoyer(400, {"erreur": str(e)})
+                    return True
+                code, message, cookie = auth.connecter(self.client_address[0], c.get("utilisateur", ""),
+                                                       c.get("mot_de_passe", ""))
+                if cookie:
+                    self._envoyer(200, {"suite": suite_sure(c.get("suite"))}, entetes=[("Set-Cookie", cookie)])
+                else:
+                    self._envoyer(code, {"erreur": message})
+            elif url.path == "/auth/deconnexion" and self.command == "POST":
+                self._envoyer(200, {"ok": True}, entetes=[("Set-Cookie", auth.deconnecter())])
+            else:
+                self._envoyer(404, {"erreur": "introuvable"})
+            return True
 
         def _hote_refuse(self):
             # Pas d'en-tête CORS : seules nos propres pages lisent l'API. Le contrôle de l'en-tête
@@ -189,7 +244,7 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
             if route and route.public:
                 self._traiter(route)
                 return True
-            if self._hote_refuse():
+            if self._hote_refuse() or self._auth_traitee():
                 return True
             if route:
                 self._traiter(route)
