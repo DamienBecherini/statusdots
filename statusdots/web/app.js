@@ -15,6 +15,11 @@ vue = new URLSearchParams(location.search).get("vue") || vue;  // lien direct : 
 // ?widget=1 : la page dans la fenêtre du mode L du widget de bureau (vue_web.py) : liste seule, compacte.
 const WIDGET = new URLSearchParams(location.search).has("widget");
 if (WIDGET) { vue = "liste"; document.documentElement.classList.add("widget"); }
+// Petit écran (téléphone) : pas de vue Schéma, illisible (bouton masqué par style.css) ; la liste à la place,
+// sans effacer le choix mémorisé (il revient sur un écran plus large).
+const PETIT_ECRAN = matchMedia("(max-width: 700px)");
+const vueAffichee = () => (vue === "schema" && PETIT_ECRAN.matches ? "liste" : vue);
+PETIT_ECRAN.addEventListener("change", () => { if (vue === "schema" && dernier) afficher(dernier, true); });
 document.querySelectorAll(".vues button").forEach(b => b.addEventListener("click", () => {
   vue = b.dataset.vue;
   try { localStorage.setItem("supervision-vue", vue); } catch { /* idem */ }
@@ -238,7 +243,7 @@ function carteProbleme(c, groupe) {
 
 function allerA(cle, groupe) {
   if (vue === "sauvegardes") vue = "liste";  // les pastilles n'y sont pas : retour à la liste (non mémorisé)
-  const enSchema = vue === "schema";
+  const enSchema = vueAffichee() === "schema";
   if (enSchema && cadreDe.has(cle)) forcesCadres.add(cadreDe.get(cle));
   else forces.add(groupe);
   afficher(dernier, true);
@@ -453,12 +458,13 @@ function afficher(etat, force = false) {
   bloc.querySelector(".cartes-pb").replaceChildren(...problemes.map(([c, g]) => carteProbleme(c, g)));
 
   requestAnimationFrame(marquerRetours);
-  document.querySelectorAll(".vues button").forEach(b => b.classList.toggle("choisi", b.dataset.vue === vue));
-  document.getElementById("colonnes").hidden = vue !== "liste";
-  document.getElementById("schema").hidden = vue !== "schema";
-  document.getElementById("sauvegardes").hidden = vue !== "sauvegardes";
-  if (vue === "schema") { construireSchema(etat); return; }
-  if (vue === "sauvegardes") { construireSauvegardes(etat); return; }
+  const v = vueAffichee();
+  document.querySelectorAll(".vues button").forEach(b => b.classList.toggle("choisi", b.dataset.vue === v));
+  document.getElementById("colonnes").hidden = v !== "liste";
+  document.getElementById("schema").hidden = v !== "schema";
+  document.getElementById("sauvegardes").hidden = v !== "sauvegardes";
+  if (v === "schema") { construireSchema(etat); return; }
+  if (v === "sauvegardes") { construireSauvegardes(etat); return; }
 
   const modele = document.getElementById("modele-groupe");
   const sections = new Map(etat.groupes.map(g => {

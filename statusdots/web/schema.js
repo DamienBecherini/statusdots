@@ -604,7 +604,7 @@ function tracer(schema) {
   svg.innerHTML = traits;
 }
 addEventListener("resize", () => {
-  if (dernier?.page?.schema && vue === "schema")
+  if (dernier?.page?.schema && vueAffichee() === "schema")
     requestAnimationFrame(() => {
       const zone = document.getElementById("schema");
       ajusterSpans(zone);
