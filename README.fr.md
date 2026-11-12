@@ -79,7 +79,19 @@ sans fenêtre.
 
 ## Démarrage rapide
 
-Il faut Python 3.11 ou plus récent.
+**Avec un agent IA de programmation.** Ouvrez Claude Code, Codex, Cursor ou un autre agent sur la machine à
+surveiller, et collez :
+
+```
+Installe et configure statusdots depuis https://github.com/DamienBecherini/statusdots sur cette machine.
+Suis son AGENTS.md. Demande-moi avant tout ce qui demande un mot de passe ou des droits administrateur.
+```
+
+Il vous demande ce que vous voulez surveiller, cherche les disques, les dépôts et les outils de sauvegarde, écrit
+la configuration avec vous, puis vérifie chaque pastille. [AGENTS.md](AGENTS.md) est la procédure qu'il suit (en
+anglais). Un agent exécute des commandes sur votre machine : relisez ce qu'il propose avant d'accepter.
+
+**Ou à la main.** Il faut Python 3.11 ou plus récent.
 
 ```
 git clone https://github.com/DamienBecherini/statusdots.git

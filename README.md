@@ -79,7 +79,18 @@ it, a plain background. `python docs/demo/captures.py` retakes the screenshots w
 
 ## Quick start
 
-You need Python 3.11 or later.
+**With an AI coding agent.** Open Claude Code, Codex, Cursor or another agent on the machine to watch, and paste:
+
+```
+Install and configure statusdots from https://github.com/DamienBecherini/statusdots on this machine.
+Follow its AGENTS.md. Ask me before anything that needs a password or administrator rights.
+```
+
+It asks what you want to keep an eye on, looks for disks, repositories and backup tools, writes the configuration
+with you, then checks every dot. [AGENTS.md](AGENTS.md) is the procedure it follows. An agent runs commands on your
+machine: read what it proposes before you accept.
+
+**Or by hand.** You need Python 3.11 or later.
 
 ```
 git clone https://github.com/DamienBecherini/statusdots.git
