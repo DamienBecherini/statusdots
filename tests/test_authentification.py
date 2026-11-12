@@ -17,7 +17,7 @@ JETON = "j" * 32
 
 
 def auth_integre(dossier=None, **autres):
-    return Authentification({"mode": "integre", "utilisateur": "damien", "mot_de_passe": "env:ESSAI_EMPREINTE",
+    return Authentification({"mode": "integre", "utilisateur": "alice", "mot_de_passe": "env:ESSAI_EMPREINTE",
                              **autres}, dossier)
 
 
@@ -68,9 +68,9 @@ class TestProxy(unittest.TestCase):
         self.a = Authentification({"mode": "proxy", "mandataires": ["192.0.2.10", "198.51.100.0/24"]})
 
     def test_depuis_un_mandataire(self):
-        self.assertEqual(self.a.identifier("192.0.2.10", {"Remote-User": "damien"}), "damien")
-        self.assertEqual(self.a.identifier("198.51.100.7", {"Remote-User": "damien"}), "damien")
-        self.assertEqual(self.a.identifier("::ffff:192.0.2.10", {"Remote-User": "damien"}), "damien")
+        self.assertEqual(self.a.identifier("192.0.2.10", {"Remote-User": "alice"}), "alice")
+        self.assertEqual(self.a.identifier("198.51.100.7", {"Remote-User": "alice"}), "alice")
+        self.assertEqual(self.a.identifier("::ffff:192.0.2.10", {"Remote-User": "alice"}), "alice")
 
     def test_entete_absent_ou_invalide(self):
         self.assertIsNone(self.a.identifier("192.0.2.10", {}))
@@ -79,13 +79,13 @@ class TestProxy(unittest.TestCase):
 
     def test_en_tete_ignore_hors_mandataire(self):
         # Un appareil qui contourne le mandataire ne peut pas se déclarer lui-même.
-        self.assertIsNone(self.a.identifier("203.0.113.5", {"Remote-User": "damien"}))
-        self.assertIsNone(self.a.identifier("pas-une-adresse", {"Remote-User": "damien"}))
+        self.assertIsNone(self.a.identifier("203.0.113.5", {"Remote-User": "alice"}))
+        self.assertIsNone(self.a.identifier("pas-une-adresse", {"Remote-User": "alice"}))
 
     def test_autre_nom_d_en_tete(self):
         a = Authentification({"mode": "proxy", "mandataires": ["192.0.2.10"], "entete": "X-Forwarded-User"})
-        self.assertEqual(a.identifier("192.0.2.10", {"X-Forwarded-User": "damien"}), "damien")
-        self.assertIsNone(a.identifier("192.0.2.10", {"Remote-User": "damien"}))
+        self.assertEqual(a.identifier("192.0.2.10", {"X-Forwarded-User": "alice"}), "alice")
+        self.assertIsNone(a.identifier("192.0.2.10", {"Remote-User": "alice"}))
 
 
 class TestIntegre(AvecEmpreinte):
@@ -101,59 +101,59 @@ class TestIntegre(AvecEmpreinte):
         return set_cookie.split(";", 1)[0]
 
     def test_connexion_puis_session(self):
-        code, _, sc = self.a.connecter("203.0.113.5", "damien", MDP)
+        code, _, sc = self.a.connecter("203.0.113.5", "alice", MDP)
         self.assertEqual(code, 200)
         for attribut in ("HttpOnly", "SameSite=Strict", "Path=/"):
             self.assertIn(attribut, sc)
         self.assertNotIn("Secure", sc)
-        self.assertEqual(self.a.identifier("203.0.113.5", {"Cookie": self.cookie(sc)}), "damien")
+        self.assertEqual(self.a.identifier("203.0.113.5", {"Cookie": self.cookie(sc)}), "alice")
 
     def test_cookie_securise(self):
-        _, _, sc = auth_integre(self.dossier, cookie_securise=True).connecter("203.0.113.5", "damien", MDP)
+        _, _, sc = auth_integre(self.dossier, cookie_securise=True).connecter("203.0.113.5", "alice", MDP)
         self.assertIn("; Secure", sc)
 
     def test_mauvais_identifiants(self):
-        self.assertEqual(self.a.connecter("203.0.113.5", "damien", "faux")[0], 401)
+        self.assertEqual(self.a.connecter("203.0.113.5", "alice", "faux")[0], 401)
         self.assertEqual(self.a.connecter("203.0.113.5", "autre", MDP)[0], 401)
 
     def test_cookie_falsifie_ou_absent(self):
-        _, _, sc = self.a.connecter("203.0.113.5", "damien", MDP)
+        _, _, sc = self.a.connecter("203.0.113.5", "alice", MDP)
         valeur = self.cookie(sc)
         self.assertIsNone(self.a.identifier("x", {}))
         self.assertIsNone(self.a.identifier("x", {"Cookie": valeur[:-1] + ("0" if valeur[-1] != "0" else "1")}))
-        self.assertIsNone(self.a.identifier("x", {"Cookie": "statusdots_session=damien.9999999999.abc"}))
+        self.assertIsNone(self.a.identifier("x", {"Cookie": "statusdots_session=alice.9999999999.abc"}))
         self.assertIsNone(self.a.identifier("x", {"Cookie": "n'importe quoi ; ;="}))
 
     def test_session_expiree(self):
         a = auth_integre(self.dossier, duree_session=1)
-        _, _, sc = a.connecter("203.0.113.5", "damien", MDP)
+        _, _, sc = a.connecter("203.0.113.5", "alice", MDP)
         with mock.patch.object(authentification.time, "time", return_value=time.time() + 7200):
             self.assertIsNone(a.identifier("x", {"Cookie": self.cookie(sc)}))
 
     def test_changer_le_mot_de_passe_ferme_les_sessions(self):
-        _, _, sc = self.a.connecter("203.0.113.5", "damien", MDP)
+        _, _, sc = self.a.connecter("203.0.113.5", "alice", MDP)
         with mock.patch.dict(os.environ, {"ESSAI_EMPREINTE": hacher("un-autre-mot-de-passe")}):
             self.assertIsNone(self.a.identifier("x", {"Cookie": self.cookie(sc)}))
 
     def test_cle_gardee_entre_deux_demarrages(self):
-        _, _, sc = self.a.connecter("203.0.113.5", "damien", MDP)
+        _, _, sc = self.a.connecter("203.0.113.5", "alice", MDP)
         relance = auth_integre(self.dossier)
-        self.assertEqual(relance.identifier("x", {"Cookie": self.cookie(sc)}), "damien")
+        self.assertEqual(relance.identifier("x", {"Cookie": self.cookie(sc)}), "alice")
         if os.name != "nt":
             self.assertEqual((self.dossier / "session.cle").stat().st_mode & 0o777, 0o600)
 
     def test_trop_d_essais(self):
         for _ in range(authentification.ESSAIS_MAX):
-            self.assertEqual(self.a.connecter("203.0.113.5", "damien", "faux")[0], 401)
-        self.assertEqual(self.a.connecter("203.0.113.5", "damien", MDP)[0], 429)   # même le bon : bloqué
-        self.assertEqual(self.a.connecter("203.0.113.6", "damien", MDP)[0], 200)   # une autre adresse : non
+            self.assertEqual(self.a.connecter("203.0.113.5", "alice", "faux")[0], 401)
+        self.assertEqual(self.a.connecter("203.0.113.5", "alice", MDP)[0], 429)   # même le bon : bloqué
+        self.assertEqual(self.a.connecter("203.0.113.6", "alice", MDP)[0], 200)   # une autre adresse : non
         plus_tard = time.time() + authentification.BLOCAGE + 1
         with mock.patch.object(authentification.time, "time", return_value=plus_tard):
-            self.assertEqual(self.a.connecter("203.0.113.5", "damien", MDP)[0], 200)
+            self.assertEqual(self.a.connecter("203.0.113.5", "alice", MDP)[0], 200)
 
     def test_mot_de_passe_en_clair_refuse(self):
         with mock.patch.dict(os.environ, {"ESSAI_EMPREINTE": MDP}):
-            self.assertEqual(self.a.connecter("203.0.113.5", "damien", MDP)[0], 503)
+            self.assertEqual(self.a.connecter("203.0.113.5", "alice", MDP)[0], 503)
 
     def test_sans_mot_de_passe_configure(self):
         self.assertEqual(Authentification().connecter("203.0.113.5", "admin", "x")[0], 503)
@@ -186,7 +186,7 @@ class TestServeurIntegre(ServeurVuDuReseau):
 
     def connecter(self, mdp=MDP, suite="/onglet"):
         return appeler(self.port, "POST", "/auth/connexion",
-                       {"utilisateur": "damien", "mot_de_passe": mdp, "suite": suite}, self.origine)
+                       {"utilisateur": "alice", "mot_de_passe": mdp, "suite": suite}, self.origine)
 
     def test_page_redirige_vers_la_connexion(self):
         code, _ = appeler(self.port, "GET", "/")
@@ -206,7 +206,7 @@ class TestServeurIntegre(ServeurVuDuReseau):
         import http.client
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=15)
         import json
-        c.request("POST", "/auth/connexion", json.dumps({"utilisateur": "damien", "mot_de_passe": MDP,
+        c.request("POST", "/auth/connexion", json.dumps({"utilisateur": "alice", "mot_de_passe": MDP,
                                                           "suite": "//ailleurs.example/"}).encode(),
                   {**self.origine, "Content-Type": "application/json"})
         r = c.getresponse()
@@ -223,7 +223,7 @@ class TestServeurIntegre(ServeurVuDuReseau):
         self.assertEqual(self.connecter("faux")[0], 401)
 
     def test_connexion_depuis_un_autre_site_refusee(self):
-        code, _ = appeler(self.port, "POST", "/auth/connexion", {"utilisateur": "damien", "mot_de_passe": MDP},
+        code, _ = appeler(self.port, "POST", "/auth/connexion", {"utilisateur": "alice", "mot_de_passe": MDP},
                           {"Origin": "https://malveillant.example"})
         self.assertEqual(code, 403)
 
@@ -240,7 +240,7 @@ class TestServeurProxy(ServeurVuDuReseau):
                          hotes=["supervision.example"])
 
     def test_utilisateur_transmis_par_le_mandataire(self):
-        entetes = {"Remote-User": "damien", "Host": "supervision.example"}   # Host sans port, comme via Caddy
+        entetes = {"Remote-User": "alice", "Host": "supervision.example"}   # Host sans port, comme via Caddy
         self.assertEqual(appeler(self.port, "GET", "/api/etat", entetes=entetes)[0], 200)
         code, _ = appeler(self.port, "POST", "/api/relancer", {},
                           {**entetes, "Origin": "https://supervision.example"})
@@ -251,7 +251,7 @@ class TestServeurProxy(ServeurVuDuReseau):
         self.assertEqual(appeler(self.port, "GET", "/")[0], 403)
 
     def test_pas_de_page_de_connexion(self):
-        self.assertEqual(appeler(self.port, "GET", "/auth/connexion", entetes={"Remote-User": "damien"})[0], 404)
+        self.assertEqual(appeler(self.port, "GET", "/auth/connexion", entetes={"Remote-User": "alice"})[0], 404)
 
 
 class TestServeurAucune(ServeurVuDuReseau):
