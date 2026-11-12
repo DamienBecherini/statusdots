@@ -87,9 +87,12 @@ Installe et configure statusdots depuis https://github.com/DamienBecherini/statu
 Suis son AGENTS.md. Demande-moi avant tout ce qui demande un mot de passe ou des droits administrateur.
 ```
 
-Il vous demande ce que vous voulez surveiller, cherche les disques, les dépôts et les outils de sauvegarde, écrit
-la configuration avec vous, puis vérifie chaque pastille. [AGENTS.md](AGENTS.md) est la procédure qu'il suit (en
-anglais). Un agent exécute des commandes sur votre machine : relisez ce qu'il propose avant d'accepter.
+Il propose d'examiner la machine (disques, dépôts, outils de sauvegarde et de synchronisation, services locaux ; en
+lecture seule) et de vous poser quelques questions (serveur à la maison, sites web, autres machines), ou de suivre
+simplement votre propre liste. Il propose les contrôles, écrit la configuration avec vous, puis vérifie chaque
+pastille. Si rien ne sauvegarde vos données, il explique les risques et la règle 3-2-1, et suggère une façon simple
+de commencer. [AGENTS.md](AGENTS.md) est la procédure qu'il suit (en anglais). Un agent exécute des commandes sur
+votre machine : relisez ce qu'il propose avant d'accepter.
 
 **Ou à la main.** Il faut Python 3.11 ou plus récent.
 

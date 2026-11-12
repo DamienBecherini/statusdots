@@ -48,22 +48,77 @@ python3 -m venv .venv                         # Windows: python -m venv .venv
 
 ## 3. Decide what to watch, with the user
 
-Ask what they want to keep an eye on, and offer what you can see on the machine. Useful read-only probes:
+### 3a. Ask how they want to proceed
+
+Offer two ways, in one short question:
+
+- **« I look around this machine and ask you a few questions, then I propose a list »** (audit, below). Best for
+  most people: they rarely think of everything worth watching.
+- **« You tell me what to watch »**: skip to 3e with their list, and still mention anything obvious you notice
+  while installing (a nearly full disk, no backup at all).
+
+### 3b. Audit the machine (read-only, a few minutes at most)
+
+Read names, sizes, dates and states; never the content of files. Nothing leaves the machine. Do not scan the
+network, do not open other programs' settings beyond reading where they keep their backups.
 
 | What | How to look | Check type |
 |---|---|---|
-| Free space | `df -h` / `Get-Volume`, network shares that are mounted | `espace` |
-| Git repositories | `.git` folders under the home or project folders (limit the depth) | `git` |
-| Backups made by a tool | Duplicati (`%LOCALAPPDATA%\Duplicati`), Veeam Agent, restic or rsync logs, folders where dumps land | `duplicati`, `veeam`, `fraicheur` |
-| Files that should stay small or grow slowly | Logs, databases, virtual disks the user names | `fichiers` |
-| Websites and web services | Ask: their sites, the router, a NAS, self-hosted apps | `http` |
-| A Proxmox host, Syncthing | Ask for the address; each needs a read-only API token or key | `proxmox`, `syncthing` |
-| Another machine over SSH | Ask; uses the user's existing SSH configuration | `ssh` |
+| Disks and mounted network shares, how full | `df -h` / `Get-Volume`, `Get-PSDrive` | `espace` |
+| Git repositories | `.git` folders under the home and usual project folders (depth 3 at most) | `git` |
+| Backup tools | Duplicati (`%LOCALAPPDATA%\Duplicati`), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
+| Where backups or dumps land | Folders those tools write to; external disks; `*.bak`, `*.sql.gz`, `*.tar.zst` newest dates | `fraicheur` |
+| Sync tools (not backups) | Syncthing, OneDrive, Nextcloud, Dropbox clients | `syncthing` |
+| Containers and virtual machines | Docker, WSL distributions, Hyper-V, VirtualBox | `fichiers` (virtual disk size), `http` |
+| Local web services | Ports listening on 127.0.0.1 (`ss -ltn`, `Get-NetTCPConnection -State Listen`) | `http` |
+| Other machines the user reaches | Host names in `~/.ssh/config` (names only, never keys) | `ssh` |
 | Windows health | Disk state, Defender, pending reboot (no rights needed) | `windows` |
 
-Start small (a handful of checks the user cares about), it is easy to add more later. Group them in a way that
-reads well on the dashboard (`groupe`: « This PC », « Backups », « Websites »…). Two paths on the same volume (for
-example `/` and the home) give two identical dots: say so, and keep one unless the user wants both.
+### 3c. Ask a few guided questions
+
+Short, multiple choice when possible, one message:
+
+- Do you have a server at home (Proxmox, a NAS, a Raspberry Pi, another PC)? → `proxmox`, `ssh`, `http`, `syncthing`
+- Do you have web hosting or websites (yours, your clients')? → `http` (response, certificate expiry)
+- Are your important files backed up somewhere else (NAS, external disk, cloud)? Which ones matter most?
+- Other machines to follow (another PC, a family laptop)? → a statusdots there that reports here (`distant`, `battement`)
+- Would you like an e-mail when a dot turns red? → `[alertes]`
+- A browser new tab page with your links and the dots? → `[onglet]`
+
+### 3d. When there is no backup
+
+If the audit finds no backup and the user confirms there is none (or none for the data they care about), say so
+plainly, without alarm, and offer a short explanation before going on. Keep it to a few lines:
+
+- **What goes wrong**: a disk that dies (often without warning), a stolen or broken laptop, a ransomware that
+  encrypts everything it can reach, a file deleted or overwritten by mistake, a fire or water damage at home.
+- **Sync is not backup**: OneDrive, Dropbox or Syncthing copy a deletion or an encryption to every device within
+  seconds. A backup keeps older versions.
+- **The 3-2-1 rule**: 3 copies of the data that matters (the original and two backups), on 2 different kinds of
+  storage (the computer's disk and an external disk or a NAS), 1 of them outside the home (cloud, another place).
+  At least one backup should keep history (versions), and be tested by restoring a file once in a while.
+
+Then propose something proportionate, starting with what the system already offers, and let the user choose:
+
+- **Simplest**: an external disk with the built-in tool (Windows File History, macOS Time Machine, Déjà Dup on
+  Linux desktops).
+- **Off-site**: an encrypted backup to a cloud storage or a NAS elsewhere, with Duplicati (graphical) or restic
+  (command line).
+- Point out which folders matter most (documents, photos, password database, projects), from what the audit saw.
+
+Do not install or configure a backup tool in this session unless the user asks; it is their decision, and it may
+need administrator rights. Once a backup exists, add the check that watches it (`duplicati`, `veeam` or
+`fraicheur` on its destination), so that a backup that silently stops turns the dot orange, then red. The
+dashboard's « Sauvegardes » view (`sauvegardes.toml`) can then show where each piece of data is copied and how
+far it is from 3-2-1.
+
+### 3e. Propose, then let the user choose
+
+List what you found and what you propose, one line each: the check, what it watches, why it matters. The user
+keeps what they want. Start small (a handful of checks they care about), it is easy to add more later. Group
+them in a way that reads well on the dashboard (`groupe`: « This PC », « Backups », « Websites »…). Two paths on
+the same volume (for example `/` and the home) give two identical dots: say so, and keep one unless the user
+wants both.
 
 Where each check type is documented (parameters at the top of the file):
 
