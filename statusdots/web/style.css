@@ -43,35 +43,6 @@ body {
   font: 15px/1.45 "Segoe UI", system-ui, sans-serif;
 }
 h1, h2 { margin: 0; font-weight: 600; }
-/* Mode widget (?widget=1) : la liste seule, serrée, sous une barre compacte */
-.widget body { padding: 0 8px 10px; font-size: 13.5px; }
-.widget .entete-page, .widget header, .widget #a-traiter, .widget #historique-global, .widget .disposition-liste { display: none; }
-#barre-widget { display: flex; align-items: center; gap: 8px; position: sticky; top: 0; z-index: 10;
-  margin: 0 -8px 8px; padding: 5px 8px; background: var(--fond); border-bottom: 1px solid var(--bord); }
-#barre-widget[hidden] { display: none; }
-.glisser-widget { flex: 1; display: flex; align-items: center; gap: 8px; min-width: 0; cursor: move; user-select: none; }
-.glisser-widget:not(.pywebview-drag-region) { cursor: default; }
-#widget-resume { font-size: 12.5px; color: var(--discret); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#widget-resume.attention { color: var(--attention); }
-#widget-resume.critique { color: var(--critique); }
-.boutons-widget { display: flex; align-items: center; gap: 2px; }
-.boutons-widget button, .boutons-widget a {
-  padding: 1px 7px; font-size: 12px; font-weight: 600; border: 0; border-radius: 5px; background: none;
-  color: var(--discret); text-decoration: none; line-height: 20px;
-}
-.boutons-widget button:hover, .boutons-widget a:hover { background: var(--survol); color: var(--texte); }
-.boutons-widget button.choisi { background: var(--survol); color: var(--texte); }
-#widget-relancer { font-size: 14px; }
-#widget-relancer span { display: inline-block; }
-#widget-relancer.tourne span { animation: tourne-widget 1s linear infinite; }  /* l'icône seule, pas le fond du bouton */
-@keyframes tourne-widget { to { transform: rotate(360deg); } }
-#poignee-widget { position: fixed; right: 1px; bottom: 0; z-index: 10; font-size: 12px; line-height: 1; color: var(--discret);
-  cursor: nwse-resize; user-select: none; touch-action: none; padding: 2px; }
-#poignee-widget[hidden] { display: none; }
-.widget #groupes, .widget .colonne-liste { gap: 10px; }
-.widget .groupe { padding: 10px 12px; }
-.widget .grande-icone svg { width: 34px; height: 34px; }
-.widget .replie.avec-icone .entete-groupe .grande-icone svg { width: 20px; height: 20px; }
 h1 { font-size: 22px; }
 .entete-page { padding: 0 0 4px; }
 .entete-page h1 { font-size: 26px; }

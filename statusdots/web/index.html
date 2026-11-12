@@ -8,19 +8,6 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<!-- Mode widget (?widget=1, fenêtre du mode L du widget de bureau, vue_web.py) : barre compacte. -->
-<div id="barre-widget" hidden>
-  <div class="glisser-widget pywebview-drag-region" title="Glisser pour déplacer">
-    <span class="pastille" id="widget-pastille"></span><strong>Supervision</strong><span id="widget-resume"></span>
-  </div>
-  <div class="boutons-widget">
-    <button type="button" data-mode="S" title="Réduit : pastilles">S</button><button type="button" data-mode="M" title="Moyen : ce qui n'est pas au vert">M</button><button type="button" data-mode="L" title="Détaillé : la liste" class="choisi">L</button>
-    <button type="button" id="widget-verrou" title="Verrouiller (ni déplacement ni redimensionnement)">🔓</button>
-    <button type="button" id="widget-relancer" title="Relancer les contrôles maintenant"><span>⟳</span></button>
-    <a id="widget-ouvrir" href="/" target="_blank" title="Ouvrir le tableau de bord">↗</a>
-  </div>
-</div>
-<span id="poignee-widget" hidden title="Tirer pour redimensionner">◢</span>
 <div class="entete-page">
   <nav id="pages" aria-label="Tableaux de bord"></nav>
   <h1 id="page-titre">Supervision</h1>

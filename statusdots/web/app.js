@@ -12,9 +12,6 @@ try { choixGroupes = JSON.parse(localStorage.getItem("supervision-groupes") || "
 let vue = "liste";
 try { vue = localStorage.getItem("supervision-vue") || "liste"; } catch { /* stockage indisponible */ }
 vue = new URLSearchParams(location.search).get("vue") || vue;  // lien direct : /?vue=schema
-// ?widget=1 : la page dans la fenêtre du mode L du widget de bureau (vue_web.py) : liste seule, compacte.
-const WIDGET = new URLSearchParams(location.search).has("widget");
-if (WIDGET) { vue = "liste"; document.documentElement.classList.add("widget"); }
 // Petit écran (téléphone) : pas de vue Schéma, illisible (bouton masqué par style.css) ; la liste à la place,
 // sans effacer le choix mémorisé (il revient sur un écran plus large).
 const PETIT_ECRAN = matchMedia("(max-width: 700px)");
@@ -363,13 +360,12 @@ function resume(g) {
 let dernier = null;
 let derniereEmpreinte = null;
 
-// Thème : choix de ce navigateur (bouton ◐, gardé dans localStorage) s'il y en a un, sinon celui du service
-// (icône du PC : auto / clair / sombre ; serveur : auto). « auto » suit le thème de l'appareil.
+// Thème : choix de ce navigateur (bouton ◐, gardé dans localStorage) ; « auto » (par défaut) suit le thème de l'appareil.
 const THEMES = { auto: ["◐", "Thème automatique (celui de l'appareil)"], clair: ["☀", "Thème clair"],
                  sombre: ["☾", "Thème sombre"] };
 function themeChoisi() { try { return localStorage.getItem("statusdots.theme"); } catch { return null; } }
-function appliquerTheme(themeService) {
-  const t = THEMES[themeChoisi()] ? themeChoisi() : (themeService || "auto");
+function appliquerTheme() {
+  const t = THEMES[themeChoisi()] ? themeChoisi() : "auto";
   if (t === "auto") delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = t;
   const b = document.getElementById("theme");
@@ -377,9 +373,9 @@ function appliquerTheme(themeService) {
 }
 document.getElementById("theme")?.addEventListener("click", () => {
   const ordre = Object.keys(THEMES);
-  const actuel = THEMES[themeChoisi()] ? themeChoisi() : (dernier?.theme || "auto");
+  const actuel = THEMES[themeChoisi()] ? themeChoisi() : "auto";
   try { localStorage.setItem("statusdots.theme", ordre[(ordre.indexOf(actuel) + 1) % ordre.length]); } catch { /* navigation privée */ }
-  appliquerTheme(dernier?.theme);
+  appliquerTheme();
 });
 
 // Liens vers un service local (127.0.0.1, localhost : page Nouvel onglet et tableau de bord du PC) : ils ne mènent
@@ -403,7 +399,7 @@ function afficher(etat, force = false) {
   dernier = etat;
   if ((glisse || redimension || glisseNoeud || glisseGroupe) && !force) return;  // glisser-déposer en cours (schema.js, vue Liste) : ne pas redessiner sous la souris
   // Rien de changé (hors heure d'actualisation) : on ne touche pas à la page, donc pas de clignotement.
-  const empreinte = JSON.stringify([etat.groupes, etat.theme, [...ouverts]]);
+  const empreinte = JSON.stringify([etat.groupes, [...ouverts]]);
   document.getElementById("global-sous-titre").textContent = `${etat.hote} · actualisé ${heure(etat.maj)}`;
   const page = etat.page || {};
   document.getElementById("page-titre").textContent = page.titre || "Supervision";
@@ -429,7 +425,7 @@ function afficher(etat, force = false) {
     return;
   }
   derniereEmpreinte = empreinte;
-  appliquerTheme(etat.theme);
+  appliquerTheme();
   // Un compteur par gravité (rouge : à traiter, orange : à surveiller) plutôt qu'un total.
   const tous = etat.groupes.flatMap(g => g.controles);
   const comptes = [["critique", "à traiter"], ["attention", "à surveiller"]]
@@ -441,12 +437,6 @@ function afficher(etat, force = false) {
   const resumeTitre = comptes.map(([, n, libelle]) => `${n} ${libelle}`).join(", ") || LIBELLES[etat.global];
   document.title = `${resumeTitre} · ${(etat.page || {}).titre || "Supervision"}`;
   favicon(etat.global);
-  if (WIDGET) {
-    document.getElementById("widget-pastille").className = "pastille " + etat.global;
-    const r = document.getElementById("widget-resume");
-    r.textContent = comptes.length ? comptes.map(([, n, libelle]) => `${n} ${libelle}`).join(" · ") : "tout va bien";
-    r.className = comptes.length ? comptes[0][0] : "";
-  }
 
   // En tête : tout ce qui n'est pas vert, du plus grave au moins grave.
   genres.clear();
@@ -514,7 +504,7 @@ function afficher(etat, force = false) {
 // Vue Liste : colonnes fixes. Chaque cadre garde sa colonne et sa place, choisies en le glissant par son
 // titre et mémorisées dans ce navigateur pour chaque nombre de colonnes (selon la largeur de la fenêtre) :
 // déplier ou replier un cadre ne déplace pas les autres. Cadre nouveau : dans la colonne la moins chargée.
-const LARGEUR_COLONNE = WIDGET ? 290 : 400, ECART_COLONNES = WIDGET ? 10 : 16;
+const LARGEUR_COLONNE = 400, ECART_COLONNES = 16;
 let dispoListe = {};
 try { dispoListe = JSON.parse(localStorage.getItem("supervision-liste") || "{}"); } catch { /* stockage indisponible */ }
 let glisseGroupe = null;  // cadre en cours de déplacement : pas de rafraîchissement automatique
@@ -613,50 +603,6 @@ document.getElementById("relancer").addEventListener("click", async e => {
   bouton.disabled = false;
   bouton.textContent = "Relancer les contrôles";
 });
-
-// --- Mode widget : barre S / M / L (S et M rendent la main à la fenêtre Tk du widget), cadenas, poignée
-// de redimensionnement (la fenêtre, sans bordure, est redimensionnée par vue_web.py). ---
-if (WIDGET) {
-  const barre = document.getElementById("barre-widget"), poignee = document.getElementById("poignee-widget");
-  const glisser = barre.querySelector(".glisser-widget"), verrou = document.getElementById("widget-verrou");
-  barre.hidden = false;
-  // Un clic n'importe où dans la page fait passer la fenêtre devant (vue_web.py, premier_plan).
-  document.addEventListener("pointerdown", () => window.pywebview?.api.premier_plan(), true);
-  const bureau = corps => fetch("/api/bureau", { method: "POST", headers: { "Content-Type": "application/json" },
-                                                  body: JSON.stringify(corps) }).then(r => r.json());
-  const appliquerVerrou = v => {
-    verrou.textContent = v ? "🔒" : "🔓";
-    verrou.title = v ? "Déverrouiller" : "Verrouiller (ni déplacement ni redimensionnement)";
-    verrou.classList.toggle("choisi", v);
-    glisser.classList.toggle("pywebview-drag-region", !v);
-    poignee.hidden = v;
-  };
-  fetch("/api/bureau").then(r => r.json()).then(b => appliquerVerrou(b.verrou)).catch(() => appliquerVerrou(false));
-  verrou.addEventListener("click", () => bureau({ verrou: !verrou.classList.contains("choisi") }).then(b => appliquerVerrou(b.verrou)));
-  const relancer = document.getElementById("widget-relancer");
-  relancer.addEventListener("click", async () => {
-    if (relancer.classList.contains("tourne")) return;
-    relancer.classList.add("tourne");
-    await relancerControles();
-    relancer.classList.remove("tourne");
-  });
-  barre.querySelectorAll("[data-mode]").forEach(b => b.addEventListener("click", () => {
-    if (b.dataset.mode !== "L") bureau({ mode: b.dataset.mode });  // la fenêtre Tk reprend la main
-  }));
-  poignee.addEventListener("pointerdown", async ev => {
-    ev.preventDefault();
-    poignee.setPointerCapture(ev.pointerId);
-    const [w0, h0] = await window.pywebview.api.taille(), x0 = ev.screenX, y0 = ev.screenY;
-    let attente = false;
-    const bouger = e => {
-      if (attente) return;  // une demande à la fois : la fenêtre suit sans s'emballer
-      attente = true;
-      window.pywebview.api.redimensionner(w0 + e.screenX - x0, h0 + e.screenY - y0).finally(() => { attente = false; });
-    };
-    poignee.addEventListener("pointermove", bouger);
-    poignee.addEventListener("pointerup", () => poignee.removeEventListener("pointermove", bouger), { once: true });
-  });
-}
 
 // État poussé par le service à la connexion puis à chaque changement (flux.js), au lieu d'une lecture toutes les 15 s.
 actualiser();

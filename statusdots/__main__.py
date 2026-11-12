@@ -123,12 +123,7 @@ def main():
             import ctypes
             ctypes.windll.shcore.SetProcessDpiAwareness(1)  # texte net sur écran haute densité
             from . import icone
-            from .bureau import Bureau
-            bureau = Bureau(moteur, url, prefs)
-            bureau.demarrer()
-            httpd.bureau = bureau  # GET / POST /api/bureau : la vue web du mode L (vue_web.py)
-            moteur.apres_mesure.append(bureau.redessiner)  # fenêtre à jour dès qu'une mesure se termine
-            icone.lancer(moteur, url, arret, prefs, bureau, redemarrer)
+            icone.lancer(moteur, url, arret, redemarrer)
     except KeyboardInterrupt:
         pass
     finally:

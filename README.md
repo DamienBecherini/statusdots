@@ -27,7 +27,7 @@ Green, orange, red or grey dots for your backups, disks, git repositories, serve
 - **Read-only checks.** A check never changes what it looks at. Only actions that you declare in the configuration can start something.
 - **Modules.** Each check or new-tab block is a folder you can add, remove or write yourself.
 - **Several machines.** A service can relay the dots of another one and receive heartbeats, and it can send an e-mail when a dot turns red.
-- **Windows or Linux.** Windows adds a tray icon and a desktop widget. On Linux it runs as a plain service.
+- **Windows or Linux.** Windows adds a tray icon (dashboard, restart, notifications). On Linux it runs as a plain service.
 - **No secret in the configuration.** Values are references to an environment variable, a file or a [sops](https://github.com/getsops/sops) entry.
 
 Available checks:

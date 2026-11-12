@@ -25,7 +25,7 @@ Des pastilles vertes, orange, rouges ou grises pour vos sauvegardes, disques, d�
 - **Des contrôles en lecture seule.** Un contrôle ne modifie jamais ce qu'il observe. Seules les actions déclarées dans la configuration peuvent lancer quelque chose.
 - **Des modules.** Chaque contrôle ou bloc de la page est un dossier que l'on peut ajouter, retirer ou écrire soi-même.
 - **Plusieurs machines.** Un service peut reprendre les pastilles d'un autre, recevoir des signes de vie et envoyer un e-mail quand une pastille passe au rouge.
-- **Windows ou Linux.** Windows ajoute une icône de barre des tâches et un widget de bureau. Sous Linux, c'est un simple service.
+- **Windows ou Linux.** Windows ajoute une icône dans la barre des tâches (tableau de bord, redémarrage, notifications). Sous Linux, c'est un simple service.
 - **Aucun secret dans la configuration.** Les valeurs sont des références vers une variable d'environnement, un fichier ou une entrée [sops](https://github.com/getsops/sops).
 
 Contrôles disponibles :

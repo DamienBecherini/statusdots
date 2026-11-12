@@ -42,7 +42,7 @@ class ModePC(CasEssai):
     def test_etat(self):
         code, e = self.get("/api/etat")
         self.assertEqual(code, 200)
-        self.assertLessEqual({"global", "hote", "maj", "groupes", "theme", "page"}, set(e))
+        self.assertLessEqual({"global", "hote", "maj", "groupes", "page"}, set(e))
         c = e["groupes"][0]["controles"][0]
         self.assertLessEqual({"cle", "titre", "etat", "valeur", "detail", "note", "perime", "mesure", "fiche"}, set(c))
 

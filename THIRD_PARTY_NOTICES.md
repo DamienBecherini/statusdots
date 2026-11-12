@@ -24,7 +24,7 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
 
 ## Installed separately
 
-The optional `windows` extra installs [pystray](https://github.com/moses-palmer/pystray), [Pillow](https://github.com/python-pillow/Pillow) and [pywebview](https://github.com/r0x0r/pywebview). They are not shipped here and keep their own licenses.
+The optional `windows` extra installs [pystray](https://github.com/moses-palmer/pystray) and [Pillow](https://github.com/python-pillow/Pillow). They are not shipped here and keep their own licenses.
 
 ## Online services
 

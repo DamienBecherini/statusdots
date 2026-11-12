@@ -35,7 +35,6 @@ class Moteur:
         self.verrou = threading.Lock()
         self.reveil = threading.Event()
         self.ecouteurs = []           # fonctions (cle, ancien, nouveau, controle) appelées à chaque changement
-        self.apres_mesure = []        # fonctions sans argument appelées après chaque contrôle (affichages à rafraîchir)
         self.prochain = {i: 0.0 for i in range(len(self.controles))}
         self.en_cours = set()
         self.resultats = {}           # cle → dict ; « source » = indice du contrôle dans la configuration
@@ -138,11 +137,6 @@ class Moteur:
             self._sauver()
         self.reveil.set()
         self.flux.signaler("etat")
-        for f in self.apres_mesure:
-            try:
-                f()
-            except Exception:
-                log.exception("Rafraîchissement après mesure en échec")
 
     # --- lecture -----------------------------------------------------------
 

@@ -9,7 +9,6 @@ from PIL import Image, ImageDraw
 
 from . import notification_windows
 from .modele import ETATS
-from .preferences import THEMES
 
 COULEURS = {"ok": "#2e9e5b", "inconnu": "#8a8f98", "attention": "#e8a33d", "critique": "#d64545"}
 LIBELLES = {"ok": "tout va bien", "inconnu": "état inconnu", "attention": "à surveiller", "critique": "à traiter"}
@@ -22,19 +21,7 @@ def _image(etat):
     return img
 
 
-def _menu_theme(prefs, bureau):
-    def choisir(cle):
-        def action(*_):
-            prefs.set(theme=cle)
-            if bureau:
-                bureau.redessiner()  # la page web suit d'elle-même à sa prochaine actualisation
-        return action
-    return pystray.Menu(*(pystray.MenuItem(libelle, choisir(cle), radio=True,
-                                           checked=lambda _, cle=cle: prefs.theme == cle)
-                          for cle, libelle in THEMES.items()))
-
-
-def lancer(moteur, url, arret, prefs, bureau=None, redemarrer=None):
+def lancer(moteur, url, arret, redemarrer=None):
     """Bloque jusqu'à « Quitter » (la boucle de pystray doit tourner dans le fil principal).
     redemarrer : demande l'arrêt puis la relance du programme (la boucle `actualiser` ferme alors l'icône)."""
     icone = pystray.Icon("supervision", _image("inconnu"), "Supervision")
@@ -44,17 +31,10 @@ def lancer(moteur, url, arret, prefs, bureau=None, redemarrer=None):
 
     def quitter(*_):
         arret.set()
-        if bureau:
-            bureau.arreter()
         icone.stop()
 
     icone.menu = pystray.Menu(
         pystray.MenuItem("Ouvrir le tableau de bord", ouvrir, default=True),
-        pystray.MenuItem("Afficher sur le bureau", lambda *_: bureau.basculer(),
-                         checked=lambda _: bureau.visible, visible=bureau is not None),
-        pystray.MenuItem("Réinitialiser la position (bas droite)", lambda *_: bureau.reinitialiser_position(),
-                         visible=bureau is not None),
-        pystray.MenuItem("Thème", _menu_theme(prefs, bureau)),
         pystray.MenuItem("Relancer les contrôles", lambda *_: moteur.relancer()),
         pystray.Menu.SEPARATOR,
         pystray.MenuItem("Redémarrer la supervision", lambda *_: redemarrer(), visible=redemarrer is not None),
@@ -72,8 +52,6 @@ def lancer(moteur, url, arret, prefs, bureau=None, redemarrer=None):
                 dernier = (e["global"], titre)
             arret.wait(10)
         # Arrêt demandé ailleurs (redémarrage après un changement d'emplacement) : on rend la main.
-        if bureau:
-            bureau.arreter()
         icone.stop()
 
     # Pastille passée au rouge : notification ; revenue (vert ou orange) : une seconde, avec les heures

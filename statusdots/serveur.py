@@ -21,8 +21,6 @@ Service du serveur (sans section [onglet]) : seules les routes ci-dessus existen
   POST /api/donnees/choisir|analyser|appliquer   changement d'emplacement ({"quoi", "chemin", "action"}),
                           suivi d'un redémarrage du service
   POST /api/onglet/reglages  enregistre les réglages de la page (JSON complet) ; /api/onglet/reinitialiser
-  GET  /api/bureau        widget de bureau : {"mode", "verrou"} ; POST ({"mode"?, "verrou"?, "geometrie"?}) :
-                          choix faits dans la vue web du mode L (vue_web.py), position et taille de sa fenêtre
   POST /api/action        lance l'action d'un contrôle ({"tache"} : seulement une action déclarée dans la
                           configuration, tâche planifiée Windows ou commande SSH, voir actions.py) ; PC et serveur
   GET  /api/onglet/pages  fichiers page.js et page.css des modules actifs ; /modules/<id>/page.js|page.css : ces fichiers
@@ -94,8 +92,7 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
     lanceur = Actions(moteur)  # aussi sur le serveur : actions déclarées par sa configuration
     # Sujets du flux d'événements : l'état (le même que /api/etat ; « maj », l'heure de génération, ne compte
     # pas comme un changement) et, avec la page Nouvel onglet, ses réglages (onglets ouverts synchronisés).
-    moteur.flux.sujet("etat", lambda: {**moteur.etat(), "theme": prefs.theme if prefs else "auto",
-                                         "page": page or {}}, ignorer=("maj",))
+    moteur.flux.sujet("etat", lambda: {**moteur.etat(), "page": page or {}}, ignorer=("maj",))
     if complet:
         moteur.flux.sujet("onglet", lambda: {"reglages": reglages.lire()})
     noms = {"127.0.0.1", "localhost", *hotes}
@@ -286,9 +283,7 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                     and not url.path.startswith("/static/"):
                 return self._envoyer(404, {"erreur": "introuvable"})
             if url.path == "/api/etat":
-                # theme : choix fait dans l'icône (auto / clair / sombre) ; en auto, la page suit le navigateur.
-                return self._envoyer(200, {**moteur.etat(), "theme": prefs.theme if prefs else "auto",
-                                           "page": page or {}})
+                return self._envoyer(200, {**moteur.etat(), "page": page or {}})
             if url.path == "/api/historique":
                 return self._envoyer(200, moteur.historique(q.get("cle", [None])[0]))
             if url.path == "/api/onglet":
@@ -307,8 +302,6 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                                      cache="private, max-age=86400")
             if url.path == "/api/fond/prochaine":
                 return self._envoyer(200, {"photo": fonds.prochaine()})
-            if url.path == "/api/bureau" and getattr(self.server, "bureau", None):
-                return self._envoyer(200, self.server.bureau.etat_web())
             if url.path == "/api/onglet/pages":
                 return self._envoyer(200, moteur.registre.pages())
             if url.path.startswith("/modules/"):
@@ -382,11 +375,6 @@ def creer(moteur, port, prefs=None, onglet=None, redemarrer=None, ecoute="127.0.
                 reponse = reglages.reinitialiser()
                 moteur.flux.signaler("onglet")
                 return self._envoyer(200, reponse)
-            if self.path == "/api/bureau" and getattr(self.server, "bureau", None):
-                try:
-                    return self._envoyer(200, self.server.bureau.depuis_web(self._corps()))
-                except ValueError as e:
-                    return self._envoyer(400, {"erreur": str(e)})
             self._envoyer(404, {"erreur": "introuvable"})
 
     # PC : 127.0.0.1 seulement, rien n'est exposé sur le réseau. Serveur : `ecoute` de la configuration.

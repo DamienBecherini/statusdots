@@ -35,7 +35,7 @@ class Menu(unittest.TestCase):
             return cree[-1]
 
         with mock.patch.object(icone.pystray, "Icon", fabriquer):
-            icone.lancer(moteur, "http://x/", arret, mock.MagicMock(), **options)
+            icone.lancer(moteur, "http://x/", arret, **options)
         return {str(i.text): i for i in cree[0].menu.items}, cree[0]
 
     def test_redemarrer_demande_la_relance(self):
