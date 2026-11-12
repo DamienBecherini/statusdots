@@ -145,7 +145,7 @@ Which name and certificate to use is up to your installation, not to statusdots:
 
 ## Where things are stored
 
-The log and the pointer to the data folder are in `%LOCALAPPDATA%\supervision` on Windows and in `$STATE_DIRECTORY` or `~/.local/state/supervision` on Linux. Results, history and page settings are in the same place by default. On Windows, the new tab page can move them.
+The log and the pointer to the data folder are in `%LOCALAPPDATA%\supervision` on Windows and in `$STATE_DIRECTORY` or `~/.local/state/supervision` on Linux. Results, history and page settings are in the same place by default; `donnees` in `[service]` gives another folder, and on Windows the new tab page can move them.
 
 ## Blocked by your router
 

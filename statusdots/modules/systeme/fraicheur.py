@@ -43,7 +43,7 @@ def controler(p, ctx):
             resultats.append(Resultat(cle, nom, "critique", "dossier injoignable", f"{dossier} : {err}{aide}"))
             continue
         if not fichiers:
-            resultats.append(Resultat(cle, nom, "critique", "aucun fichier", f"{dossier}\\{motif}{aide}"))
+            resultats.append(Resultat(cle, nom, "critique", "aucun fichier", f"{dossier / motif}{aide}"))
             continue
         dernier = max(fichiers, key=lambda f: f.stat().st_mtime)
         date = datetime.fromtimestamp(dernier.stat().st_mtime, timezone.utc)

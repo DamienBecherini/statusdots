@@ -25,7 +25,8 @@ the user in the loop: they know what matters to them, you know how to find it on
   it needs the user's administrator rights).
 - **WSL** (Linux inside Windows): install as on Linux, but the browser is on the Windows side. With the default
   NAT networking, `127.0.0.1:<port>` in Windows reaches the service in WSL only if no Windows program already uses
-  that port, and you cannot see Windows ports from WSL: ask the user, or pick a port other than 8300. There is no
+  that port, and you cannot see Windows ports from WSL: ask the user, or pick another port (8301, say;
+  check from WSL that nothing answers on it). There is no
   tray icon in WSL.
 - The port: 8300 by default. If something answers on `http://127.0.0.1:8300/` (another statusdots, another
   program), ask whether to replace it or pick another port (`port` in `[service]`). Use the chosen port everywhere
@@ -37,8 +38,8 @@ the user in the loop: they know what matters to them, you know how to find it on
 ## 2. Install
 
 ```
-git clone https://github.com/DamienBecherini/statusdots.git
-cd statusdots
+git clone https://github.com/DamienBecherini/statusdots.git <install folder>
+cd <install folder>
 python3 -m venv .venv                         # Windows: python -m venv .venv
 .venv/bin/pip install .                       # Windows: .venv/Scripts/python -m pip install ".[windows]"
 ```
@@ -74,7 +75,8 @@ Where each check type is documented (parameters at the top of the file):
 | `windows`, `smart`, `bitlocker` | `statusdots/modules/windows/` |
 | `distant`, `battement` (dots of another statusdots, heartbeats) | `statusdots/modules/relais/` |
 
-Paths accept `~` and environment variables. For `git`, `nom` is the label of the dot (« Projects », « Notes »…).
+Paths accept `~` and environment variables. For `git`, each root is `path:depth` (`"~/projects:2"`: repositories
+up to two levels down), and `nom` names the dot, shown as « Dépôts <nom> ».
 
 ## 4. Write `config.toml`
 
@@ -95,14 +97,15 @@ Copy `config.example.toml` to `config.toml` and fill it in. `config.toml` is ign
 ## 5. Start it and check every dot
 
 Where things are written: the log and the pointer to the data are in a fixed folder, `%LOCALAPPDATA%\supervision`
-on Windows and `~/.local/state/supervision` on Linux (or `$STATE_DIRECTORY` when it is set, as systemd does). The
-results and history go to the same place, unless `[service] donnees` gives another folder.
+on Windows and `~/.local/state/supervision` on Linux, or `$STATE_DIRECTORY` when it is set (systemd sets it; set
+it by hand, for example to `$PWD/state`, to keep a trial run inside the install folder). The results and history
+go to the same place, unless `[service] donnees` gives another folder.
 
 Start it in the background, from the install folder:
 
 ```
 nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --sans-icone > statusdots.out 2>&1 &
-# Windows (PowerShell): Start-Process .venv\Scripts\python.exe -ArgumentList '-m','statusdots','--sans-icone' -WindowStyle Hidden
+# Windows (PowerShell): Start-Process .venv\Scripts\python.exe -ArgumentList '-m','statusdots','--config',"$PWD\config.toml",'--sans-icone' -WindowStyle Hidden
 ```
 
 Then read `http://127.0.0.1:<port>/api/etat` (JSON: groups, then checks with `etat`, `valeur` and `detail`).

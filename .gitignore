@@ -9,3 +9,5 @@ dist/
 /schema.toml
 /sauvegardes.toml
 firefox/signe/
+/statusdots.out
+/state/

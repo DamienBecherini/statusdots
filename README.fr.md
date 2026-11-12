@@ -146,7 +146,7 @@ Le nom et le certificat relèvent de votre installation, pas de statusdots :
 
 ## Où sont les fichiers
 
-Le journal et l'indication du dossier de données sont dans `%LOCALAPPDATA%\supervision` sous Windows, et dans `$STATE_DIRECTORY` ou `~/.local/state/supervision` sous Linux. Les résultats, l'historique et les réglages de la page sont au même endroit par défaut. Sous Windows, la page « Nouvel onglet » permet de les déplacer.
+Le journal et l'indication du dossier de données sont dans `%LOCALAPPDATA%\supervision` sous Windows, et dans `$STATE_DIRECTORY` ou `~/.local/state/supervision` sous Linux. Les résultats, l'historique et les réglages de la page sont au même endroit par défaut ; `donnees` dans `[service]` donne un autre dossier, et sous Windows la page « Nouvel onglet » permet de les déplacer.
 
 ## Bloqué par votre box
 
