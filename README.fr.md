@@ -52,9 +52,16 @@ Les paramètres de chaque contrôle sont décrits en tête de son fichier source
 ## Captures d'écran
 
 **Page « Nouvel onglet »** : liens, météo, tâches, applications locales à lancer et pastilles, sur une photo
-Unsplash avec son crédit. Ici, les modules sont déverrouillés et les réglages de l'un d'eux sont ouverts.
+Unsplash avec son crédit.
 
-[![Page Nouvel onglet, modules déverrouillés, réglages d'un module ouverts](docs/images/new-tab.png)](docs/images/new-tab.png)
+[![Page Nouvel onglet](docs/images/new-tab.png)](docs/images/new-tab.png)
+
+<details>
+<summary>Disposer la page : modules déverrouillés, réglages d'un module ouverts</summary>
+
+[![Page Nouvel onglet, modules déverrouillés, réglages d'un module ouverts](docs/images/new-tab-settings.png)](docs/images/new-tab-settings.png)
+
+</details>
 
 > Le bloc « IA locale » (lancer une IA locale, température de la carte graphique, choix du moteur) n'est pas
 > encore dans ce dépôt : il dépend encore d'une machine précise et doit d'abord devenir configurable. Il

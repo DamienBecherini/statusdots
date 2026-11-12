@@ -54,9 +54,16 @@ The parameters of each check are described at the top of its source file, in `st
 ## Screenshots
 
 **New tab page**: links, weather, tasks, local applications to start, and the dots, over an Unsplash photo with
-its credit. Here the modules are unlocked and the settings of one of them are open.
+its credit.
 
-[![New tab page, modules unlocked, settings of a module open](docs/images/new-tab.png)](docs/images/new-tab.png)
+[![New tab page](docs/images/new-tab.png)](docs/images/new-tab.png)
+
+<details>
+<summary>Arranging the page: modules unlocked, settings of a module open</summary>
+
+[![New tab page, modules unlocked, settings of a module open](docs/images/new-tab-settings.png)](docs/images/new-tab-settings.png)
+
+</details>
 
 > The « IA locale » block (start a local LLM, GPU temperature, engine choice) is not in this repository yet: it
 > is still tied to one machine and needs to become configurable first. It will come later.

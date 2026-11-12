@@ -42,7 +42,8 @@ CAPTURES = [
     ("dashboard-dark", "/?vue=liste", 1440, 1180, "dark", False, 3),
     ("schema-dark", "/?vue=schema", 1440, 1640, "dark", False, 3),
     ("backups-light", "/?vue=sauvegardes", 1440, 1420, "light", False, 3),
-    ("new-tab", "/onglet", 2133, 1111, "dark", False, 10, {"script": REGLAGES_OUVERTS, "zoom": 0.9}),
+    ("new-tab", "/onglet", 2133, 1111, "dark", False, 10, {"zoom": 0.9}),
+    ("new-tab-settings", "/onglet", 2133, 1111, "dark", False, 10, {"script": REGLAGES_OUVERTS, "zoom": 0.9}),
     ("phone-dark", "/?vue=liste", 390, 844, "dark", True, 3),
 ]
 
