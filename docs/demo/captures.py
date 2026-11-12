@@ -35,13 +35,14 @@ setTimeout(() => {   // the panel to the right of the services, as one places it
 }, 1400);
 """
 
-# name, path, width, height, scheme, phone, wait in seconds, script run before the capture (optional)
+# name, path, width, height (CSS pixels), scheme, phone, wait in seconds, options: script run before the
+# capture, zoom (as the browser zoom: 0.9 = a 2133 px wide page in a 1920 px image)
 CAPTURES = [
     ("dashboard-light", "/?vue=liste", 1440, 1180, "light", False, 3),
     ("dashboard-dark", "/?vue=liste", 1440, 1180, "dark", False, 3),
     ("schema-dark", "/?vue=schema", 1440, 1640, "dark", False, 3),
     ("backups-light", "/?vue=sauvegardes", 1440, 1420, "light", False, 3),
-    ("new-tab", "/onglet", 1920, 1000, "dark", False, 10, REGLAGES_OUVERTS),
+    ("new-tab", "/onglet", 2133, 1111, "dark", False, 10, {"script": REGLAGES_OUVERTS, "zoom": 0.9}),
     ("phone-dark", "/?vue=liste", 390, 844, "dark", True, 3),
 ]
 
@@ -138,16 +139,17 @@ def main():
                 time.sleep(0.2)
         ws = WebSocket(next(p for p in pages if p["type"] == "page")["webSocketDebuggerUrl"])
         ws.appeler("Page.enable")
-        for nom, chemin, largeur, hauteur, theme, telephone, attente, *script in CAPTURES:
+        for nom, chemin, largeur, hauteur, theme, telephone, attente, *options in CAPTURES:
             if a.seulement and nom not in a.seulement:
                 continue
+            options = options[0] if options else {}
             ws.appeler("Emulation.setDeviceMetricsOverride", width=largeur, height=hauteur,
-                       deviceScaleFactor=2 if telephone else 1, mobile=telephone)
+                       deviceScaleFactor=2 if telephone else options.get("zoom", 1), mobile=telephone)
             ws.appeler("Emulation.setEmulatedMedia", features=[{"name": "prefers-color-scheme", "value": theme}])
             ws.appeler("Page.navigate", url=a.url + chemin)
             time.sleep(attente)
-            if script:
-                ws.appeler("Runtime.evaluate", expression=script[0])
+            if options.get("script"):
+                ws.appeler("Runtime.evaluate", expression=options["script"])
                 time.sleep(2)
             png = ws.appeler("Page.captureScreenshot", format="png")["data"]
             (SORTIE / f"{nom}.png").write_bytes(base64.b64decode(png))

@@ -57,9 +57,9 @@ if not a.modules_prives:
     onglet["modules"] = [m for m in onglet["modules"] if m["type"] != "ia"]
 (donnees / "onglet.json").write_text(json.dumps(onglet, ensure_ascii=False), encoding="utf-8")
 (donnees / "taches.json").write_text(json.dumps([
-    {"id": "demo1", "texte": "Agrandir le stockage des sauvegardes", "fait": False},
-    {"id": "demo2", "texte": "Renouveler le certificat de la boutique", "fait": False},
-    {"id": "demo3", "texte": "Tester une restauration de Nextcloud", "fait": True},
+    {"id": "demo1", "texte": "Agrandir le disque", "fait": False},    # short: the clock and the tasks stay centred
+    {"id": "demo2", "texte": "Certificat boutique", "fait": False},
+    {"id": "demo3", "texte": "Tester une restauration", "fait": True},
 ], ensure_ascii=False), encoding="utf-8")
 
 sys.path.insert(0, str(RACINE))
