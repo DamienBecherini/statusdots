@@ -1,8 +1,23 @@
+<div align="center">
+
 # statusdots
 
-Green, orange, red or grey dots for your backups, disks, git repositories, servers and websites, with a modular browser new-tab page. A local service runs the checks and publishes a web page and a JSON API. Everything else only reads what it publishes.
+**Green, orange, red or grey dots for everything you need to keep an eye on, plus a modular new-tab page.**
 
-[Version française](README.fr.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![No dependencies](https://img.shields.io/badge/dependencies-standard%20library%20only-2EA043)](pyproject.toml)
+[![Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0A7EA4)](#quick-start)
+[![JSON API](https://img.shields.io/badge/API-JSON%20%2B%20SSE-BC52EE)](docs)
+[![Firefox new tab](https://img.shields.io/badge/Firefox-new%20tab-FF7139?logo=firefoxbrowser&logoColor=white)](firefox)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**English** · [Français](README.fr.md)
+
+</div>
+
+---
+
+Green, orange, red or grey dots for your backups, disks, git repositories, servers and websites, with a modular browser new-tab page. A local service runs the checks and publishes a web page and a JSON API. Everything else only reads what it publishes.
 
 > The interface and the configuration keys are in French for now. The example configuration below is commented in English.
 

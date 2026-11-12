@@ -1,8 +1,23 @@
+<div align="center">
+
 # statusdots
 
-Des pastilles vertes, orange, rouges ou grises pour vos sauvegardes, disques, dépôts git, serveurs et sites web, avec une page « Nouvel onglet » modulaire. Un service local fait les contrôles et publie une page web et une API JSON. Tout le reste se contente de lire ce qu'il publie.
+**Des pastilles vertes, orange, rouges ou grises pour tout ce qu'il faut surveiller, et une page « Nouvel onglet » modulaire.**
 
-[English version](README.md)
+[![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org)
+[![No dependencies](https://img.shields.io/badge/dependencies-standard%20library%20only-2EA043)](pyproject.toml)
+[![Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-0A7EA4)](#démarrage-rapide)
+[![JSON API](https://img.shields.io/badge/API-JSON%20%2B%20SSE-BC52EE)](docs)
+[![Firefox new tab](https://img.shields.io/badge/Firefox-new%20tab-FF7139?logo=firefoxbrowser&logoColor=white)](firefox)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+**Français** · [English](README.md)
+
+</div>
+
+---
+
+Des pastilles vertes, orange, rouges ou grises pour vos sauvegardes, disques, dépôts git, serveurs et sites web, avec une page « Nouvel onglet » modulaire. Un service local fait les contrôles et publie une page web et une API JSON. Tout le reste se contente de lire ce qu'il publie.
 
 ## Ce que ça fait
 
