@@ -1,0 +1,4 @@
+id = "demo"
+nom = "Démonstration"
+api = 1
+controles = ["demo"]

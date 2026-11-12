@@ -19,6 +19,11 @@
 
 Des pastilles vertes, orange, rouges ou grises pour vos sauvegardes, disques, dépôts git, serveurs et sites web, avec une page « Nouvel onglet » modulaire. Un service local fait les contrôles et publie une page web et une API JSON. Tout le reste se contente de lire ce qu'il publie.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard-light.png" alt="Tableau de bord : les points à regarder en tête, puis un cadre par machine ou par sujet">
+</picture>
+
 ## Ce que ça fait
 
 - **Le silence n'est pas un succès.** Chaque résultat a un âge maximal. Au-delà, la pastille passe au gris : un contrôle qui ne tourne plus ne peut pas rester vert.
@@ -43,6 +48,19 @@ Contrôles disponibles :
 | `windows`, `smart`, `bitlocker` | État des disques, Defender, redémarrage en attente ; détail SMART ; chiffrement | Windows |
 
 Les paramètres de chaque contrôle sont décrits en tête de son fichier source, dans `statusdots/modules/`.
+
+## Captures d'écran
+
+| Schéma des machines | Sauvegardes et règle 3-2-1 |
+|---|---|
+| [![Vue Schéma](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Vue Sauvegardes](docs/images/backups-light.png)](docs/images/backups-light.png) |
+| **Page « Nouvel onglet »** (liens, météo, tâches, pastilles) | **Sur téléphone** |
+| [![Page Nouvel onglet](docs/images/new-tab.png)](docs/images/new-tab.png) | <img src="docs/images/phone-dark.png" alt="Tableau de bord sur téléphone" width="260"> |
+
+Elles viennent d'une démonstration aux données inventées, à lancer sans aucune machine à surveiller :
+`python docs/demo/lancer.py`, puis <http://127.0.0.1:8399/>. Elle travaille dans un dossier temporaire et ne touche
+ni à un statusdots en marche ni à ses données. `python docs/demo/captures.py` refait les captures avec un Chrome ou
+un Edge sans fenêtre.
 
 ## Démarrage rapide
 

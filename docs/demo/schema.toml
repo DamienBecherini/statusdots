@@ -1,0 +1,64 @@
+# Demo « Schéma » view: the machines of the fictitious homelab and where their dots go (see config.toml).
+
+liens = [["internet", "box"], ["internet", "cloud"], ["box", "poste"], ["box", "serveur"], ["box", "nas"]]
+
+[[noeud]]
+id = "box"
+nom = "Box"
+sous_titre = "192.0.2.1 · réseau local"
+icone = "routeur"
+rang = 1
+blocs = [{ nom = "Réseau", groupe = "Réseau", titre = "Box" }, { nom = "VPN", groupe = "Réseau", titre = "VPN" }]
+
+[[noeud]]
+id = "internet"
+nom = "Internet"
+icone = "internet"
+rang = 1
+centre = true
+blocs = [{ nom = "Connexion", groupe = "Réseau", titre = "Internet" }]
+
+[[noeud]]
+id = "cloud"
+nom = "Hébergeur"
+sous_titre = "Sites web et copie des photos"
+icone = "nuage"
+rang = 1
+blocs = [
+  { nom = "Sites", icone = "globe", groupe = "Sites web" },
+  { nom = "Copie des photos", icone = "sauvegarde", groupe = "Sauvegardes", titre = "Photos → cloud", copie = true },
+]
+
+[[noeud]]
+id = "poste"
+nom = "Poste de travail"
+sous_titre = "Windows 11"
+icone = "pc-windows"
+rang = 2
+blocs = [
+  { nom = "Sauvegardes", icone = "sauvegarde", groupe = "Sauvegardes" },
+  { nom = "Disques", icone = "disque", groupe = "Poste de travail", bloc = "Disques" },
+  { nom = "Système", icone = "serveur", groupe = "Poste de travail", bloc = "Système" },
+  { nom = "Git", icone = "partage", groupe = "Poste de travail", bloc = "Git" },
+]
+
+[[noeud]]
+id = "serveur"
+nom = "Serveur maison"
+sous_titre = "192.0.2.10 · Proxmox VE"
+icone = "proxmox"
+rang = 2
+blocs = [
+  { nom = "Hôte", icone = "serveur", groupe = "Serveur maison", bloc = "Hôte" },
+  { nom = "Stockages", icone = "stockage", groupe = "Serveur maison", bloc = "Stockages" },
+  { nom = "Disques", icone = "disque", groupe = "Serveur maison", bloc = "Disques" },
+  { nom = "Conteneurs et VM", icone = "ct", groupe = "Conteneurs et VM", invites = true },
+]
+
+[[noeud]]
+id = "nas"
+nom = "NAS"
+sous_titre = "192.0.2.20 · 2 × 8 To"
+icone = "fichiers"
+rang = 2
+blocs = [{ nom = "Partages", icone = "dossier", groupe = "NAS" }]

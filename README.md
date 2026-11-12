@@ -21,6 +21,11 @@ Green, orange, red or grey dots for your backups, disks, git repositories, serve
 
 > The interface and the configuration keys are in French for now. The example configuration below is commented in English.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
+  <img src="docs/images/dashboard-light.png" alt="Dashboard: the dots to look at first, then one frame per machine or topic">
+</picture>
+
 ## What it does
 
 - **Silence is not success.** Each result has a maximum age. Past it, the dot turns grey, so a check that stopped running cannot stay green.
@@ -45,6 +50,18 @@ Available checks:
 | `windows`, `smart`, `bitlocker` | Disk state, Defender, pending reboot; SMART details; encryption | Windows |
 
 The parameters of each check are described at the top of its source file, in `statusdots/modules/`.
+
+## Screenshots
+
+| Diagram of the machines | Backups and the 3-2-1 rule |
+|---|---|
+| [![Diagram view](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Backups view](docs/images/backups-light.png)](docs/images/backups-light.png) |
+| **New tab page** (links, weather, tasks, the dots) | **On a phone** |
+| [![New tab page](docs/images/new-tab.png)](docs/images/new-tab.png) | <img src="docs/images/phone-dark.png" alt="Dashboard on a phone" width="260"> |
+
+These come from a demo with made-up data, which you can run without any machine to check:
+`python docs/demo/lancer.py`, then open <http://127.0.0.1:8399/>. It uses a temporary folder and leaves a running
+statusdots and its data alone. `python docs/demo/captures.py` retakes the screenshots with a headless Chrome or Edge.
 
 ## Quick start
 

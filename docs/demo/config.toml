@@ -1,0 +1,128 @@
+# Demo: a fictitious homelab, for the screenshots of the README. Every dot comes from the `demo` check
+# (modules/demo), which returns what is written here: no real machine is checked. The texts are in French,
+# like the interface.
+#
+#   python docs/demo/lancer.py            # http://127.0.0.1:8399/ , data in a temporary folder
+#
+# Names, addresses and values are made up (example.com, 192.0.2.0/24 are reserved for documentation).
+
+[service]
+titre = "Homelab"
+description = "Un poste de travail, un serveur maison et ses conteneurs, un NAS et quelques sites web."
+port = 8399
+groupes = ["Réseau", "Sauvegardes", "Poste de travail", "Serveur maison", "Conteneurs et VM", "NAS", "Sites web"]
+icones_groupes = { "Réseau" = "routeur", "Sauvegardes" = "sauvegarde", "Poste de travail" = "pc-windows", "Serveur maison" = "proxmox", "Conteneurs et VM" = "invites", "NAS" = "fichiers", "Sites web" = "internet" }
+
+[modules]
+chemins = ["modules"]
+
+[onglet]
+fond = "aucun"                    # a plain background: the Bing and Unsplash photos are not ours to publish
+colonnes = 2
+meteo = { nom = "Lyon", latitude = 45.75, longitude = 4.85 }
+liens = [
+  { nom = "Proxmox", url = "https://192.0.2.10:8006/", icone = "server" },
+  { nom = "NAS", url = "https://192.0.2.20/", icone = "hard-drive" },
+  { nom = "Nextcloud", url = "https://cloud.example.com/", icone = "cloud" },
+  { nom = "Gitea", url = "https://git.example.com/", icone = "git-branch" },
+  { nom = "Home Assistant", url = "https://ha.example.com/", icone = "home" },
+  { nom = "Médias", url = "https://media.example.com/", icone = "film" },
+]
+
+# --- Réseau --------------------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "Réseau"
+intervalle = 30
+elements = [
+  { titre = "Internet", etat = "ok", valeur = "joignable, 18 ms", icone = "globe" },
+  { titre = "Box", etat = "ok", valeur = "192.0.2.1 · allumée depuis 23 j", icone = "appareil" },
+  { titre = "VPN", etat = "ok", valeur = "WireGuard · 2 appareils connectés", icone = "partage" },
+]
+
+# --- Sauvegardes ---------------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "Sauvegardes"
+intervalle = 30
+elements = [
+  { cle = "demo/sauv-documents", titre = "Documents → NAS", etat = "ok", valeur = "réussie il y a 3 h · 412 fichiers modifiés", icone = "sauvegarde", detail = "restic, chaque jour à 12:00 ; garde 7 jours, 4 semaines, 12 mois." },
+  { cle = "demo/sauv-photos", titre = "Photos → cloud", etat = "attention", valeur = "dernière réussite il y a 2 j", icone = "sauvegarde", detail = "Attendue chaque jour. Les deux dernières n'ont pas eu lieu : le poste était en veille à 02:00." },
+  { cle = "demo/sauv-base", titre = "Base de données", etat = "critique", valeur = "échec il y a 40 min : disque plein", icone = "sauvegarde", detail = "pg_dump: error: could not write to output file: No space left on device" },
+  { cle = "demo/sauv-systeme", titre = "Image du système", etat = "ok", valeur = "réussie hier · 38 Go", icone = "sauvegarde" },
+]
+
+# --- Poste de travail ----------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "Poste de travail"
+intervalle = 30
+elements = [
+  { cle = "demo/disque-c", titre = "Système (C:)", etat = "ok", valeur = "182 Go libres", icone = "ssd", bloc = "Disques", jauges = [{ nom = "C:", pct = 64, total = 512e9, seuils = [85, 95] }] },
+  { cle = "demo/disque-d", titre = "Données (D:)", etat = "ok", valeur = "540 Go libres", icone = "disque", bloc = "Disques", jauges = [{ nom = "D:", pct = 73, total = 2e12, seuils = [85, 95] }] },
+  { titre = "Santé du disque", etat = "ok", valeur = "SMART OK · usure 2 %", icone = "ssd", bloc = "Disques" },
+  { titre = "Mises à jour", etat = "ok", valeur = "à jour", icone = "paquet", bloc = "Système" },
+  { titre = "Antivirus", etat = "ok", valeur = "signatures du jour", icone = "alerte", bloc = "Système" },
+  { titre = "site-web", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
+  { titre = "notes", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
+  { titre = "dotfiles", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
+]
+
+# --- Serveur maison ------------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "Serveur maison"
+intervalle = 30
+elements = [
+  { titre = "Hôte", etat = "ok", valeur = "allumé depuis 41 j · charge 0,6", icone = "serveur", bloc = "Hôte", jauges = [{ nom = "CPU", pct = 12, seuils = [85, 95] }, { nom = "RAM", pct = 58, total = 64e9, seuils = [90, 97] }] },
+  { cle = "demo/stockage-vm", titre = "local-lvm", etat = "ok", valeur = "1,1 To libres", icone = "stockage", bloc = "Stockages", jauges = [{ nom = "local-lvm", pct = 45, total = 2e12, seuils = [85, 95] }] },
+  { cle = "demo/stockage-sauv", titre = "sauvegardes", etat = "critique", valeur = "2 % libres", icone = "stockage", bloc = "Stockages", jauges = [{ nom = "sauvegardes", pct = 98, total = 1e12, seuils = [85, 95] }] },
+  { titre = "NVMe 2 To", etat = "ok", valeur = "SMART OK · 38 °C", icone = "ssd", bloc = "Disques" },
+  { titre = "HDD 4 To", etat = "ok", valeur = "SMART OK · 31 °C", icone = "disque", bloc = "Disques" },
+]
+
+[[controle]]
+type = "demo"
+groupe = "Conteneurs et VM"
+intervalle = 30
+elements = [
+  { cle = "demo/101-etat", titre = "101 nextcloud", etat = "ok", valeur = "démarré · 2 Go de RAM", icone = "ct", ligne = "101 nextcloud", colonne = "état" },
+  { cle = "demo/101-sauv", titre = "101 nextcloud", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "101 nextcloud", colonne = "sauvegarde" },
+  { cle = "demo/102-etat", titre = "102 gitea", etat = "ok", valeur = "démarré · 512 Mo de RAM", icone = "ct", ligne = "102 gitea", colonne = "état" },
+  { cle = "demo/102-sauv", titre = "102 gitea", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "102 gitea", colonne = "sauvegarde" },
+  { cle = "demo/103-etat", titre = "103 media", etat = "ok", valeur = "démarré · 4 Go de RAM", icone = "ct", ligne = "103 media", colonne = "état" },
+  { cle = "demo/103-sauv", titre = "103 media", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "103 media", colonne = "sauvegarde" },
+  { cle = "demo/104-etat", titre = "104 home-assistant", etat = "ok", valeur = "démarrée · 3 Go de RAM", icone = "vm", ligne = "104 home-assistant", colonne = "état" },
+  { cle = "demo/104-sauv", titre = "104 home-assistant", etat = "critique", valeur = "échec cette nuit : stockage plein", icone = "sauvegarde", ligne = "104 home-assistant", colonne = "sauvegarde" },
+  { cle = "demo/105-etat", titre = "105 essais", etat = "ok", valeur = "arrêté (volontairement)", icone = "ct", ligne = "105 essais", colonne = "état" },
+]
+
+# --- NAS -----------------------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "NAS"
+intervalle = 30
+elements = [
+  { cle = "demo/nas-pool", titre = "Pool", etat = "ok", valeur = "miroir 2 × 8 To, sain", icone = "stockage", jauges = [{ nom = "Pool", pct = 71, total = 8e12, seuils = [85, 95] }] },
+  { titre = "Famille", etat = "ok", valeur = "dossier partagé", icone = "dossier", contenu = "Photos 1,9 To · Documents 84 Go · Musique 310 Go" },
+  { titre = "Médias", etat = "ok", valeur = "dossier partagé", icone = "dossier", contenu = "Films 2,6 To · Séries 1,1 To" },
+  { titre = "Corbeille", etat = "ok", valeur = "14 Go, vidée après 30 j", icone = "corbeille" },
+]
+
+# --- Sites web -----------------------------------------------------------------------------------------
+
+[[controle]]
+type = "demo"
+groupe = "Sites web"
+intervalle = 30
+elements = [
+  { titre = "example.com", etat = "ok", valeur = "200 en 180 ms · certificat valable 74 j", icone = "globe", lien = "https://example.com/" },
+  { titre = "boutique.example.com", etat = "attention", valeur = "certificat expire dans 9 j", icone = "globe", lien = "https://example.com/" },
+  { titre = "blog.example.org", etat = "ok", valeur = "200 en 240 ms", icone = "globe", lien = "https://example.org/" },
+  { titre = "statut.example.net", etat = "ok", valeur = "200 en 95 ms", icone = "globe", lien = "https://example.net/" },
+]
