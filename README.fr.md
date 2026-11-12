@@ -51,16 +51,24 @@ Les paramètres de chaque contrôle sont décrits en tête de son fichier source
 
 ## Captures d'écran
 
-| Schéma des machines | Sauvegardes et règle 3-2-1 |
-|---|---|
-| [![Vue Schéma](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Vue Sauvegardes](docs/images/backups-light.png)](docs/images/backups-light.png) |
-| **Page « Nouvel onglet »** (liens, météo, tâches, pastilles) | **Sur téléphone** |
-| [![Page Nouvel onglet](docs/images/new-tab.png)](docs/images/new-tab.png) | <img src="docs/images/phone-dark.png" alt="Tableau de bord sur téléphone" width="260"> |
+**Page « Nouvel onglet »** : liens, météo, tâches, applications locales à lancer et pastilles, sur une photo
+Unsplash avec son crédit. Ici, les modules sont déverrouillés et les réglages de l'un d'eux sont ouverts.
+
+[![Page Nouvel onglet, modules déverrouillés, réglages d'un module ouverts](docs/images/new-tab.png)](docs/images/new-tab.png)
+
+> Le bloc « IA locale » (lancer une IA locale, température de la carte graphique, choix du moteur) n'est pas
+> encore dans ce dépôt : il dépend encore d'une machine précise et doit d'abord devenir configurable. Il
+> arrivera plus tard.
+
+| Schéma des machines | Sauvegardes et règle 3-2-1 | Sur téléphone |
+|---|---|---|
+| [![Vue Schéma](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Vue Sauvegardes](docs/images/backups-light.png)](docs/images/backups-light.png) | <img src="docs/images/phone-dark.png" alt="Tableau de bord sur téléphone" width="220"> |
 
 Elles viennent d'une démonstration aux données inventées, à lancer sans aucune machine à surveiller :
 `python docs/demo/lancer.py`, puis <http://127.0.0.1:8399/>. Elle travaille dans un dossier temporaire et ne touche
-ni à un statusdots en marche ni à ses données. `python docs/demo/captures.py` refait les captures avec un Chrome ou
-un Edge sans fenêtre.
+ni à un statusdots en marche ni à ses données. Avec `UNSPLASH_ACCESS_KEY` défini, la page « Nouvel onglet » montre
+une photo Unsplash ; sans, un fond uni. `python docs/demo/captures.py` refait les captures avec un Chrome ou un Edge
+sans fenêtre.
 
 ## Démarrage rapide
 

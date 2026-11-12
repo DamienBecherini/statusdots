@@ -53,15 +53,22 @@ The parameters of each check are described at the top of its source file, in `st
 
 ## Screenshots
 
-| Diagram of the machines | Backups and the 3-2-1 rule |
-|---|---|
-| [![Diagram view](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Backups view](docs/images/backups-light.png)](docs/images/backups-light.png) |
-| **New tab page** (links, weather, tasks, the dots) | **On a phone** |
-| [![New tab page](docs/images/new-tab.png)](docs/images/new-tab.png) | <img src="docs/images/phone-dark.png" alt="Dashboard on a phone" width="260"> |
+**New tab page**: links, weather, tasks, local applications to start, and the dots, over an Unsplash photo with
+its credit. Here the modules are unlocked and the settings of one of them are open.
+
+[![New tab page, modules unlocked, settings of a module open](docs/images/new-tab.png)](docs/images/new-tab.png)
+
+> The « IA locale » block (start a local LLM, GPU temperature, engine choice) is not in this repository yet: it
+> is still tied to one machine and needs to become configurable first. It will come later.
+
+| Diagram of the machines | Backups and the 3-2-1 rule | On a phone |
+|---|---|---|
+| [![Diagram view](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Backups view](docs/images/backups-light.png)](docs/images/backups-light.png) | <img src="docs/images/phone-dark.png" alt="Dashboard on a phone" width="220"> |
 
 These come from a demo with made-up data, which you can run without any machine to check:
 `python docs/demo/lancer.py`, then open <http://127.0.0.1:8399/>. It uses a temporary folder and leaves a running
-statusdots and its data alone. `python docs/demo/captures.py` retakes the screenshots with a headless Chrome or Edge.
+statusdots and its data alone. With `UNSPLASH_ACCESS_KEY` set, the new tab page shows an Unsplash photo; without
+it, a plain background. `python docs/demo/captures.py` retakes the screenshots with a headless Chrome or Edge.
 
 ## Quick start
 

@@ -16,18 +16,38 @@ icones_groupes = { "Réseau" = "routeur", "Sauvegardes" = "sauvegarde", "Poste d
 [modules]
 chemins = ["modules"]
 
+# New tab page: its layout (links, weather, services, dots) is docs/demo/onglet.json, copied into the data
+# folder by lancer.py. Background: a photo of the Unsplash collection, with its credit, when UNSPLASH_ACCESS_KEY
+# is set (free key: https://unsplash.com/developers); otherwise lancer.py switches to a plain background.
 [onglet]
-fond = "aucun"                    # a plain background: the Bing and Unsplash photos are not ours to publish
-colonnes = 2
-meteo = { nom = "Lyon", latitude = 45.75, longitude = 4.85 }
-liens = [
-  { nom = "Proxmox", url = "https://192.0.2.10:8006/", icone = "server" },
-  { nom = "NAS", url = "https://192.0.2.20/", icone = "hard-drive" },
-  { nom = "Nextcloud", url = "https://cloud.example.com/", icone = "cloud" },
-  { nom = "Gitea", url = "https://git.example.com/", icone = "git-branch" },
-  { nom = "Home Assistant", url = "https://ha.example.com/", icone = "home" },
-  { nom = "Médias", url = "https://media.example.com/", icone = "film" },
-]
+fond = "unsplash"
+unsplash = { cle = "env:UNSPLASH_ACCESS_KEY" }
+
+# Local applications that the new tab page can start and open. Demo: nothing listens on these ports, so they
+# show as stopped, and their command does nothing.
+[[service_local]]
+id = "cap-emploi"
+nom = "cap-emploi"
+commande = ["python", "-c", "pass"]
+port = 4511
+url = "http://127.0.0.1:4511/"
+sante = "http://127.0.0.1:4511/api/sante"
+
+[[service_local]]
+id = "sous-titres"
+nom = "Génération sous-titres"
+commande = ["python", "-c", "pass"]
+port = 4512
+url = "http://127.0.0.1:4512/"
+sante = "http://127.0.0.1:4512/api/sante"
+
+[[service_local]]
+id = "veille-guide"
+nom = "Veille du guide IA"
+commande = ["python", "-c", "pass"]
+port = 4513
+url = "http://127.0.0.1:4513/"
+sante = "http://127.0.0.1:4513/api/sante"
 
 # --- Réseau --------------------------------------------------------------------------------------------
 
