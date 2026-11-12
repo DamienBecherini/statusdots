@@ -63,7 +63,8 @@ def main():
         logging.getLogger().addHandler(logging.StreamHandler())
     # Emplacement réglé depuis la page « Nouvel onglet » : seulement pour le service qui a cette page (PC).
     choix = emplacement.lire() if config.get("onglet") is not None else {}
-    dossier = Path(os.path.expandvars(choix.get("donnees") or svc.get("donnees") or emplacement.FIXE))
+    dossier = Path(os.path.expanduser(os.path.expandvars(str(choix.get("donnees") or svc.get("donnees")
+                                                          or emplacement.FIXE))))
     dossier.mkdir(parents=True, exist_ok=True)
     emplacement.marquer(dossier)
     onglet = config.get("onglet")

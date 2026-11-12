@@ -25,8 +25,10 @@ the user in the loop: they know what matters to them, you know how to find it on
   it needs the user's administrator rights).
 - **WSL** (Linux inside Windows): install as on Linux, but the browser is on the Windows side. With the default
   NAT networking, `127.0.0.1:<port>` in Windows reaches the service in WSL only if no Windows program already uses
-  that port, and you cannot see Windows ports from WSL: ask the user, or pick another port (8301, say;
-  check from WSL that nothing answers on it). There is no
+  that port, and you cannot see Windows ports from WSL: ask the user (with the questions of 3c), or pick
+  another port (8301, say; check from WSL that nothing answers on it). The Windows drives are visible as
+  `/mnt/c`, `/mnt/d`…: worth an `espace` dot when no statusdots runs on Windows; `/usr/lib/wsl/drivers` is
+  the C: drive again. There is no
   tray icon in WSL.
 - The port: 8300 by default. If something answers on `http://127.0.0.1:8300/` (another statusdots, another
   program), ask whether to replace it or pick another port (`port` in `[service]`). Use the chosen port everywhere
@@ -66,7 +68,7 @@ network, do not open other programs' settings beyond reading where they keep the
 |---|---|---|
 | Disks and mounted network shares, how full | `df -h` / `Get-Volume`, `Get-PSDrive` | `espace` |
 | Git repositories | `.git` folders under the home and usual project folders (depth 3 at most) | `git` |
-| Backup tools | Duplicati (`%LOCALAPPDATA%\Duplicati`), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
+| Backup tools (a tool installed but not scheduled here may run from another machine or, in WSL, from Windows: ask) | Duplicati (`%LOCALAPPDATA%\Duplicati`), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
 | Where backups or dumps land | Folders those tools write to; external disks; `*.bak`, `*.sql.gz`, `*.tar.zst` newest dates | `fraicheur` |
 | Sync tools (not backups) | Syncthing, OneDrive, Nextcloud, Dropbox clients | `syncthing` |
 | Containers and virtual machines | Docker, WSL distributions, Hyper-V, VirtualBox | `fichiers` (virtual disk size), `http` |
@@ -131,7 +133,8 @@ Where each check type is documented (parameters at the top of the file):
 | `distant`, `battement` (dots of another statusdots, heartbeats) | `statusdots/modules/relais/` |
 
 Paths accept `~` and environment variables. For `git`, each root is `path:depth` (`"~/projects:2"`: repositories
-up to two levels down), and `nom` names the dot, shown as « Dépôts <nom> ».
+up to two levels down; the search does not go inside a repository, so nested ones are not seen), `nom` names the
+dot, shown as « Dépôts <nom> », and `ignorer = ["statusdots"]` leaves out the install folder, itself a clone.
 
 ## 4. Write `config.toml`
 
@@ -160,10 +163,15 @@ Start it in the background, from the install folder:
 
 ```
 nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --sans-icone > statusdots.out 2>&1 &
+# trial run with everything inside the install folder:
+#   mkdir -p state && STATE_DIRECTORY="$PWD/state" nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --sans-icone > statusdots.out 2>&1 &
 # Windows (PowerShell): Start-Process .venv\Scripts\python.exe -ArgumentList '-m','statusdots','--config',"$PWD\config.toml",'--sans-icone' -WindowStyle Hidden
 ```
 
-Then read `http://127.0.0.1:<port>/api/etat` (JSON: groups, then checks with `etat`, `valeur` and `detail`).
+Then read `http://127.0.0.1:<port>/api/etat` (JSON: groups, then checks with `etat`, `valeur` and `detail`), for
+example with `.venv/bin/python -c "import json, urllib.request as u; [print(g['nom'], '|', c['titre'], '|',
+c['etat'], '|', c['valeur']) for g in json.load(u.urlopen('http://127.0.0.1:<port>/api/etat'))['groupes'] for c in
+g['controles']]"`.
 States: `ok` green, `attention` orange, `critique` red, `inconnu` grey.
 
 - A red or grey dot right after the first start is often a configuration mistake (wrong path, missing secret,
