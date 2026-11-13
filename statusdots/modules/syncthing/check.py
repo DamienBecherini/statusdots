@@ -2,7 +2,7 @@
 
 Parameters:
   url          https://address-of-the-nas:8384
-  api_key      name of the secret holding the API key (default SYNCTHING_CLE_API; Syncthing: Actions →
+  api_key      name of the secret holding the API key (default SYNCTHING_API_KEY; Syncthing: Actions →
                Settings → General), see tokens.py
   fingerprint  SHA-256 of the certificate of the interface (optional, see network.py)
   device_d     [orange, red]: days without connection of a device (default [2, 7])
@@ -21,9 +21,9 @@ def _date(text):
 
 
 def check(p, ctx):
-    api_key = ctx.secrets.read(p.get("api_key", "SYNCTHING_CLE_API"), p)
+    api_key = ctx.secrets.read(p.get("api_key", "SYNCTHING_API_KEY"), p)
     if not api_key:
-        raise Unavailable(f"secret {p.get('api_key', 'SYNCTHING_CLE_API')} introuvable")
+        raise Unavailable(f"secret {p.get('api_key', 'SYNCTHING_API_KEY')} introuvable")
     base = p["url"].rstrip("/")
 
     def api(path):

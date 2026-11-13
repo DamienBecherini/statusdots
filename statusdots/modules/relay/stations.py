@@ -13,7 +13,7 @@ log = logging.getLogger(__name__)
 def _authorization(remote):
     """Header of the token shared with the server (the same as for the heartbeat): the server refuses a POST coming
     from the network without it."""
-    token = tokens.read(remote.get("token", "SUPERVISION_JETON"), remote)
+    token = tokens.read(remote.get("token", "SUPERVISION_TOKEN"), remote)
     return {"Authorization": f"Bearer {token}"} if token else {}
 
 

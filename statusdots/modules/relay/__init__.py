@@ -27,7 +27,7 @@ def create(ctx):
     stations = Stations(engine)
     token = None
     if any(c["type"] == "heartbeat" for c in engine.checks):
-        token = ctx.secrets.read(svc.get("token", "SUPERVISION_JETON"), svc)
+        token = ctx.secrets.read(svc.get("token", "SUPERVISION_TOKEN"), svc)
     remotes = [c for c in engine.checks if c["type"] == "remote"]
     if remotes:
         engine.on_rerun_complete.append(
@@ -39,7 +39,7 @@ def create(ctx):
         url = c["url"].rstrip("/")
         if c.get("events", True) and url not in engine.subscriptions_server:
             engine.subscriptions_server[url] = Subscription(
-                url, lambda c=c: ctx.secrets.read(c.get("token", "SUPERVISION_JETON"), c),
+                url, lambda c=c: ctx.secrets.read(c.get("token", "SUPERVISION_TOKEN"), c),
                 lambda url=url: engine.rerun(lambda x: x["type"] == "remote" and x["url"].rstrip("/") == url),
                 ca=c.get("ca"))
     subscriptions = list(engine.subscriptions_server.values())

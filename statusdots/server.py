@@ -102,7 +102,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
     hosts_ok = {f"{h}:{port}" for h in names} | set(hosts)
     origins = {f"{schema}://{h}" for h in hosts_ok for schema in ("http", "https")}
     svc = engine.service
-    service_token = lambda: tokens.read(svc.get("token", "SUPERVISION_JETON"), svc)  # noqa: E731
+    service_token = lambda: tokens.read(svc.get("token", "SUPERVISION_TOKEN"), svc)  # noqa: E731
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):

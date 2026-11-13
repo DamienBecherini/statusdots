@@ -10,7 +10,7 @@ Per check: `alert_on = [states]` replaces `states` (for example ["warning", "cri
 also notifies), `recovery = false` turns off the back-to-normal e-mail.
 
 Parameters: smtp, port (465, SSL), user, sender, recipients, password (name of the secret, default
-SMTP_MOT_DE_PASSE, see tokens.py), address (link to the dashboard, in the e-mail).
+SMTP_PASSWORD, see tokens.py), address (link to the dashboard, in the e-mail).
 E-mail that cannot be sent (Internet down, provider unreachable…): new attempt every 2 minutes, until sending
 works again, even after a restart of the service (queue kept in alerts-waiting.json); then a single e-mail, with
 the time of each change. Once the SMTP server is reachable again, 90 s more of waiting: an Internet outage thus
@@ -205,9 +205,9 @@ class Alerts:
 
     def _smtp(self, topic, text):
         c = self.conf
-        password = tokens.read(c.get("password", "SMTP_MOT_DE_PASSE"), c)
+        password = tokens.read(c.get("password", "SMTP_PASSWORD"), c)
         if not password:
-            raise OSError(f"secret {c.get('password', 'SMTP_MOT_DE_PASSE')} introuvable")
+            raise OSError(f"secret {c.get('password', 'SMTP_PASSWORD')} introuvable")
         m = EmailMessage()
         m["Subject"], m["From"], m["To"] = topic, c.get("sender", c["user"]), ", ".join(c["recipients"])
         m.set_content(text)

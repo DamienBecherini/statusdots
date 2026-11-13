@@ -3,7 +3,7 @@
 Parameters:
   url                    https://address-of-the-node:8006
   node                   name of the node (for example pve)
-  token                  name of the secret "user@realm!id=value" (default PROXMOX_JETON), see tokens.py
+  token                  name of the secret "user@realm!id=value" (default PROXMOX_TOKEN), see tokens.py
   fingerprint            SHA-256 of the certificate (optional, see network.py)
   storage_pct            [orange, red] in % filled (default [80, 90]); also for the disks of the containers
   thin_pct               [orange, red] for LVM-thin, data and metadata (default [80, 90])
@@ -40,9 +40,9 @@ def _pct(uses, total):
 
 class _Api:
     def __init__(self, p, secrets):
-        token = secrets.read(p.get("token", "PROXMOX_JETON"), p)
+        token = secrets.read(p.get("token", "PROXMOX_TOKEN"), p)
         if not token:
-            raise Unavailable(f"secret {p.get('token', 'PROXMOX_JETON')} introuvable")
+            raise Unavailable(f"secret {p.get('token', 'PROXMOX_TOKEN')} introuvable")
         self.base = p["url"].rstrip("/") + "/api2/json"
         self.headers = {"Authorization": f"PVEAPIToken={token}"}
         self.fingerprint = p.get("fingerprint")
