@@ -1,5 +1,5 @@
 id = "windows"
-nom = "Windows"
+name = "Windows"
 api = 1
-controles = ["windows", "smart", "bitlocker"]
-plateformes = ["windows"]
+checks = ["windows", "smart", "bitlocker"]
+platforms = ["windows"]

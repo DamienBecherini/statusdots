@@ -1,0 +1,16 @@
+<!doctype html>
+<!-- New tab page of the extension: Firefox treats it as a blank tab (empty, focused address bar, ready for a
+     search) and the service's /tab page is shown in a frame. Change the port here if yours differs. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New tab</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #111; overflow: hidden; }
+  iframe { display: block; border: 0; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<iframe src="http://127.0.0.1:8300/tab" title="New tab"></iframe>
+</body>
+</html>

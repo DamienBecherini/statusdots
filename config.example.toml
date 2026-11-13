@@ -2,7 +2,7 @@
 # Secrets never go in this file: use a reference (env:NAME, file:/path, sops:file#NAME).
 
 [service]
-titre = "statusdots"
+title = "statusdots"
 port = 8300
 # ecoute = "0.0.0.0"              # default: 127.0.0.1 only
 # hotes = ["monitor.lan"]         # accepted Host headers when listening on the network
@@ -14,18 +14,18 @@ port = 8300
 # mandataires = ["192.0.2.10"]    # proxy mode: addresses of the reverse proxies that set Remote-User
 
 # Free space of volumes: orange under 15 %, red under 5 %.
-[[controle]]
-type = "espace"
-groupe = "This machine"
-intervalle = 600
-volumes = [{ chemin = "/", nom = "System" }]
+[[check]]
+type = "space"
+group = "This machine"
+interval = 600
+volumes = [{ path = "/", name = "System" }]
 
 # Websites: response code, response time, optional expected text.
-[[controle]]
+[[check]]
 type = "http"
-groupe = "Web"
-intervalle = 300
-elements = [{ nom = "Example", url = "https://example.com/" }]
+group = "Web"
+interval = 300
+elements = [{ name = "Example", url = "https://example.com/" }]
 
 # Router that answers instead of the site when it blocks this device (parental control, access hours).
 # Give a name found in its certificate, or its IP address. Without this, a blocked site is only "unreachable".
@@ -45,8 +45,8 @@ elements = [{ nom = "Example", url = "https://example.com/" }]
 # mot_de_passe = "env:SMTP_PASSWORD"
 
 # New tab page, at /onglet. Without this section, there is no such page.
-[onglet]
-fond = "bing"                     # unsplash, bing, locales or aucun
+[tab]
+background = "bing"                     # unsplash, bing, locales or aucun
 # unsplash = { cle = "env:UNSPLASH_ACCESS_KEY" }
 
 # A local application that the new tab page can start, stop and open.

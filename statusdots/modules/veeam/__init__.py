@@ -1,6 +1,6 @@
 """Veeam Agent : contrôles veeam."""
-from . import controle
+from . import check
 
 
-def creer(_ctx):
-    return {"controles": {"veeam": controle}}
+def create(_ctx):
+    return {"checks": {"veeam": check}}

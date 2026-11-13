@@ -1,6 +1,6 @@
 """Proxmox : contrôles proxmox."""
-from . import controle
+from . import check
 
 
-def creer(_ctx):
-    return {"controles": {"proxmox": controle}}
+def create(_ctx):
+    return {"checks": {"proxmox": check}}

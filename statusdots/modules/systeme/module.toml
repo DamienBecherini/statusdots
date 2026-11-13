@@ -1,4 +1,0 @@
-id = "systeme"
-nom = "Système et réseau"
-api = 1
-controles = ["espace", "fichiers", "fraicheur", "http", "ssh", "git"]

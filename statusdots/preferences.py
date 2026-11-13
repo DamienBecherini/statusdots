@@ -4,20 +4,20 @@ import threading
 
 
 class Preferences:
-    def __init__(self, fichier):
-        self.fichier = fichier
-        self.verrou = threading.Lock()
+    def __init__(self, file):
+        self.file = file
+        self.lock = threading.Lock()
         try:
-            self.valeurs = json.loads(fichier.read_text(encoding="utf-8"))
+            self.values = json.loads(file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
-            self.valeurs = {}
+            self.values = {}
 
-    def get(self, cle, defaut=None):
-        with self.verrou:
-            return self.valeurs.get(cle, defaut)
+    def get(self, key, fallback=None):
+        with self.lock:
+            return self.values.get(key, fallback)
 
-    def set(self, **valeurs):
-        with self.verrou:
-            self.valeurs.update(valeurs)
-            self.fichier.write_text(json.dumps(self.valeurs, ensure_ascii=False), encoding="utf-8")
+    def set(self, **values):
+        with self.lock:
+            self.values.update(values)
+            self.file.write_text(json.dumps(self.values, ensure_ascii=False), encoding="utf-8")
 

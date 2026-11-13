@@ -1,0 +1,4 @@
+id = "relay"
+name = "Relais entre postes"
+api = 1
+checks = ["remote", "heartbeat"]

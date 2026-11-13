@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nouvel onglet</title>
+<link rel="icon" id="favicon" href="data:,">
+<link rel="stylesheet" href="/static/tab.css">
+<style id="custom-css"></style>
+</head>
+<body>
+<div id="photo"></div>
+<div id="veil"></div>
+<div id="loading" hidden><div class="gear"></div><p>Chargement de la photo…</p></div>
+
+<!-- Les 9 zones (tiers de la fenêtre) : cibles du glisser-déposer, visibles cadenas ouvert. -->
+<div id="grid">
+  <div class="location" data-position="top-left"></div><div class="location" data-position="top-center"></div><div class="location" data-position="top-right"></div>
+  <div class="location" data-position="middle-left"></div><div class="location" data-position="middle-center"></div><div class="location" data-position="middle-right"></div>
+  <div class="location" data-position="bottom-left"></div><div class="location" data-position="bottom-center"></div><div class="location" data-position="bottom-right"></div>
+</div>
+<div id="marker" hidden></div>
+<!-- Les modules, regroupés par zone et alignement (.ancre), placés par le moteur de placement. -->
+<div id="scene"></div>
+
+<div id="tools">
+  <button id="open-settings" type="button" title="Réglages"></button>
+  <button id="lock" type="button"></button>
+</div>
+<aside id="panel" hidden aria-label="Réglages"></aside>
+<div id="gears" aria-label="Réglages des modules"></div>
+<section id="popup-module" hidden aria-label="Réglages du module"></section>
+<div id="choice-icon" hidden></div>
+
+<!-- Éléments des modules « Photo : informations » et « Photo : commandes », qui les déplacent chez eux ;
+     ils attendent ici quand le module est masqué. -->
+<div id="reserved" hidden>
+  <div id="toggle" role="group" aria-label="Source des photos">
+    <button type="button" data-mode="remote">En ligne</button><button type="button" data-mode="local">Locales</button>
+  </div>
+  <p id="credit"></p>
+  <div id="gestures" hidden>
+    <button type="button" id="favorite"></button>
+    <button type="button" id="exclude"></button>
+    <button type="button" id="filters" title="Photos exclues"></button>
+    <button type="button" id="images-folder" title="Ouvrir le dossier des images locales" hidden></button>
+  </div>
+  <div id="photos" hidden>
+    <button id="previous" type="button" title="Photo précédente"></button>
+    <button id="pause" type="button"></button>
+    <button id="next" type="button" title="Nouvelle photo"></button>
+  </div>
+</div>
+
+<div id="win-exclusions" hidden role="dialog" aria-label="Photos exclues">
+  <div class="header"><h2>Photos exclues</h2><button type="button" data-action="close" title="Fermer"></button></div>
+  <p class="hint">Ces photos ne sont plus tirées. « Ne plus exclure » les remet dans le tirage.</p>
+  <ul></ul>
+</div>
+
+<script src="/static/vendor/feather.min.js"></script>
+<script src="/static/legacy.js"></script>  <!-- TRANSITION(english-v1): remove in wave 3 -->
+<script src="/static/large-icons.js"></script>
+<script src="/static/events.js"></script>
+<script src="/static/tab.js"></script>
+</body>
+</html>

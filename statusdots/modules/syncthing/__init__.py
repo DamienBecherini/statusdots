@@ -1,6 +1,6 @@
 """Syncthing : contrôles syncthing."""
-from . import controle
+from . import check
 
 
-def creer(_ctx):
-    return {"controles": {"syncthing": controle}}
+def create(_ctx):
+    return {"checks": {"syncthing": check}}

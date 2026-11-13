@@ -1,5 +1,5 @@
 id = "veeam"
-nom = "Veeam Agent"
+name = "Veeam Agent"
 api = 1
-controles = ["veeam"]
-plateformes = ["windows"]
+checks = ["veeam"]
+platforms = ["windows"]

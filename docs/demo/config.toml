@@ -7,142 +7,142 @@
 # Names, addresses and values are made up (example.com, 192.0.2.0/24 are reserved for documentation).
 
 [service]
-titre = "Homelab"
+title = "Homelab"
 description = "Un poste de travail, un serveur maison et ses conteneurs, un NAS et quelques sites web."
 port = 8399
-groupes = ["Réseau", "Sauvegardes", "Poste de travail", "Serveur maison", "Conteneurs et VM", "NAS", "Sites web"]
-icones_groupes = { "Réseau" = "routeur", "Sauvegardes" = "sauvegarde", "Poste de travail" = "pc-windows", "Serveur maison" = "proxmox", "Conteneurs et VM" = "invites", "NAS" = "fichiers", "Sites web" = "internet" }
+groups = ["Réseau", "Sauvegardes", "Poste de travail", "Serveur maison", "Conteneurs et VM", "NAS", "Sites web"]
+group_icons = { "Réseau" = "router", "Sauvegardes" = "backup", "Poste de travail" = "pc-windows", "Serveur maison" = "proxmox", "Conteneurs et VM" = "guests", "NAS" = "files", "Sites web" = "internet" }
 
 [modules]
-chemins = ["modules"]
+paths = ["modules"]
 
-# New tab page: its layout (links, weather, services, dots) is docs/demo/onglet.json, copied into the data
-# folder by lancer.py. Background: a photo of the Unsplash collection, with its credit, when UNSPLASH_ACCESS_KEY
-# is set (free key: https://unsplash.com/developers); otherwise lancer.py switches to a plain background.
-[onglet]
-fond = "unsplash"
-unsplash = { cle = "env:UNSPLASH_ACCESS_KEY" }
+# New tab page: its layout (links, weather, services, dots) is docs/demo/tab.json, copied into the data
+# folder by launch.py. Background: a photo of the Unsplash collection, with its credit, when UNSPLASH_ACCESS_KEY
+# is set (free key: https://unsplash.com/developers); otherwise launch.py switches to a plain background.
+[tab]
+background = "unsplash"
+unsplash = { key = "env:UNSPLASH_ACCESS_KEY" }
 
 # Local applications that the new tab page can start and open. Demo: nothing listens on these ports, so they
 # show as stopped, and their command does nothing.
-[[service_local]]
+[[local_service]]
 id = "cap-emploi"
-nom = "cap-emploi"
-commande = ["python", "-c", "pass"]
+name = "cap-emploi"
+command = ["python", "-c", "pass"]
 port = 4511
 url = "http://127.0.0.1:4511/"
-sante = "http://127.0.0.1:4511/api/sante"
+health = "http://127.0.0.1:4511/api/health"
 
-[[service_local]]
+[[local_service]]
 id = "sous-titres"
-nom = "Génération sous-titres"
-commande = ["python", "-c", "pass"]
+name = "Génération sous-titres"
+command = ["python", "-c", "pass"]
 port = 4512
 url = "http://127.0.0.1:4512/"
-sante = "http://127.0.0.1:4512/api/sante"
+health = "http://127.0.0.1:4512/api/health"
 
-[[service_local]]
+[[local_service]]
 id = "veille-guide"
-nom = "Veille du guide IA"
-commande = ["python", "-c", "pass"]
+name = "Veille du guide IA"
+command = ["python", "-c", "pass"]
 port = 4513
 url = "http://127.0.0.1:4513/"
-sante = "http://127.0.0.1:4513/api/sante"
+health = "http://127.0.0.1:4513/api/health"
 
 # --- Réseau --------------------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Réseau"
-intervalle = 30
+group = "Réseau"
+interval = 30
 elements = [
-  { titre = "Internet", etat = "ok", valeur = "joignable, 18 ms", icone = "globe" },
-  { titre = "Box", etat = "ok", valeur = "192.0.2.1 · allumée depuis 23 j", icone = "appareil" },
-  { titre = "VPN", etat = "ok", valeur = "WireGuard · 2 appareils connectés", icone = "partage" },
+  { title = "Internet", state = "ok", value = "joignable, 18 ms", icon = "globe" },
+  { title = "Box", state = "ok", value = "192.0.2.1 · allumée depuis 23 j", icon = "device" },
+  { title = "VPN", state = "ok", value = "WireGuard · 2 appareils connectés", icon = "share" },
 ]
 
 # --- Sauvegardes ---------------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Sauvegardes"
-intervalle = 30
+group = "Sauvegardes"
+interval = 30
 elements = [
-  { cle = "demo/sauv-documents", titre = "Documents → NAS", etat = "ok", valeur = "réussie il y a 3 h · 412 fichiers modifiés", icone = "sauvegarde", detail = "restic, chaque jour à 12:00 ; garde 7 jours, 4 semaines, 12 mois." },
-  { cle = "demo/sauv-photos", titre = "Photos → cloud", etat = "attention", valeur = "dernière réussite il y a 2 j", icone = "sauvegarde", detail = "Attendue chaque jour. Les deux dernières n'ont pas eu lieu : le poste était en veille à 02:00." },
-  { cle = "demo/sauv-base", titre = "Base de données", etat = "critique", valeur = "échec il y a 40 min : disque plein", icone = "sauvegarde", detail = "pg_dump: error: could not write to output file: No space left on device" },
-  { cle = "demo/sauv-systeme", titre = "Image du système", etat = "ok", valeur = "réussie hier · 38 Go", icone = "sauvegarde" },
+  { key = "demo/sauv-documents", title = "Documents → NAS", state = "ok", value = "réussie il y a 3 h · 412 fichiers modifiés", icon = "backup", detail = "restic, chaque jour à 12:00 ; garde 7 jours, 4 semaines, 12 mois." },
+  { key = "demo/sauv-photos", title = "Photos → cloud", state = "warning", value = "dernière réussite il y a 2 j", icon = "backup", detail = "Attendue chaque jour. Les deux dernières n'ont pas eu lieu : le poste était en veille à 02:00." },
+  { key = "demo/sauv-base", title = "Base de données", state = "critical", value = "échec il y a 40 min : disque plein", icon = "backup", detail = "pg_dump: error: could not write to output file: No space left on device" },
+  { key = "demo/sauv-systeme", title = "Image du système", state = "ok", value = "réussie hier · 38 Go", icon = "backup" },
 ]
 
 # --- Poste de travail ----------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Poste de travail"
-intervalle = 30
+group = "Poste de travail"
+interval = 30
 elements = [
-  { cle = "demo/disque-c", titre = "Système (C:)", etat = "ok", valeur = "182 Go libres", icone = "ssd", bloc = "Disques", jauges = [{ nom = "C:", pct = 64, total = 512e9, seuils = [85, 95] }] },
-  { cle = "demo/disque-d", titre = "Données (D:)", etat = "ok", valeur = "540 Go libres", icone = "disque", bloc = "Disques", jauges = [{ nom = "D:", pct = 73, total = 2e12, seuils = [85, 95] }] },
-  { titre = "Santé du disque", etat = "ok", valeur = "SMART OK · usure 2 %", icone = "ssd", bloc = "Disques" },
-  { titre = "Mises à jour", etat = "ok", valeur = "à jour", icone = "paquet", bloc = "Système" },
-  { titre = "Antivirus", etat = "ok", valeur = "signatures du jour", icone = "alerte", bloc = "Système" },
-  { titre = "site-web", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
-  { titre = "notes", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
-  { titre = "dotfiles", etat = "ok", valeur = "propre, poussé", icone = "partage", bloc = "Git" },
+  { key = "demo/disque-c", title = "Système (C:)", state = "ok", value = "182 Go libres", icon = "ssd", block = "Disques", gauges = [{ name = "C:", pct = 64, total = 512e9, thresholds = [85, 95] }] },
+  { key = "demo/disque-d", title = "Données (D:)", state = "ok", value = "540 Go libres", icon = "drive", block = "Disques", gauges = [{ name = "D:", pct = 73, total = 2e12, thresholds = [85, 95] }] },
+  { title = "Santé du disque", state = "ok", value = "SMART OK · usure 2 %", icon = "ssd", block = "Disques" },
+  { title = "Mises à jour", state = "ok", value = "à jour", icon = "package", block = "Système" },
+  { title = "Antivirus", state = "ok", value = "signatures du jour", icon = "alert", block = "Système" },
+  { title = "site-web", state = "ok", value = "propre, poussé", icon = "share", block = "Git" },
+  { title = "notes", state = "ok", value = "propre, poussé", icon = "share", block = "Git" },
+  { title = "dotfiles", state = "ok", value = "propre, poussé", icon = "share", block = "Git" },
 ]
 
 # --- Serveur maison ------------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Serveur maison"
-intervalle = 30
+group = "Serveur maison"
+interval = 30
 elements = [
-  { titre = "Hôte", etat = "ok", valeur = "allumé depuis 41 j · charge 0,6", icone = "serveur", bloc = "Hôte", jauges = [{ nom = "CPU", pct = 12, seuils = [85, 95] }, { nom = "RAM", pct = 58, total = 64e9, seuils = [90, 97] }] },
-  { cle = "demo/stockage-vm", titre = "local-lvm", etat = "ok", valeur = "1,1 To libres", icone = "stockage", bloc = "Stockages", jauges = [{ nom = "local-lvm", pct = 45, total = 2e12, seuils = [85, 95] }] },
-  { cle = "demo/stockage-sauv", titre = "sauvegardes", etat = "critique", valeur = "2 % libres", icone = "stockage", bloc = "Stockages", jauges = [{ nom = "sauvegardes", pct = 98, total = 1e12, seuils = [85, 95] }] },
-  { titre = "NVMe 2 To", etat = "ok", valeur = "SMART OK · 38 °C", icone = "ssd", bloc = "Disques" },
-  { titre = "HDD 4 To", etat = "ok", valeur = "SMART OK · 31 °C", icone = "disque", bloc = "Disques" },
+  { title = "Hôte", state = "ok", value = "allumé depuis 41 j · charge 0,6", icon = "server", block = "Hôte", gauges = [{ name = "CPU", pct = 12, thresholds = [85, 95] }, { name = "RAM", pct = 58, total = 64e9, thresholds = [90, 97] }] },
+  { key = "demo/stockage-vm", title = "local-lvm", state = "ok", value = "1,1 To libres", icon = "storage", block = "Stockages", gauges = [{ name = "local-lvm", pct = 45, total = 2e12, thresholds = [85, 95] }] },
+  { key = "demo/stockage-sauv", title = "sauvegardes", state = "critical", value = "2 % libres", icon = "storage", block = "Stockages", gauges = [{ name = "sauvegardes", pct = 98, total = 1e12, thresholds = [85, 95] }] },
+  { title = "NVMe 2 To", state = "ok", value = "SMART OK · 38 °C", icon = "ssd", block = "Disques" },
+  { title = "HDD 4 To", state = "ok", value = "SMART OK · 31 °C", icon = "drive", block = "Disques" },
 ]
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Conteneurs et VM"
-intervalle = 30
+group = "Conteneurs et VM"
+interval = 30
 elements = [
-  { cle = "demo/101-etat", titre = "101 nextcloud", etat = "ok", valeur = "démarré · 2 Go de RAM", icone = "ct", ligne = "101 nextcloud", colonne = "état" },
-  { cle = "demo/101-sauv", titre = "101 nextcloud", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "101 nextcloud", colonne = "sauvegarde" },
-  { cle = "demo/102-etat", titre = "102 gitea", etat = "ok", valeur = "démarré · 512 Mo de RAM", icone = "ct", ligne = "102 gitea", colonne = "état" },
-  { cle = "demo/102-sauv", titre = "102 gitea", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "102 gitea", colonne = "sauvegarde" },
-  { cle = "demo/103-etat", titre = "103 media", etat = "ok", valeur = "démarré · 4 Go de RAM", icone = "ct", ligne = "103 media", colonne = "état" },
-  { cle = "demo/103-sauv", titre = "103 media", etat = "ok", valeur = "cette nuit", icone = "sauvegarde", ligne = "103 media", colonne = "sauvegarde" },
-  { cle = "demo/104-etat", titre = "104 home-assistant", etat = "ok", valeur = "démarrée · 3 Go de RAM", icone = "vm", ligne = "104 home-assistant", colonne = "état" },
-  { cle = "demo/104-sauv", titre = "104 home-assistant", etat = "critique", valeur = "échec cette nuit : stockage plein", icone = "sauvegarde", ligne = "104 home-assistant", colonne = "sauvegarde" },
-  { cle = "demo/105-etat", titre = "105 essais", etat = "ok", valeur = "arrêté (volontairement)", icone = "ct", ligne = "105 essais", colonne = "état" },
+  { key = "demo/101-etat", title = "101 nextcloud", state = "ok", value = "démarré · 2 Go de RAM", icon = "ct", row = "101 nextcloud", column = "état" },
+  { key = "demo/101-sauv", title = "101 nextcloud", state = "ok", value = "cette nuit", icon = "backup", row = "101 nextcloud", column = "sauvegarde" },
+  { key = "demo/102-etat", title = "102 gitea", state = "ok", value = "démarré · 512 Mo de RAM", icon = "ct", row = "102 gitea", column = "état" },
+  { key = "demo/102-sauv", title = "102 gitea", state = "ok", value = "cette nuit", icon = "backup", row = "102 gitea", column = "sauvegarde" },
+  { key = "demo/103-etat", title = "103 media", state = "ok", value = "démarré · 4 Go de RAM", icon = "ct", row = "103 media", column = "état" },
+  { key = "demo/103-sauv", title = "103 media", state = "ok", value = "cette nuit", icon = "backup", row = "103 media", column = "sauvegarde" },
+  { key = "demo/104-etat", title = "104 home-assistant", state = "ok", value = "démarrée · 3 Go de RAM", icon = "vm", row = "104 home-assistant", column = "état" },
+  { key = "demo/104-sauv", title = "104 home-assistant", state = "critical", value = "échec cette nuit : stockage plein", icon = "backup", row = "104 home-assistant", column = "sauvegarde" },
+  { key = "demo/105-etat", title = "105 essais", state = "ok", value = "arrêté (volontairement)", icon = "ct", row = "105 essais", column = "état" },
 ]
 
 # --- NAS -----------------------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "NAS"
-intervalle = 30
+group = "NAS"
+interval = 30
 elements = [
-  { cle = "demo/nas-pool", titre = "Pool", etat = "ok", valeur = "miroir 2 × 8 To, sain", icone = "stockage", jauges = [{ nom = "Pool", pct = 71, total = 8e12, seuils = [85, 95] }] },
-  { titre = "Famille", etat = "ok", valeur = "dossier partagé", icone = "dossier", contenu = "Photos 1,9 To · Documents 84 Go · Musique 310 Go" },
-  { titre = "Médias", etat = "ok", valeur = "dossier partagé", icone = "dossier", contenu = "Films 2,6 To · Séries 1,1 To" },
-  { titre = "Corbeille", etat = "ok", valeur = "14 Go, vidée après 30 j", icone = "corbeille" },
+  { key = "demo/nas-pool", title = "Pool", state = "ok", value = "miroir 2 × 8 To, sain", icon = "storage", gauges = [{ name = "Pool", pct = 71, total = 8e12, thresholds = [85, 95] }] },
+  { title = "Famille", state = "ok", value = "dossier partagé", icon = "folder", content = "Photos 1,9 To · Documents 84 Go · Musique 310 Go" },
+  { title = "Médias", state = "ok", value = "dossier partagé", icon = "folder", content = "Films 2,6 To · Séries 1,1 To" },
+  { title = "Corbeille", state = "ok", value = "14 Go, vidée après 30 j", icon = "trash" },
 ]
 
 # --- Sites web -----------------------------------------------------------------------------------------
 
-[[controle]]
+[[check]]
 type = "demo"
-groupe = "Sites web"
-intervalle = 30
+group = "Sites web"
+interval = 30
 elements = [
-  { titre = "example.com", etat = "ok", valeur = "200 en 180 ms · certificat valable 74 j", icone = "globe", lien = "https://example.com/" },
-  { titre = "boutique.example.com", etat = "attention", valeur = "certificat expire dans 9 j", icone = "globe", lien = "https://example.com/" },
-  { titre = "blog.example.org", etat = "ok", valeur = "200 en 240 ms", icone = "globe", lien = "https://example.org/" },
-  { titre = "statut.example.net", etat = "ok", valeur = "200 en 95 ms", icone = "globe", lien = "https://example.net/" },
+  { title = "example.com", state = "ok", value = "200 en 180 ms · certificat valable 74 j", icon = "globe", link = "https://example.com/" },
+  { title = "boutique.example.com", state = "warning", value = "certificat expire dans 9 j", icon = "globe", link = "https://example.com/" },
+  { title = "blog.example.org", state = "ok", value = "200 en 240 ms", icon = "globe", link = "https://example.org/" },
+  { title = "statut.example.net", state = "ok", value = "200 en 95 ms", icon = "globe", link = "https://example.net/" },
 ]

@@ -1,4 +1,4 @@
 id = "syncthing"
-nom = "Syncthing"
+name = "Syncthing"
 api = 1
-controles = ["syncthing"]
+checks = ["syncthing"]

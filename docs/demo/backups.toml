@@ -1,0 +1,208 @@
+# Demo « Sauvegardes » view: hardware, the data that matters and the flows that copy it (see config.toml).
+
+[[place]]
+id = "home"
+name = "Maison"
+
+[[place]]
+id = "internet"
+name = "Hors de la maison"
+
+# --- Matériel ------------------------------------------------------------------------------------------
+
+[[machine]]
+id = "serveur"
+name = "Serveur maison"
+subtitle = "Proxmox VE"
+place = "home"
+icon = "proxmox"
+column = 1
+
+[[machine]]
+id = "nas"
+name = "NAS"
+subtitle = "2 × 8 To en miroir"
+place = "home"
+icon = "files"
+column = 1
+
+[[machine]]
+id = "poste"
+name = "Poste de travail"
+subtitle = "Windows 11"
+place = "home"
+icon = "stations"
+column = 2
+
+[[machine]]
+id = "cloud"
+name = "Stockage en ligne"
+subtitle = "Hébergeur S3"
+place = "internet"
+icon = "cloud"
+column = 3
+
+[[drive]]
+id = "poste-nvme"
+name = "SSD 2 To"
+machine = "poste"
+wiring = "NVMe"
+support = "SSD M.2"
+size = "2 To"
+role = "Système + données"
+
+[[drive]]
+id = "serveur-nvme"
+name = "NVMe 2 To"
+machine = "serveur"
+wiring = "NVMe"
+support = "SSD M.2"
+size = "2 To"
+role = "Conteneurs et VM"
+
+[[drive]]
+id = "serveur-hdd"
+name = "HDD 4 To"
+machine = "serveur"
+wiring = "SATA"
+support = "Disque dur"
+size = "4 To"
+role = "Sauvegardes"
+
+[[drive]]
+id = "nas-hdd"
+name = "2 × HDD 8 To"
+machine = "nas"
+wiring = "SATA"
+support = "Disques durs"
+size = "8 To"
+role = "Partages"
+
+[[drive]]
+id = "cloud-s3"
+name = "Bucket S3"
+machine = "cloud"
+support = "Stockage objet"
+role = "Copie hors de la maison"
+
+[[volume]]
+id = "poste-c"
+name = "C: Windows"
+drive = "poste-nvme"
+detail = "512 Go : système et programmes"
+dot = "demo/disque-c"
+
+[[volume]]
+id = "poste-d"
+name = "D: Données"
+drive = "poste-nvme"
+detail = "Documents, photos, projets"
+dot = "demo/disque-d"
+
+[[volume]]
+id = "local-lvm"
+name = "local-lvm"
+drive = "serveur-nvme"
+detail = "Disques des conteneurs et VM"
+dot = "demo/stockage-vm"
+
+[[volume]]
+id = "sauvegardes"
+name = "sauvegardes"
+drive = "serveur-hdd"
+detail = "Sauvegardes des conteneurs et de la base"
+dot = "demo/stockage-sauv"
+
+[[volume]]
+id = "pool"
+name = "Pool"
+drive = "nas-hdd"
+detail = "Partages de la famille et copies du poste"
+dot = "demo/nas-pool"
+
+[[volume]]
+id = "bucket"
+name = "photos-familles"
+drive = "cloud-s3"
+detail = "Chiffré côté client"
+
+# --- Données -------------------------------------------------------------------------------------------
+
+[[dataset]]
+id = "documents"
+name = "Documents"
+volume = "poste-d"
+detail = "Papiers, factures, projets"
+essential = true
+
+[[dataset]]
+id = "photos"
+name = "Photos"
+volume = "poste-d"
+detail = "20 ans de photos de famille"
+essential = true
+
+[[dataset]]
+id = "base"
+name = "Base de données"
+volume = "local-lvm"
+detail = "PostgreSQL de Nextcloud et Gitea"
+essential = true
+
+[[dataset]]
+id = "systeme"
+name = "Système du poste"
+volume = "poste-c"
+detail = "Réinstallable, mais long à refaire"
+
+# --- Flux ----------------------------------------------------------------------------------------------
+
+[[flow]]
+id = "documents-nas"
+name = "Documents → NAS"
+from = "poste-d"
+to = "pool"
+tool = "restic"
+mode = "backup"
+schedule = "chaque jour 12:00"
+retention = "7 jours, 4 semaines, 12 mois"
+digit = true
+data = ["documents", "photos"]
+dots = ["demo/sauv-documents"]
+
+[[flow]]
+id = "photos-cloud"
+name = "Photos → cloud"
+from = "poste-d"
+to = "bucket"
+tool = "rclone"
+mode = "backup"
+schedule = "chaque nuit 02:00"
+retention = "versions 90 jours"
+digit = true
+data = ["photos"]
+dots = ["demo/sauv-photos"]
+
+[[flow]]
+id = "base-dump"
+name = "Base de données"
+from = "local-lvm"
+to = "sauvegardes"
+tool = "pg_dump"
+mode = "backup"
+schedule = "toutes les 6 h"
+retention = "14 jours"
+data = ["base"]
+dots = ["demo/sauv-base"]
+
+[[flow]]
+id = "image-systeme"
+name = "Image du système"
+from = "poste-c"
+to = "pool"
+tool = "Veeam Agent"
+mode = "backup"
+schedule = "chaque semaine"
+retention = "4 images"
+data = ["systeme"]
+dots = ["demo/sauv-systeme"]

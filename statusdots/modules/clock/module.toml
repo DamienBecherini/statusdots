@@ -1,0 +1,4 @@
+id = "clock"
+name = "Heure"
+api = 1
+page = true

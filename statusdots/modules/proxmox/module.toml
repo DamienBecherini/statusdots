@@ -1,4 +1,4 @@
 id = "proxmox"
-nom = "Proxmox"
+name = "Proxmox"
 api = 1
-controles = ["proxmox"]
+checks = ["proxmox"]

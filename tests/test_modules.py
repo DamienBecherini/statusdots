@@ -4,229 +4,229 @@ import textwrap
 import time
 from pathlib import Path
 
-from statusdots import registre
-from statusdots.modele import Indisponible
-from statusdots.moteur import Moteur
-from statusdots.ports import Controle
+from statusdots import registry
+from statusdots.model import Unavailable
+from statusdots.engine import Engine
+from statusdots.ports import Check
 
-from .outils import CasEssai, appeler, resultat
+from .tools import CaseTrial, call, result
 
-RACINE = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 
 
-def attendre(moteur, condition):
+def wait(engine, condition):
     import threading
-    arret = threading.Event()
-    t = threading.Thread(target=moteur.boucle, args=(arret,), daemon=True)
+    halt = threading.Event()
+    t = threading.Thread(target=engine.loop, args=(halt,), daemon=True)
     t.start()
-    limite = time.monotonic() + 15
+    limit = time.monotonic() + 15
     try:
-        while time.monotonic() < limite:
-            e = moteur.etat()
+        while time.monotonic() < limit:
+            e = engine.state()
             if condition(e):
                 return e
             time.sleep(0.05)
         raise AssertionError(f"état attendu non atteint : {e}")
     finally:
-        arret.set()
-        moteur.reveil.set()
+        halt.set()
+        engine.wake.set()
         t.join(timeout=15)
 
 
-class Externes(CasEssai):
+class External(CaseTrial):
     def setUp(self):
         super().setUp()
-        self.racine = self.dossier / "modules"
+        self.root = self.folder / "modules"
 
-    def ecrire(self, ident, code, toml=""):
-        d = self.racine / ident
+    def write(self, ident, code, toml=""):
+        d = self.root / ident
         d.mkdir(parents=True)
-        (d / "module.toml").write_text(toml or f'id = "{ident}"\nnom = "{ident}"\napi = 1\ncontroles = ["{ident}"]\n', encoding="utf-8")
+        (d / "module.toml").write_text(toml or f'id = "{ident}"\nname = "{ident}"\napi = 1\nchecks = ["{ident}"]\n', encoding="utf-8")
         (d / "__init__.py").write_text(textwrap.dedent(code), encoding="utf-8")
 
-    def config(self, *types, **autres):
-        return {"modules": {"chemins": [str(self.racine)]},
-                "controle": [{"type": t, "nom": t, "titre": t, "groupe": "G", "intervalle": 60} for t in types], **autres}
+    def config(self, *types, **others):
+        return {"modules": {"paths": [str(self.root)]},
+                "check": [{"type": t, "name": t, "title": t, "group": "G", "interval": 60} for t in types], **others}
 
-    BON = """
+    GOOD = """
         from types import SimpleNamespace
-        from statusdots.modele import Resultat
-        def controler(p, ctx):
-            return [Resultat(f"{ctx.id}/1", "T", "ok", str(ctx.config.get("v", "sans")))]
-        def creer(ctx):
-            return {"controles": {ctx.id: SimpleNamespace(controler=controler)}}
+        from statusdots.model import Result
+        def check(p, ctx):
+            return [Result(f"{ctx.id}/1", "T", "ok", str(ctx.config.get("v", "sans")))]
+        def create(ctx):
+            return {"checks": {ctx.id: SimpleNamespace(check=check)}}
     """
 
-    def valeur_de(self, moteur):
-        e = attendre(moteur, lambda e: e["groupes"])
-        return e["groupes"][0]["controles"][0]
+    def value_of(self, engine):
+        e = wait(engine, lambda e: e["groups"])
+        return e["groups"][0]["checks"][0]
 
-    def test_module_externe_avec_sa_section(self):
-        self.ecrire("mod_a", self.BON)
-        c = self.valeur_de(Moteur(self.config("mod_a", mod_a={"v": "section"}), self.dossier))
-        self.assertEqual((c["etat"], c["valeur"]), ("ok", "section"))
+    def test_module_external_with_its_section(self):
+        self.write("mod_a", self.GOOD)
+        c = self.value_of(Engine(self.config("mod_a", mod_a={"v": "section"}), self.folder))
+        self.assertEqual((c["state"], c["value"]), ("ok", "section"))
 
-    def test_module_casse_donne_une_pastille_grise_et_laisse_les_autres(self):
-        self.ecrire("mod_casse", "raise RuntimeError('boum')\n")
-        self.ecrire("mod_bon", self.BON)
-        m = Moteur(self.config("mod_casse", "mod_bon"), self.dossier)
-        e = attendre(m, lambda e: sum(len(g["controles"]) for g in e["groupes"]) == 2)
-        par_titre = {c["titre"]: c for g in e["groupes"] for c in g["controles"]}
-        self.assertEqual(par_titre["T"]["etat"], "ok")
-        self.assertEqual(par_titre["mod_casse"]["etat"], "inconnu")
-        self.assertIn("boum", par_titre["mod_casse"]["valeur"])
+    def test_module_broken_gives_a_dot_grey_and_leaves_others(self):
+        self.write("mod_broken", "raise RuntimeError('boom')\n")
+        self.write("mod_good", self.GOOD)
+        m = Engine(self.config("mod_broken", "mod_good"), self.folder)
+        e = wait(m, lambda e: sum(len(g["checks"]) for g in e["groups"]) == 2)
+        by_title = {c["title"]: c for g in e["groups"] for c in g["checks"]}
+        self.assertEqual(by_title["T"]["state"], "ok")
+        self.assertEqual(by_title["mod_broken"]["state"], "unknown")
+        self.assertIn("boom", by_title["mod_broken"]["value"])
 
-    def test_module_inutile_jamais_importe(self):
-        self.ecrire("mod_inutile", "raise RuntimeError('boum')\n")
-        self.ecrire("mod_bon", self.BON)
-        r = Moteur(self.config("mod_bon"), self.dossier).registre
-        self.assertNotIn("mod_inutile", r.erreurs)
-        self.assertNotIn("statusdots_module_mod_inutile", sys.modules)
+    def test_module_unused_never_imported(self):
+        self.write("mod_unused", "raise RuntimeError('boom')\n")
+        self.write("mod_good", self.GOOD)
+        r = Engine(self.config("mod_good"), self.folder).registry
+        self.assertNotIn("mod_unused", r.errors)
+        self.assertNotIn("statusdots_module_mod_unused", sys.modules)
 
-    def test_section_seule_active_le_module(self):
-        self.ecrire("mod_section", self.BON)
-        r = Moteur(self.config(mod_section={}), self.dossier).registre
-        self.assertIn("mod_section", r.controles)
+    def test_section_only_active_module(self):
+        self.write("mod_section", self.GOOD)
+        r = Engine(self.config(mod_section={}), self.folder).registry
+        self.assertIn("mod_section", r.checks)
 
-    def test_autre_api_refusee(self):
-        self.ecrire("mod_api", self.BON, 'id = "mod_api"\napi = 99\ncontroles = ["mod_api"]\n')
-        with self.assertRaisesRegex(Indisponible, "API 99"):
-            Moteur(self.config("mod_api"), self.dossier).registre.controle("mod_api")
+    def test_other_api_refused(self):
+        self.write("mod_api", self.GOOD, 'id = "mod_api"\napi = 99\nchecks = ["mod_api"]\n')
+        with self.assertRaisesRegex(Unavailable, "API 99"):
+            Engine(self.config("mod_api"), self.folder).registry.check("mod_api")
 
-    def test_autre_systeme_refuse_sans_importer(self):
-        autre = "linux" if registre.nom_plateforme() != "linux" else "windows"
-        self.ecrire("mod_sys", "raise RuntimeError('importé à tort')\n", f'id = "mod_sys"\napi = 1\ncontroles = ["mod_sys"]\nplateformes = ["{autre}"]\n')
-        with self.assertRaisesRegex(Indisponible, "seulement"):
-            Moteur(self.config("mod_sys"), self.dossier).registre.controle("mod_sys")
+    def test_other_system_refused_no_import(self):
+        other = "linux" if registry.platform_name() != "linux" else "windows"
+        self.write("mod_sys", "raise RuntimeError('importé à tort')\n", f'id = "mod_sys"\napi = 1\nchecks = ["mod_sys"]\nplatforms = ["{other}"]\n')
+        with self.assertRaisesRegex(Unavailable, "seulement"):
+            Engine(self.config("mod_sys"), self.folder).registry.check("mod_sys")
 
-    def test_type_inconnu(self):
-        with self.assertRaisesRegex(Indisponible, "inconnu"):
-            Moteur(self.config("nexiste_pas"), self.dossier).registre.controle("nexiste_pas")
+    def test_type_unknown(self):
+        with self.assertRaisesRegex(Unavailable, "inconnu"):
+            Engine(self.config("missing_not"), self.folder).registry.check("missing_not")
 
-    def test_toml_illisible_ignore(self):
-        d = self.racine / "mauvais"
+    def test_toml_unreadable_ignore(self):
+        d = self.root / "wrong"
         d.mkdir(parents=True)
         (d / "module.toml").write_text("ceci n'est pas du toml", encoding="utf-8")
-        self.assertNotIn("mauvais", registre.decouvrir([self.racine]))
+        self.assertNotIn("wrong", registry.discover([self.root]))
 
-    def test_double_garde_le_premier(self):
-        self.ecrire("systeme", self.BON)
-        self.assertTrue(registre.decouvrir([self.racine])["systeme"].interne)
+    def test_double_keeps_first(self):
+        self.write("system", self.GOOD)
+        self.assertTrue(registry.discover([self.root])["system"].internal)
 
-    def test_dossier_absent_toleré(self):
-        self.assertIn("systeme", registre.decouvrir([self.dossier / "absent"]))
+    def test_missing_folder_tolerated(self):
+        self.assertIn("system", registry.discover([self.folder / "absent"]))
 
 
-    AVEC_ROUTES = """
-        from statusdots.registre import Route
+    WITH_ROUTES = """
+        from statusdots.registry import Route
         import builtins
-        builtins.journal_essai = []
-        def creer(ctx):
-            def lire(req):
-                return {"chemin": req.chemin, "q": req.parametres.get("q", [""])[0]}
-            def ecrire(req):
-                return 201, req.corps()
-            def casse(req):
+        builtins.log_trial = []
+        def create(ctx):
+            def read(req):
+                return {"path": req.path, "q": req.params.get("q", [""])[0]}
+            def write(req):
+                return 201, req.body()
+            def broken(req):
                 raise ValueError("refusé")
-            return {"routes": [Route("GET", "/api/m", lire), Route("POST", "/api/m/", ecrire, prefixe=True),
-                               Route("GET", "/api/casse", casse), Route("GET", "/api/ouverte", lire, public=True)],
-                    "demarrer": lambda: builtins.journal_essai.append("demarrer"),
-                    "arreter": lambda redemarrage: builtins.journal_essai.append(("arreter", redemarrage))}
+            return {"routes": [Route("GET", "/api/m", read), Route("POST", "/api/m/", write, prefix=True),
+                               Route("GET", "/api/broken", broken), Route("GET", "/api/open", read, public=True)],
+                    "start": lambda: builtins.log_trial.append("start"),
+                    "stop": lambda restarting: builtins.log_trial.append(("stop", restarting))}
     """
 
-    def test_routes_d_un_module(self):
-        self.ecrire("mod_r", self.AVEC_ROUTES)
-        port = self.servir(Moteur(self.config(mod_r={}), self.dossier))
-        self.assertEqual(appeler(port, "GET", "/api/m?q=x"), (200, {"chemin": "/api/m", "q": "x"}))
-        self.assertEqual(appeler(port, "POST", "/api/m/a", {"v": 1}), (201, {"v": 1}))
-        code, corps = appeler(port, "GET", "/api/casse")
-        self.assertEqual((code, corps["erreur"]), (400, "refusé"))
+    def test_routes_a_module(self):
+        self.write("mod_r", self.WITH_ROUTES)
+        port = self.serve(Engine(self.config(mod_r={}), self.folder))
+        self.assertEqual(call(port, "GET", "/api/m?q=x"), (200, {"path": "/api/m", "q": "x"}))
+        self.assertEqual(call(port, "POST", "/api/m/a", {"v": 1}), (201, {"v": 1}))
+        code, body = call(port, "GET", "/api/broken")
+        self.assertEqual((code, body["error"]), (400, "refusé"))
 
-    def test_seule_une_route_publique_echappe_au_controle_d_hote(self):
-        self.ecrire("mod_r", self.AVEC_ROUTES)
-        port = self.servir(Moteur(self.config(mod_r={}), self.dossier))
-        autre = {"Host": "attaquant.exemple"}
-        self.assertEqual(appeler(port, "GET", "/api/m", entetes=autre)[0], 403)
-        self.assertEqual(appeler(port, "GET", "/api/ouverte", entetes=autre)[0], 200)
-        self.assertEqual(appeler(port, "POST", "/api/m/a", {}, {"Origin": "https://attaquant.exemple"})[0], 403)
+    def test_only_a_route_public_escaped_at_check_host(self):
+        self.write("mod_r", self.WITH_ROUTES)
+        port = self.serve(Engine(self.config(mod_r={}), self.folder))
+        other = {"Host": "attaquant.exemple"}
+        self.assertEqual(call(port, "GET", "/api/m", headers=other)[0], 403)
+        self.assertEqual(call(port, "GET", "/api/open", headers=other)[0], 200)
+        self.assertEqual(call(port, "POST", "/api/m/a", {}, {"Origin": "https://attaquant.exemple"})[0], 403)
 
-    def test_demarrer_et_arreter(self):
+    def test_start_and_stop(self):
         import builtins
-        self.ecrire("mod_r", self.AVEC_ROUTES)
-        r = Moteur(self.config(mod_r={}), self.dossier).registre
-        self.assertEqual(builtins.journal_essai, [])
-        r.demarrer()
-        r.arreter(True)
-        self.assertEqual(builtins.journal_essai, ["demarrer", ("arreter", True)])
+        self.write("mod_r", self.WITH_ROUTES)
+        r = Engine(self.config(mod_r={}), self.folder).registry
+        self.assertEqual(builtins.log_trial, [])
+        r.start()
+        r.stop(True)
+        self.assertEqual(builtins.log_trial, ["start", ("stop", True)])
 
-    def test_arret_en_echec_n_empeche_pas_les_autres(self):
+    def test_halt_in_failure_prevents_not_others(self):
         code = """
-            from statusdots.registre import Route
-            def creer(ctx):
-                def arreter(_r):
-                    raise RuntimeError("boum")
-                return {"arreter": arreter}
+            from statusdots.registry import Route
+            def create(ctx):
+                def stop(_r):
+                    raise RuntimeError("boom")
+                return {"stop": stop}
         """
-        self.ecrire("mod_a1", code)
-        self.ecrire("mod_b1", self.AVEC_ROUTES)
+        self.write("mod_a1", code)
+        self.write("mod_b1", self.WITH_ROUTES)
         import builtins
-        Moteur(self.config(mod_a1={}, mod_b1={}), self.dossier).registre.arreter(False)
-        self.assertEqual(builtins.journal_essai, [("arreter", False)])
+        Engine(self.config(mod_a1={}, mod_b1={}), self.folder).registry.stop(False)
+        self.assertEqual(builtins.log_trial, [("stop", False)])
 
 
-class Relais(CasEssai):
-    def test_distant_active_la_relance_et_le_relais_d_actions(self):
-        config = {"controle": [{"type": "distant", "url": "http://127.0.0.1:1", "intervalle": 60}]}
-        m = Moteur(config, self.dossier)
-        self.assertEqual((len(m.sur_relance_complete), len(m.relais_actions)), (1, 1))
-        self.assertTrue(m._relaie("distant"))
-        self.assertIsNone(m.relais_actions[0]("tâche inconnue"))
+class Relay(CaseTrial):
+    def test_remote_active_rerun_and_relay_actions(self):
+        config = {"check": [{"type": "remote", "url": "http://127.0.0.1:1", "interval": 60}]}
+        m = Engine(config, self.folder)
+        self.assertEqual((len(m.on_rerun_complete), len(m.relay_actions)), (1, 1))
+        self.assertTrue(m._relays("remote"))
+        self.assertIsNone(m.relay_actions[0]("tâche inconnue"))
 
-    def test_serveur_sans_distant_sans_relance(self):
-        m = Moteur({"controle": [{"type": "battement", "postes": [], "intervalle": 60}]}, self.dossier)
-        self.assertEqual((m.sur_relance_complete, m.relais_actions), ([], []))
-        self.assertFalse(m._relaie("battement"))
+    def test_server_no_remote_no_rerun(self):
+        m = Engine({"check": [{"type": "heartbeat", "stations": [], "interval": 60}]}, self.folder)
+        self.assertEqual((m.on_rerun_complete, m.relay_actions), ([], []))
+        self.assertFalse(m._relays("heartbeat"))
 
-    def test_resume_sans_les_resultats_relayes(self):
-        m = self.moteur(self.controle_simple(type="autre"), self.controle_simple())
-        m.registre.types["autre"].RELAIE = True
-        self.autre_controle.resultats = [resultat("critique", cle="relaye")]
-        self.controle.resultats = [resultat("ok", cle="local")]
-        m._executer(0)
-        m._executer(1)
-        self.assertEqual(m.resume_local()["nombre"], 1)
+    def test_summary_no_results_relayed(self):
+        m = self.engine(self.simple_check(type="other"), self.simple_check())
+        m.registry.types["other"].RELAYS = True
+        self.other_check.results = [result("critical", key="relayed")]
+        self.check.results = [result("ok", key="local")]
+        m._execute(0)
+        m._execute(1)
+        self.assertEqual(m.summary_local()["count"], 1)
 
 
-class ModulesDePage(CasEssai):
-    def servir_page(self):
-        m = Moteur({"onglet": {}, "controle": []}, self.dossier)
-        return m, self.servir(m, onglet={"fond": "aucun", "dossier_images": str(self.dossier / "images")})
+class ModulesOfPage(CaseTrial):
+    def serve_page(self):
+        m = Engine({"tab": {}, "check": []}, self.folder)
+        return m, self.serve(m, tab={"background": "none", "images_folder": str(self.folder / "images")})
 
-    def test_modules_de_page_actifs_avec_la_page(self):
-        _, port = self.servir_page()
-        ids = {p["id"] for p in appeler(port, "GET", "/api/onglet/pages")[1]}
-        self.assertEqual(ids, {"heure", "meteo", "liens", "taches", "connexion"})
+    def test_modules_of_page_active_with_page(self):
+        _, port = self.serve_page()
+        ids = {p["id"] for p in call(port, "GET", "/api/tab/pages")[1]}
+        self.assertEqual(ids, {"clock", "weather", "links", "tasks", "connection"})
 
-    def test_fichiers_servis(self):
-        _, port = self.servir_page()
-        for chemin in ("/modules/heure/page.js", "/modules/taches/page.js", "/modules/taches/page.css"):
-            self.assertEqual(appeler(port, "GET", chemin)[0], 200, chemin)
+    def test_files_served(self):
+        _, port = self.serve_page()
+        for path in ("/modules/clock/page.js", "/modules/tasks/page.js", "/modules/tasks/page.css"):
+            self.assertEqual(call(port, "GET", path)[0], 200, path)
 
-    def test_autres_fichiers_refuses(self):
-        _, port = self.servir_page()
-        for chemin in ("/modules/heure/__init__.py", "/modules/heure/module.toml", "/modules/heure/../registre.py",
-                       "/modules/ia_locale/page.js", "/modules/inconnu/page.js"):
-            self.assertEqual(appeler(port, "GET", chemin)[0], 404, chemin)
+    def test_others_files_refused(self):
+        _, port = self.serve_page()
+        for path in ("/modules/clock/__init__.py", "/modules/clock/module.toml", "/modules/clock/../registry.py",
+                       "/modules/local_ai/page.js", "/modules/unknown/page.js"):
+            self.assertEqual(call(port, "GET", path)[0], 404, path)
 
-    def test_sans_page_aucun_module_de_page(self):
-        r = Moteur({"controle": []}, self.dossier).registre
+    def test_no_page_none_module_of_page(self):
+        r = Engine({"check": []}, self.folder).registry
         self.assertEqual((r.pages(), r.routes()), ([], []))
 
-    def test_chaque_page_declare_son_type(self):
-        for ident, type_ in (("heure", "heure"), ("meteo", "meteo"), ("liens", "liens"), ("taches", "taches"),
-                             ("connexion", "connexion"), ("service_local", "service")):
-            texte = (RACINE / "statusdots" / "modules" / ident / "page.js").read_text(encoding="utf-8")
-            self.assertIn(f'type: "{type_}"', texte)
-            self.assertIn("rendre(el", texte)
+    def test_each_page_declared_its_type(self):
+        for ident, type_ in (("clock", "clock"), ("weather", "weather"), ("links", "links"), ("tasks", "tasks"),
+                             ("connection", "connection"), ("local_service", "service")):
+            text = (ROOT / "statusdots" / "modules" / ident / "page.js").read_text(encoding="utf-8")
+            self.assertIn(f'type: "{type_}"', text)
+            self.assertIn("render(el", text)
 
 

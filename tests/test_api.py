@@ -4,177 +4,177 @@ Sert de référence au découpage en modules : ces réponses ne doivent pas chan
 """
 from unittest import mock
 
-from statusdots import serveur
-from statusdots.modules import connexion, relais, service_local, taches
-from statusdots.modules.connexion.service import Connexion
-from statusdots.modules.taches.service import Taches
-from statusdots.modules.relais.postes import Postes
+from statusdots import server
+from statusdots.modules import connection, relay, local_service, tasks
+from statusdots.modules.connection.service import Connection
+from statusdots.modules.tasks.service import Tasks
+from statusdots.modules.relay.stations import Stations
 from statusdots.preferences import Preferences
 
-from .outils import CasEssai, appeler, resultat
+from .tools import CaseTrial, call, result
 
 
-class ModePC(CasEssai):
+class ModePC(CaseTrial):
     def setUp(self):
         super().setUp()
-        self.controle.resultats = [resultat("attention")]
-        self.m = self.moteur(self.controle_simple())
-        self.m._executer(0)
-        onglet = {"fond": "aucun", "dossier_images": str(self.dossier / "images")}
-        self.prefs = Preferences(self.dossier / "preferences.json")
-        self.routes.extend(service_local.routes({}) + taches.routes(Taches(self.dossier / "taches.json")) + connexion.routes(Connexion()))
-        self.port = self.servir(self.m, prefs=self.prefs, onglet=onglet)
+        self.check.results = [result("warning")]
+        self.m = self.engine(self.simple_check())
+        self.m._execute(0)
+        tab = {"background": "none", "images_folder": str(self.folder / "images")}
+        self.prefs = Preferences(self.folder / "preferences.json")
+        self.routes.extend(local_service.routes({}) + tasks.routes(Tasks(self.folder / "tasks.json")) + connection.routes(Connection()))
+        self.port = self.serve(self.m, prefs=self.prefs, tab=tab)
 
-    def get(self, chemin, **k):
-        return appeler(self.port, "GET", chemin, **k)
+    def get(self, path, **k):
+        return call(self.port, "GET", path, **k)
 
-    def post(self, chemin, corps=None, **k):
-        return appeler(self.port, "POST", chemin, corps if corps is not None else {}, **k)
+    def post(self, path, body=None, **k):
+        return call(self.port, "POST", path, body if body is not None else {}, **k)
 
-    def test_pages_et_fichiers(self):
-        for chemin in ("/", "/index.html", "/onglet", "/static/onglet.js", "/static/style.css", "/static/vendor/feather.min.js"):
-            self.assertEqual(self.get(chemin)[0], 200, chemin)
+    def test_pages_and_files(self):
+        for path in ("/", "/index.html", "/tab", "/static/tab.js", "/static/style.css", "/static/vendor/feather.min.js"):
+            self.assertEqual(self.get(path)[0], 200, path)
 
-    def test_on_ne_sort_pas_du_dossier_web(self):
-        for chemin in ("/static/../serveur.py", "/static/..%2Fserveur.py", "/inconnu"):
-            self.assertEqual(self.get(chemin)[0], 404, chemin)
+    def test_on_sort_not_of_folder_web(self):
+        for path in ("/static/../server.py", "/static/..%2Fserveur.py", "/unknown"):
+            self.assertEqual(self.get(path)[0], 404, path)
 
-    def test_etat(self):
-        code, e = self.get("/api/etat")
+    def test_state(self):
+        code, e = self.get("/api/state")
         self.assertEqual(code, 200)
-        self.assertLessEqual({"global", "hote", "maj", "groupes", "page"}, set(e))
-        c = e["groupes"][0]["controles"][0]
-        self.assertLessEqual({"cle", "titre", "etat", "valeur", "detail", "note", "perime", "mesure", "fiche"}, set(c))
+        self.assertLessEqual({"global", "host", "updated", "groups", "page"}, set(e))
+        c = e["groups"][0]["checks"][0]
+        self.assertLessEqual({"key", "title", "state", "value", "detail", "note", "stale", "measured", "runbook"}, set(c))
 
-    def test_relance(self):
-        self.m.prochain[0] = 9e12
-        self.assertEqual(self.post("/api/relancer")[0], 202)
-        self.assertEqual(self.m.prochain[0], 0.0)
+    def test_rerun(self):
+        self.m.upcoming[0] = 9e12
+        self.assertEqual(self.post("/api/rerun")[0], 202)
+        self.assertEqual(self.m.upcoming[0], 0.0)
 
-    def test_historique(self):
-        self.m._detecter_changements()
-        code, h = self.get("/api/historique?cle=essai/un")
-        self.assertEqual((code, h[0]["a"]), (200, "attention"))
+    def test_history(self):
+        self.m._detect_changes()
+        code, h = self.get("/api/history?key=essai/un")
+        self.assertEqual((code, h[0]["to"]), (200, "warning"))
 
-    def test_action_non_declaree_refusee(self):
-        self.assertEqual(self.post("/api/action", {"tache": "format C:"})[0], 400)
+    def test_action_no_declared_refused(self):
+        self.assertEqual(self.post("/api/action", {"task": "format C:"})[0], 400)
 
     # --- page Nouvel onglet ---------------------------------------------------------------------------
 
-    def test_reglages_de_la_page(self):
-        code, d = self.get("/api/onglet")
+    def test_settings_of_page(self):
+        code, d = self.get("/api/tab")
         self.assertEqual(code, 200)
-        self.assertIn("reglages", d)
-        self.assertIn("fond_image", d)
+        self.assertIn("settings", d)
+        self.assertIn("background_image", d)
 
-    def test_reglages_enregistres_puis_reinitialises(self):
-        _, d = self.get("/api/onglet")
-        r = d["reglages"]
+    def test_settings_saved_then_reset(self):
+        _, d = self.get("/api/tab")
+        r = d["settings"]
         r["css"] = ".x { color: red }"
-        self.assertEqual(self.post("/api/onglet/reglages", r)[0], 200)
-        self.assertEqual(self.get("/api/onglet")[1]["reglages"]["css"], ".x { color: red }")
-        self.assertEqual(self.post("/api/onglet/reinitialiser")[1]["css"], "")
+        self.assertEqual(self.post("/api/tab/settings", r)[0], 200)
+        self.assertEqual(self.get("/api/tab")[1]["settings"]["css"], ".x { color: red }")
+        self.assertEqual(self.post("/api/tab/reset")[1]["css"], "")
 
-    def test_reglages_invalides_refuses(self):
-        self.assertEqual(self.post("/api/onglet/reglages", {"modules": "non"})[0], 400)
+    def test_settings_invalid_refused(self):
+        self.assertEqual(self.post("/api/tab/settings", {"modules": "non"})[0], 400)
 
-    def test_taches(self):
-        _, liste = self.post("/api/taches", {"texte": "  acheter   du pain "})
-        self.assertEqual([t["texte"] for t in liste], ["acheter du pain"])
-        ident = liste[0]["id"]
-        self.assertTrue(self.post(f"/api/taches/{ident}", {"fait": True})[1][0]["fait"])
-        self.assertEqual(self.post(f"/api/taches/{ident}", {"texte": ""})[1], [])
+    def test_tasks(self):
+        _, items = self.post("/api/tasks", {"text": "  acheter   du pain "})
+        self.assertEqual([t["text"] for t in items], ["acheter du pain"])
+        ident = items[0]["id"]
+        self.assertTrue(self.post(f"/api/tasks/{ident}", {"done": True})[1][0]["done"])
+        self.assertEqual(self.post(f"/api/tasks/{ident}", {"text": ""})[1], [])
 
-    def test_suppression_de_tache(self):
-        _, liste = self.post("/api/taches", {"texte": "a"})
-        self.assertEqual(self.post(f"/api/taches/{liste[0]['id']}/supprimer")[1], [])
+    def test_deletion_of_task(self):
+        _, items = self.post("/api/tasks", {"text": "a"})
+        self.assertEqual(self.post(f"/api/tasks/{items[0]['id']}/delete")[1], [])
 
-    def test_connexion(self):
-        with mock.patch.object(Connexion, "etat", return_value={"etat": "ok", "ms": 12}):
-            self.assertEqual(self.get("/api/connexion")[1], {"etat": "ok", "ms": 12})
+    def test_connection(self):
+        with mock.patch.object(Connection, "state", return_value={"state": "ok", "ms": 12}):
+            self.assertEqual(self.get("/api/connection")[1], {"state": "ok", "ms": 12})
 
-    def test_images_donnees_exclusions(self):
-        self.assertEqual(self.get("/api/images")[1]["nombre"], 0)
-        self.assertEqual(self.get("/api/donnees")[1]["donnees"], str(self.dossier))
+    def test_images_data_exclusions(self):
+        self.assertEqual(self.get("/api/images")[1]["count"], 0)
+        self.assertEqual(self.get("/api/data")[1]["data"], str(self.folder))
         self.assertEqual(self.get("/api/exclusions")[1], [])
 
-    def test_image_hors_du_dossier_refusee(self):
-        self.assertEqual(self.get("/api/images/fichier?nom=../preferences.json")[0], 404)
+    def test_image_outside_of_folder_refused(self):
+        self.assertEqual(self.get("/api/images/file?name=../preferences.json")[0], 404)
 
     def test_services(self):
         self.assertEqual(self.get("/api/services")[1], [])
-        self.assertEqual(self.post("/api/services/inconnu/demarrer")[0], 404)
+        self.assertEqual(self.post("/api/services/unknown/start")[0], 404)
 
     # --- protections ---------------------------------------------------------------------------------
 
-    def test_autre_hote_refuse(self):
-        self.assertEqual(self.get("/api/etat", entetes={"Host": "attaquant.exemple"})[0], 403)
+    def test_other_host_refused(self):
+        self.assertEqual(self.get("/api/state", headers={"Host": "attaquant.exemple"})[0], 403)
 
-    def test_ecriture_depuis_un_autre_site_refusee(self):
-        self.assertEqual(self.post("/api/relancer", entetes={"Origin": "https://attaquant.exemple"})[0], 403)
+    def test_write_since_a_other_site_refused(self):
+        self.assertEqual(self.post("/api/rerun", headers={"Origin": "https://attaquant.exemple"})[0], 403)
 
-    def test_ecriture_depuis_notre_page_acceptee(self):
-        origine = f"http://127.0.0.1:{self.port}"
-        self.assertEqual(self.post("/api/relancer", entetes={"Origin": origine})[0], 202)
+    def test_write_since_our_page_accepted(self):
+        origin = f"http://127.0.0.1:{self.port}"
+        self.assertEqual(self.post("/api/rerun", headers={"Origin": origin})[0], 202)
 
 
-class UneSeuleInstance(CasEssai):
-    def test_le_port_d_une_instance_en_marche_est_refuse(self):
-        m = self.moteur()
-        port = self.servir(m)
+class SingleInstance(CaseTrial):
+    def test_port_a_instance_running_is_refused(self):
+        m = self.engine()
+        port = self.serve(m)
         with self.assertRaises(OSError):
-            serveur.creer(m, port).server_close()
+            server.create(m, port).server_close()
 
-    def test_le_port_se_reprend_apres_l_arret(self):
-        m = self.moteur()
-        premier = serveur.creer(m, 0)
-        port = premier.server_address[1]
-        premier.server_close()
-        serveur.creer(m, port).server_close()
-
-
-class IAAbsente(CasEssai):
-    def test_ia_absente_le_dit(self):
-        m = self.moteur()
-        port = self.servir(m, prefs=Preferences(self.dossier / "p.json"),
-                           onglet={"fond": "aucun", "dossier_images": str(self.dossier / "images")})
-        self.assertEqual(appeler(port, "GET", "/api/ia")[0], 404)   # le traducteur échoue tout de suite
+    def test_port_resumes_after_halt(self):
+        m = self.engine()
+        first = server.create(m, 0)
+        port = first.server_address[1]
+        first.server_close()
+        server.create(m, port).server_close()
 
 
-class ModeServeur(CasEssai):
+class AIMissing(CaseTrial):
+    def test_ai_missing_says(self):
+        m = self.engine()
+        port = self.serve(m, prefs=Preferences(self.folder / "p.json"),
+                           tab={"background": "none", "images_folder": str(self.folder / "images")})
+        self.assertEqual(call(port, "GET", "/api/ai")[0], 404)   # le traducteur échoue tout de suite
+
+
+class ModeServer(CaseTrial):
     def setUp(self):
         super().setUp()
-        self.controle.resultats = [resultat("ok")]
-        self.m = self.moteur(self.controle_simple())
-        self.m._executer(0)
-        self.postes = Postes(self.m)
-        self.routes.extend(relais.routes(self.m, self.postes, "le-jeton"))
-        self.port = self.servir(self.m, hotes=("supervision",))
+        self.check.results = [result("ok")]
+        self.m = self.engine(self.simple_check())
+        self.m._execute(0)
+        self.stations = Stations(self.m)
+        self.routes.extend(relay.routes(self.m, self.stations, "the-token"))
+        self.port = self.serve(self.m, hosts=("supervision",))
 
-    def test_seules_les_routes_du_serveur_existent(self):
-        self.assertEqual(appeler(self.port, "GET", "/api/etat")[0], 200)
-        self.assertEqual(appeler(self.port, "GET", "/")[0], 200)
-        for chemin in ("/onglet", "/api/onglet", "/api/taches", "/api/ia", "/api/services"):
-            self.assertEqual(appeler(self.port, "GET", chemin)[0], 404, chemin)
-        self.assertEqual(appeler(self.port, "POST", "/api/taches", {"texte": "a"})[0], 404)
+    def test_only_routes_of_server_exist(self):
+        self.assertEqual(call(self.port, "GET", "/api/state")[0], 200)
+        self.assertEqual(call(self.port, "GET", "/")[0], 200)
+        for path in ("/tab", "/api/tab", "/api/tasks", "/api/ai", "/api/services"):
+            self.assertEqual(call(self.port, "GET", path)[0], 404, path)
+        self.assertEqual(call(self.port, "POST", "/api/tasks", {"text": "a"})[0], 404)
 
-    def test_hote_declare_accepte(self):
-        self.assertEqual(appeler(self.port, "GET", "/api/etat", entetes={"Host": f"supervision:{self.port}"})[0], 200)
+    def test_host_declared_accepted(self):
+        self.assertEqual(call(self.port, "GET", "/api/state", headers={"Host": f"supervision:{self.port}"})[0], 200)
 
-    def test_battement_exige_le_jeton(self):
-        corps = {"poste": "pc", "resume": {"global": "ok"}}
-        self.assertEqual(appeler(self.port, "POST", "/api/battement", corps)[0], 401)
-        self.assertEqual(appeler(self.port, "POST", "/api/battement", corps,
+    def test_heartbeat_requires_token(self):
+        body = {"station": "pc", "summary": {"global": "ok"}}
+        self.assertEqual(call(self.port, "POST", "/api/heartbeat", body)[0], 401)
+        self.assertEqual(call(self.port, "POST", "/api/heartbeat", body,
                                  {"Authorization": "Bearer faux"})[0], 401)
 
-    def test_battement_accepte_renvoie_l_etat(self):
-        code, e = appeler(self.port, "POST", "/api/battement", {"poste": "pc", "resume": {"global": "ok"}},
-                          {"Authorization": "Bearer le-jeton"})
+    def test_heartbeat_accepted_returns_state(self):
+        code, e = call(self.port, "POST", "/api/heartbeat", {"station": "pc", "summary": {"global": "ok"}},
+                          {"Authorization": "Bearer the-token"})
         self.assertEqual(code, 200)
-        self.assertIn("groupes", e)
-        self.assertIn("pc", self.postes.battements)
+        self.assertIn("groups", e)
+        self.assertIn("pc", self.stations.heartbeats)
 
-    def test_battement_ne_depend_pas_de_l_en_tete_host(self):
-        code, _ = appeler(self.port, "POST", "/api/battement", {"poste": "pc"},
-                          {"Authorization": "Bearer le-jeton", "Host": "10.0.0.1:8300"})
+    def test_heartbeat_depend_not_of_in_head_host(self):
+        code, _ = call(self.port, "POST", "/api/heartbeat", {"station": "pc"},
+                          {"Authorization": "Bearer the-token", "Host": "10.0.0.1:8300"})
         self.assertEqual(code, 200)

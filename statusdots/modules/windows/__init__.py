@@ -1,6 +1,6 @@
 """Windows : contrôles windows, smart, bitlocker."""
-from . import admin, sante
+from . import admin, health
 
 
-def creer(_ctx):
-    return {"controles": {"windows": sante, "smart": admin.smart, "bitlocker": admin.bitlocker}}
+def create(_ctx):
+    return {"checks": {"windows": health, "smart": admin.smart, "bitlocker": admin.bitlocker}}

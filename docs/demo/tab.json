@@ -1,0 +1,326 @@
+{
+ "modules": [
+  {
+   "id": "service-sous-titres",
+   "type": "service",
+   "active": true,
+   "position": "middle-right",
+   "size": 16,
+   "settings": {
+    "service": "sous-titres"
+   },
+   "alignment": "top-left",
+   "background": 0
+  },
+  {
+   "id": "service-cap-emploi",
+   "type": "service",
+   "active": true,
+   "position": "middle-center",
+   "size": 16,
+   "settings": {
+    "service": "cap-emploi"
+   },
+   "alignment": "top-left",
+   "background": 0,
+   "background_blur": true
+  },
+  {
+   "id": "service-veille",
+   "type": "service",
+   "active": true,
+   "position": "middle-right",
+   "size": 16,
+   "settings": {
+    "service": "veille-guide"
+   },
+   "alignment": "top-left"
+  },
+  {
+   "id": "ai",
+   "type": "ai",
+   "active": true,
+   "position": "top-right",
+   "alignment": "bottom-left",
+   "size": 16,
+   "settings": {}
+  },
+  {
+   "id": "photo-commands",
+   "type": "photo-commands",
+   "active": true,
+   "position": "bottom-center",
+   "alignment": "bottom-center",
+   "size": 14,
+   "settings": {}
+  },
+  {
+   "id": "supervision",
+   "type": "supervision",
+   "active": true,
+   "position": "bottom-center",
+   "size": 16,
+   "settings": {
+    "discret": true,
+    "hidden": [
+     "Réseau"
+    ],
+    "level": "cards_problems",
+    "by_level": {
+     "everything": {
+      "width": 965,
+      "height_max": 743,
+      "column_width": 17,
+      "column_width_details": 20,
+      "columns_top": "auto",
+      "columns_bottom": "auto"
+     },
+     "cards_problems": {
+      "width": 689,
+      "column_width": 17,
+      "column_width_details": 20
+     },
+     "problems": {
+      "width": 803,
+      "column_width": 17,
+      "column_width_details": 24
+     },
+     "groups": {
+      "width": 674,
+      "column_width": 15,
+      "column_width_details": 20
+     },
+     "global": {}
+    },
+    "width": 689,
+    "column_width": 17,
+    "column_width_details": 20,
+    "height_max": 309
+   },
+   "alignment": "bottom-center",
+   "background_blur": true,
+   "background": 0.5
+  },
+  {
+   "id": "liens-hebergement",
+   "type": "links",
+   "active": true,
+   "position": "top-center",
+   "size": 22,
+   "settings": {
+    "columns": 1,
+    "new_tab": false,
+    "links": [
+     {
+      "name": "hPanel",
+      "url": "https://hpanel.hostinger.com/",
+      "icon": "cloud"
+     },
+     {
+      "name": "boutique.example.com",
+      "url": "https://example.com/",
+      "icon": "shopping-cart"
+     },
+     {
+      "name": "status.example.net",
+      "url": "https://example.net/",
+      "icon": "activity"
+     }
+    ],
+    "title": "Hébergement Hostinger"
+   },
+   "alignment": "top-left",
+   "background": 0.35,
+   "background_blur": false
+  },
+  {
+   "id": "clock",
+   "type": "clock",
+   "active": true,
+   "position": "middle-center",
+   "size": 88,
+   "settings": {
+    "seconds": false
+   },
+   "alignment": "middle-center"
+  },
+  {
+   "id": "links",
+   "type": "links",
+   "active": true,
+   "position": "top-left",
+   "size": 22,
+   "settings": {
+    "columns": 1,
+    "new_tab": false,
+    "links": [
+     {
+      "name": "Proxmox",
+      "url": "https://192.0.2.10:8006/",
+      "icon": "server"
+     },
+     {
+      "name": "Gitea",
+      "url": "https://git.example.com/",
+      "icon": "code"
+     },
+     {
+      "name": "Portainer",
+      "url": "https://192.0.2.11:9443/",
+      "icon": "box"
+     },
+     {
+      "name": "Syncthing serveur",
+      "url": "https://192.0.2.12:8384/",
+      "icon": "cloud"
+     },
+     {
+      "name": "NAS",
+      "url": "https://192.0.2.20/",
+      "icon": "hard-drive"
+     },
+     {
+      "name": "Open WebUI",
+      "url": "https://ai.example.com/",
+      "icon": "message-square"
+     }
+    ],
+    "title": "Serveur maison"
+   },
+   "alignment": "top-left",
+   "background": 0.35,
+   "background_blur": false
+  },
+  {
+   "id": "liens-poste",
+   "type": "links",
+   "active": true,
+   "position": "top-left",
+   "size": 22,
+   "settings": {
+    "columns": 1,
+    "new_tab": false,
+    "links": [
+     {
+      "name": "Syncthing PC",
+      "url": "http://127.0.0.1:8384/",
+      "icon": "cloud"
+     },
+     {
+      "name": "Duplicati",
+      "url": "http://127.0.0.1:8200/",
+      "icon": "save"
+     }
+    ],
+    "title": "Poste de travail"
+   },
+   "alignment": "top-left",
+   "background": 0.35,
+   "background_blur": false
+  },
+  {
+   "id": "connection",
+   "type": "connection",
+   "active": true,
+   "position": "bottom-right",
+   "size": 16,
+   "settings": {},
+   "alignment": "bottom-right",
+   "background_blur": false
+  },
+  {
+   "id": "liens-autre",
+   "type": "links",
+   "active": true,
+   "position": "top-center",
+   "size": 22,
+   "settings": {
+    "columns": 1,
+    "new_tab": false,
+    "links": [
+     {
+      "name": "Box internet",
+      "url": "http://192.0.2.1/",
+      "icon": "wifi"
+     }
+    ],
+    "title": "Autre"
+   },
+   "alignment": "top-right",
+   "background": 0.35,
+   "background_blur": false
+  },
+  {
+   "id": "liens-ia",
+   "type": "links",
+   "active": true,
+   "position": "bottom-left",
+   "size": 22,
+   "settings": {
+    "columns": 1,
+    "new_tab": false,
+    "links": [
+     {
+      "name": "claude.ai",
+      "url": "https://claude.ai/",
+      "icon": "message-circle"
+     },
+     {
+      "name": "Google AI Studio",
+      "url": "https://aistudio.google.com/",
+      "icon": "message-circle"
+     }
+    ],
+    "title": "IA"
+   },
+   "alignment": "top-left",
+   "background": 0.35,
+   "background_blur": false
+  },
+  {
+   "id": "photo-details",
+   "type": "photo-details",
+   "active": true,
+   "position": "bottom-left",
+   "alignment": "bottom-left",
+   "size": 12,
+   "settings": {},
+   "background_blur": false
+  },
+  {
+   "id": "tasks",
+   "type": "tasks",
+   "active": true,
+   "position": "middle-center",
+   "size": 20,
+   "settings": {},
+   "alignment": "middle-center"
+  },
+  {
+   "id": "weather",
+   "type": "weather",
+   "active": true,
+   "position": "top-right",
+   "size": 20,
+   "settings": {
+    "name": "Annecy",
+    "latitude": 45.8992,
+    "longitude": 6.1294,
+    "details": true
+   },
+   "alignment": "top-right",
+   "background": 0.35,
+   "background_blur": false
+  }
+ ],
+ "background": {
+  "source": "unsplash",
+  "collection": "1053828",
+  "darken": 0.2,
+  "blur": 0,
+  "change_minutes": 5,
+  "mode": "remote",
+  "credit_width": 385
+ },
+ "css": ""
+}

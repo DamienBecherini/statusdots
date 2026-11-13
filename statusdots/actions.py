@@ -26,106 +26,106 @@ import subprocess
 import threading
 import time
 
-from .adaptateurs import plateformes
-from .systeme import _SANS_FENETRE
+from .adapters import platforms
+from .system import _NO_WIN
 
 log = logging.getLogger(__name__)
-DUREE_MAX = 6 * 3600  # au-delà, on cesse de suivre l'action (elle continue de tourner)
+DURATION_MAX = 6 * 3600  # au-delà, on cesse de suivre l'action (elle continue de tourner)
 
 
-def _liste(x):
+def _items(x):
     return x if isinstance(x, list) else ([x] if x else [])
 
 
-def actions_du(controle, titre, resultat=None):
+def actions_of(check, title, result=None):
     """Actions déclarées pour un résultat (par son titre), dans l'ordre ; avec `resultat`, seulement celles
     dont les conditions `si` et `sauf` sont remplies."""
-    declarees = _liste((controle.get("actions") or {}).get(titre) or controle.get("action"))
-    if resultat is None:
-        return declarees
-    texte = f"{resultat.get('valeur', '')}\n{resultat.get('detail', '')}"
-    trouve = lambda motif: re.search(motif, texte, re.IGNORECASE) is not None  # noqa: E731
-    return [a for a in declarees
-            if (not a.get("si") or trouve(a["si"])) and (not a.get("sauf") or not trouve(a["sauf"]))]
+    declared = _items((check.get("actions") or {}).get(title) or check.get("action"))
+    if result is None:
+        return declared
+    text = f"{result.get('value', '')}\n{result.get('detail', '')}"
+    found = lambda pattern: re.search(pattern, text, re.IGNORECASE) is not None  # noqa: E731
+    return [a for a in declared
+            if (not a.get("when") or found(a["when"])) and (not a.get("unless") or not found(a["unless"]))]
 
 
-def action_du(controle, titre, resultat=None):
+def action_of(check, title, result=None):
     """Première action applicable à un résultat, ou None."""
-    return next(iter(actions_du(controle, titre, resultat)), None)
+    return next(iter(actions_of(check, title, result)), None)
 
 
-def _declarees(controle):
-    return [a for x in [controle.get("action"), *(controle.get("actions") or {}).values()] for a in _liste(x)]
+def _declared(check):
+    return [a for x in [check.get("action"), *(check.get("actions") or {}).values()] for a in _items(x)]
 
 
-def _ssh(hote, mot):
+def _ssh(host, word):
     """Envoie un mot à la commande imposée de `hote` ; renvoie sa réponse (ValueError si refus ou erreur)."""
     try:
-        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", hote, mot],
-                           capture_output=True, timeout=60, creationflags=_SANS_FENETRE)
+        r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, word],
+                           capture_output=True, timeout=60, creationflags=_NO_WIN)
     except (OSError, subprocess.SubprocessError) as e:
-        raise ValueError(f"{hote} : {e}") from e
+        raise ValueError(f"{host} : {e}") from e
     if r.returncode != 0:
-        raise ValueError(f"{hote} : {r.stderr.decode('utf-8', 'replace').strip() or f'code {r.returncode}'}")
+        raise ValueError(f"{host} : {r.stderr.decode('utf-8', 'replace').strip() or f'code {r.returncode}'}")
     return r.stdout.decode("utf-8", "replace").strip()
 
 
 class Actions:
-    def __init__(self, moteur, plateforme=None):
-        self.moteur = moteur
-        self.plateforme = plateforme or plateformes.actuelle()
-        self.autorisees = {a["tache"]: a for c in moteur.controles for a in _declarees(c)}
-        self.verrou = threading.Lock()
+    def __init__(self, engine, platform=None):
+        self.engine = engine
+        self.platform = platform or platforms.current()
+        self.allowed = {a["task"]: a for c in engine.checks for a in _declared(c)}
+        self.lock = threading.Lock()
 
-    def lancer(self, tache):
-        if tache not in self.autorisees:
-            for relais in self.moteur.relais_actions:
-                if (reponse := relais(tache)) is not None:
-                    return reponse
+    def launch(self, task):
+        if task not in self.allowed:
+            for relay in self.engine.relay_actions:
+                if (response := relay(task)) is not None:
+                    return response
             raise ValueError("action inconnue")
-        a = self.autorisees[tache]
-        with self.verrou:
-            if tache in self.moteur.actions_en_cours:
-                return {"ok": True, "deja": True}
-            self.moteur.actions_en_cours[tache] = time.time()
+        a = self.allowed[task]
+        with self.lock:
+            if task in self.engine.actions_running:
+                return {"ok": True, "already": True}
+            self.engine.actions_running[task] = time.time()
         try:
-            if a.get("hote"):
-                reponse = _ssh(a["hote"], "lancer")
-                if reponse not in ("lance", "deja"):
-                    raise ValueError(f"réponse inattendue : {reponse[:100]}")
+            if a.get("host"):
+                response = _ssh(a["host"], "lancer")   # words of the remote forced command (French until that script changes)
+                if response not in ("lance", "deja"):
+                    raise ValueError(f"réponse inattendue : {response[:100]}")
             else:
-                self.plateforme.lancer_tache(tache)
+                self.platform.launch_task(task)
         except Exception as e:
-            self.moteur.actions_en_cours.pop(tache, None)
-            self.moteur.flux.signaler("etat")
+            self.engine.actions_running.pop(task, None)
+            self.engine.events.signal("state")
             raise ValueError(f"lancement impossible : {e}") from e
-        log.info("Action lancée depuis la page : « %s »%s", tache, f" sur {a['hote']}" if a.get("hote") else "")
-        threading.Thread(target=self._suivre, args=(tache, a), daemon=True, name="action").start()
-        self.moteur.reveil.set()
-        self.moteur.flux.signaler("etat")
+        log.info("Action lancée depuis la page : « %s »%s", task, f" sur {a['host']}" if a.get("host") else "")
+        threading.Thread(target=self._follow, args=(task, a), daemon=True, name="action").start()
+        self.engine.wake.set()
+        self.engine.events.signal("state")
         return {"ok": True}
 
-    def _suivre(self, tache, a):
-        debut = time.time()
+    def _follow(self, task, a):
+        start = time.time()
         time.sleep(5)  # la tâche passe à « Running » après un court délai
-        fin = "suivi abandonné"
-        while time.time() - debut < DUREE_MAX:
+        end = "suivi abandonné"
+        while time.time() - start < DURATION_MAX:
             try:
-                if a.get("hote"):
-                    if _ssh(a["hote"], "en_cours") != "oui":
-                        fin = "terminée"
+                if a.get("host"):
+                    if _ssh(a["host"], "en_cours") != "oui":
+                        end = "terminée"
                         break
                     time.sleep(30)
                     continue
-                info = self.plateforme.etat_tache(tache)
+                info = self.platform.state_task(task)
             except Exception as e:
-                log.warning("Suivi de l'action « %s » : %s", tache, e)
+                log.warning("Suivi de l'action « %s » : %s", task, e)
                 break
-            if info.get("etat") != "Running":
-                fin = f"terminée (code {info.get('resultat')})"
+            if info.get("state") != "Running":
+                end = f"terminée (code {info.get('result')})"
                 break
             time.sleep(10)
-        self.moteur.actions_en_cours.pop(tache, None)
-        self.moteur.flux.signaler("etat")
-        log.info("Action « %s » : %s", tache, fin)
-        self.moteur.relancer(lambda c: any(x["tache"] == tache for x in _declarees(c)))
+        self.engine.actions_running.pop(task, None)
+        self.engine.events.signal("state")
+        log.info("Action « %s » : %s", task, end)
+        self.engine.rerun(lambda c: any(x["task"] == task for x in _declared(c)))

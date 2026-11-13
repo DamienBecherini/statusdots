@@ -1,0 +1,4 @@
+id = "system"
+name = "Système et réseau"
+api = 1
+checks = ["space", "files", "freshness", "http", "ssh", "git"]

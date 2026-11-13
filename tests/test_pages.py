@@ -8,7 +8,7 @@ WEB = Path(__file__).resolve().parent.parent / "supervision" / "web"
 
 
 @unittest.skipUnless(shutil.which("node"), "Node.js absent")
-class Syntaxe(unittest.TestCase):
+class Syntax(unittest.TestCase):
     def test_scripts(self):
         for f in sorted(WEB.glob("*.js")):
             r = subprocess.run([shutil.which("node"), "--check", str(f)], capture_output=True, text=True, encoding="utf-8")

@@ -1,4 +1,4 @@
 id = "demo"
-nom = "Démonstration"
+name = "Démonstration"
 api = 1
-controles = ["demo"]
+checks = ["demo"]

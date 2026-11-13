@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "statusdots new tab",
-  "version": "1.0",
-  "description": "Replaces the new tab with the /onglet page of a local statusdots service, keeping the address bar empty.",
-  "chrome_url_overrides": { "newtab": "nouvel-onglet.html" },
+  "version": "1.1",
+  "description": "Replaces the new tab with the /tab page of a local statusdots service, keeping the address bar empty.",
+  "chrome_url_overrides": { "newtab": "new-tab.html" },
   "browser_specific_settings": { "gecko": { "id": "new-tab@statusdots.invalid" } }
 }

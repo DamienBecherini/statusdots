@@ -1,0 +1,4 @@
+id = "tasks"
+name = "Tâches"
+api = 1
+page = true

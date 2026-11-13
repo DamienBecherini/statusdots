@@ -8,65 +8,66 @@
 <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-<div class="entete-page">
+<div class="header-page">
   <nav id="pages" aria-label="Tableaux de bord"></nav>
-  <h1 id="page-titre">Supervision</h1>
+  <h1 id="page-title">Supervision</h1>
   <p class="discret" id="page-description"></p>
 </div>
 <header>
   <div class="global">
-    <span class="pastille grande" id="global-pastille"></span>
+    <span class="dot large" id="global-dot"></span>
     <div>
-      <h2 id="global-titre">Supervision</h2>
-      <p class="discret" id="global-sous-titre">Chargement…</p>
+      <h2 id="global-title">Supervision</h2>
+      <p class="discret" id="global-subtitle">Chargement…</p>
     </div>
   </div>
   <div class="actions">
-    <div class="vues" role="group" aria-label="Affichage">
-      <button type="button" data-vue="liste">Liste</button><button type="button" data-vue="schema">Schéma</button><button type="button" data-vue="sauvegardes">Sauvegardes</button>
+    <div class="views" role="group" aria-label="Affichage">
+      <button type="button" data-view="list">Liste</button><button type="button" data-view="schema">Schéma</button><button type="button" data-view="backups">Sauvegardes</button>
     </div>
-    <button id="relancer" type="button">Relancer les contrôles</button>
+    <button id="rerun" type="button">Relancer les contrôles</button>
     <button id="theme" type="button" aria-label="Thème">◐</button>
   </div>
 </header>
 
 <!-- Points à regarder : une petite carte par pastille non verte ; un clic mène à sa place dans la page. -->
-<section id="a-traiter" hidden>
+<section id="to-handle" hidden>
   <h2>Points à regarder</h2>
-  <div class="cartes-pb"></div>
+  <div class="cards-issue"></div>
 </section>
 
 <!-- Colonnes fixes (app.js, colonnesListe) : chaque cadre garde sa place ; on le déplace en le glissant par son titre. -->
-<main id="colonnes">
-  <div id="groupes"></div>
-  <p class="disposition-liste discret">Glisser un cadre par son titre pour le déplacer.
-    <button type="button" id="disposition-defaut">Disposition par défaut</button></p>
+<main id="columns">
+  <div id="groups"></div>
+  <p class="layout-items discret">Glisser un cadre par son titre pour le déplacer.
+    <button type="button" id="layout-default">Disposition par défaut</button></p>
 </main>
 
 <!-- Vue schéma (web/schema.js, d'après schema.toml) -->
 <div id="schema" hidden></div>
 
 <!-- Vue sauvegardes (web/sauvegardes.js, d'après sauvegardes.toml) -->
-<div id="sauvegardes" hidden></div>
+<div id="backups" hidden></div>
 
-<details id="historique-global">
-  <summary><svg class="petite-icone" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Derniers changements</summary>
-  <ol id="historique"></ol>
+<details id="history-global">
+  <summary><svg class="small-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>Derniers changements</summary>
+  <ol id="history"></ol>
 </details>
 
-<template id="modele-groupe">
-  <section class="groupe">
-    <h2><button type="button" class="entete-groupe"><span class="grande-icone"></span>
-      <span class="ligne-titre"><span class="pastille"></span><span class="nom"></span></span>
-      <span class="resume"></span><span class="chevron" aria-hidden="true"></span></button></h2>
+<template id="model-group">
+  <section class="group">
+    <h2><button type="button" class="header-group"><span class="large-icon"></span>
+      <span class="row-title"><span class="dot"></span><span class="name"></span></span>
+      <span class="summary"></span><span class="chevron" aria-hidden="true"></span></button></h2>
     <ul></ul>
   </section>
 </template>
 
-<script src="/static/grandes-icones.js"></script>
+<script src="/static/legacy.js"></script>  <!-- TRANSITION(english-v1): remove in wave 3 -->
+<script src="/static/large-icons.js"></script>
 <script src="/static/schema.js"></script>
-<script src="/static/sauvegardes.js"></script>
-<script src="/static/flux.js"></script>
+<script src="/static/backups.js"></script>
+<script src="/static/events.js"></script>
 <script src="/static/app.js"></script>
 </body>
 </html>

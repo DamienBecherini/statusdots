@@ -1,7 +1,0 @@
-/* Météo */
-.mod-meteo .ville { display: flex; align-items: center; gap: .5em; }
-.ancre[data-alignement$="droite"] .mod-meteo .ville { justify-content: flex-end; }
-.ancre[data-alignement$="centre"] .mod-meteo .ville { justify-content: center; }
-.mod-meteo .details { margin-top: .5em; font-size: .65em; line-height: 1.3; }
-.mod-meteo .details b { display: block; font-size: 1.08em; }
-.mod-meteo .details div + div { margin-top: .7em; }

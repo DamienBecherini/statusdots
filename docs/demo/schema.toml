@@ -1,64 +1,64 @@
 # Demo « Schéma » view: the machines of the fictitious homelab and where their dots go (see config.toml).
 
-liens = [["internet", "box"], ["internet", "cloud"], ["box", "poste"], ["box", "serveur"], ["box", "nas"]]
+links = [["internet", "box"], ["internet", "cloud"], ["box", "poste"], ["box", "serveur"], ["box", "nas"]]
 
-[[noeud]]
+[[node]]
 id = "box"
-nom = "Box"
-sous_titre = "192.0.2.1 · réseau local"
-icone = "routeur"
-rang = 1
-blocs = [{ nom = "Réseau", groupe = "Réseau", titre = "Box" }, { nom = "VPN", groupe = "Réseau", titre = "VPN" }]
+name = "Box"
+subtitle = "192.0.2.1 · réseau local"
+icon = "router"
+rank = 1
+blocks = [{ name = "Réseau", group = "Réseau", title = "Box" }, { name = "VPN", group = "Réseau", title = "VPN" }]
 
-[[noeud]]
+[[node]]
 id = "internet"
-nom = "Internet"
-icone = "internet"
-rang = 1
-centre = true
-blocs = [{ nom = "Connexion", groupe = "Réseau", titre = "Internet" }]
+name = "Internet"
+icon = "internet"
+rank = 1
+center = true
+blocks = [{ name = "Connexion", group = "Réseau", title = "Internet" }]
 
-[[noeud]]
+[[node]]
 id = "cloud"
-nom = "Hébergeur"
-sous_titre = "Sites web et copie des photos"
-icone = "nuage"
-rang = 1
-blocs = [
-  { nom = "Sites", icone = "globe", groupe = "Sites web" },
-  { nom = "Copie des photos", icone = "sauvegarde", groupe = "Sauvegardes", titre = "Photos → cloud", copie = true },
+name = "Hébergeur"
+subtitle = "Sites web et copie des photos"
+icon = "cloud"
+rank = 1
+blocks = [
+  { name = "Sites", icon = "globe", group = "Sites web" },
+  { name = "Copie des photos", icon = "backup", group = "Sauvegardes", title = "Photos → cloud", copy = true },
 ]
 
-[[noeud]]
+[[node]]
 id = "poste"
-nom = "Poste de travail"
-sous_titre = "Windows 11"
-icone = "pc-windows"
-rang = 2
-blocs = [
-  { nom = "Sauvegardes", icone = "sauvegarde", groupe = "Sauvegardes" },
-  { nom = "Disques", icone = "disque", groupe = "Poste de travail", bloc = "Disques" },
-  { nom = "Système", icone = "serveur", groupe = "Poste de travail", bloc = "Système" },
-  { nom = "Git", icone = "partage", groupe = "Poste de travail", bloc = "Git" },
+name = "Poste de travail"
+subtitle = "Windows 11"
+icon = "pc-windows"
+rank = 2
+blocks = [
+  { name = "Sauvegardes", icon = "backup", group = "Sauvegardes" },
+  { name = "Disques", icon = "drive", group = "Poste de travail", block = "Disques" },
+  { name = "Système", icon = "server", group = "Poste de travail", block = "Système" },
+  { name = "Git", icon = "share", group = "Poste de travail", block = "Git" },
 ]
 
-[[noeud]]
+[[node]]
 id = "serveur"
-nom = "Serveur maison"
-sous_titre = "192.0.2.10 · Proxmox VE"
-icone = "proxmox"
-rang = 2
-blocs = [
-  { nom = "Hôte", icone = "serveur", groupe = "Serveur maison", bloc = "Hôte" },
-  { nom = "Stockages", icone = "stockage", groupe = "Serveur maison", bloc = "Stockages" },
-  { nom = "Disques", icone = "disque", groupe = "Serveur maison", bloc = "Disques" },
-  { nom = "Conteneurs et VM", icone = "ct", groupe = "Conteneurs et VM", invites = true },
+name = "Serveur maison"
+subtitle = "192.0.2.10 · Proxmox VE"
+icon = "proxmox"
+rank = 2
+blocks = [
+  { name = "Hôte", icon = "server", group = "Serveur maison", block = "Hôte" },
+  { name = "Stockages", icon = "storage", group = "Serveur maison", block = "Stockages" },
+  { name = "Disques", icon = "drive", group = "Serveur maison", block = "Disques" },
+  { name = "Conteneurs et VM", icon = "ct", group = "Conteneurs et VM", guests = true },
 ]
 
-[[noeud]]
+[[node]]
 id = "nas"
-nom = "NAS"
-sous_titre = "192.0.2.20 · 2 × 8 To"
-icone = "fichiers"
-rang = 2
-blocs = [{ nom = "Partages", icone = "dossier", groupe = "NAS" }]
+name = "NAS"
+subtitle = "192.0.2.20 · 2 × 8 To"
+icon = "files"
+rank = 2
+blocks = [{ name = "Partages", icon = "folder", group = "NAS" }]

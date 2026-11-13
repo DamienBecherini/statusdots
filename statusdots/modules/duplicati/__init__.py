@@ -1,6 +1,6 @@
 """Duplicati : contrôles duplicati."""
-from . import controle
+from . import check
 
 
-def creer(_ctx):
-    return {"controles": {"duplicati": controle}}
+def create(_ctx):
+    return {"checks": {"duplicati": check}}

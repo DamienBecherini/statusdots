@@ -10,24 +10,24 @@ Optional keys: detail, icone, lien, ligne, colonne, bloc, contenu (text under th
 """
 from types import SimpleNamespace
 
-from statusdots.modele import Resultat, jauge
+from statusdots.model import Result, gauge
 
 
-def controler(p, ctx):
-    resultats = []
+def check(p, ctx):
+    results = []
     for e in p.get("elements", []):
-        donnees = {}
-        if e.get("jauges"):
-            donnees["jauges"] = [jauge(j["nom"], j["pct"], j.get("total"), j.get("seuils"), j.get("texte"),
-                                       j.get("neutre", False)) for j in e["jauges"]]
-        if e.get("contenu"):
-            donnees["contenu"], donnees["avec_valeur"] = e["contenu"], True
-        resultats.append(Resultat(
-            cle=e.get("cle") or f"demo/{e['titre']}", titre=e["titre"], etat=e["etat"], valeur=e["valeur"],
-            detail=e.get("detail", ""), donnees=donnees, ligne=e.get("ligne", ""), colonne=e.get("colonne", ""),
-            bloc=e.get("bloc", ""), icone=e.get("icone", ""), lien=e.get("lien", "")))
-    return resultats
+        data = {}
+        if e.get("gauges"):
+            data["gauges"] = [gauge(j["name"], j["pct"], j.get("total"), j.get("thresholds"), j.get("text"),
+                                       j.get("neutral", False)) for j in e["gauges"]]
+        if e.get("content"):
+            data["content"], data["with_value"] = e["content"], True
+        results.append(Result(
+            key=e.get("key") or f"demo/{e['title']}", title=e["title"], state=e["state"], value=e["value"],
+            detail=e.get("detail", ""), data=data, row=e.get("row", ""), column=e.get("column", ""),
+            block=e.get("block", ""), icon=e.get("icon", ""), link=e.get("link", "")))
+    return results
 
 
-def creer(ctx):
-    return {"controles": {"demo": SimpleNamespace(controler=controler)}}
+def create(ctx):
+    return {"checks": {"demo": SimpleNamespace(check=check)}}

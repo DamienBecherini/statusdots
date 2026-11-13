@@ -1,0 +1,6 @@
+/* Liens */
+.mod-links .grid { display: grid; grid-auto-flow: column; gap: .15em 2.2em; }
+.mod-links .title-links { font-size: .62em; font-weight: 600; letter-spacing: .08em; text-transform: uppercase;
+                          opacity: .8; margin: 0 0 .35em .5em; }
+.mod-links a { display: flex; align-items: center; gap: .45em; padding: .12em .3em; border-radius: 6px; }
+.mod-links a:hover, .mod-links a:focus-visible { background: rgba(0, 0, 0, .25); outline: none; }

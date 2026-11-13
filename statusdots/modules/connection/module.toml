@@ -1,0 +1,4 @@
+id = "connection"
+name = "Connexion Internet"
+api = 1
+page = true
