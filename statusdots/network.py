@@ -100,7 +100,7 @@ def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=Non
     try:
         try:
             conn.connect()
-        except ssl.SSLCertCheckError as e:
+        except ssl.SSLCertVerificationError as e:
             if _verify_box(u.hostname, u.port or 443, timeout):
                 raise Blocked(f"{u.hostname} : {MESSAGE_BOX}") from e
             raise
