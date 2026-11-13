@@ -1,17 +1,17 @@
-"""Modules : découverte, chargement et accès aux contrôles.
+"""Modules: discovery, loading and access to the checks.
 
-Un module est un dossier avec :
-    module.toml    id, nom, api (= API), controles (types fournis), plateformes (facultatif : windows, linux, macos)
-    page.js, page.css (facultatifs) : partie du module dans la page Nouvel onglet ; `page = true` dans module.toml l'active dès que cette page existe
-    __init__.py    def creer(ctx) -> dictionnaire, chaque clé facultative :
-                     controles  {type: objet avec controler(parametres, ctx)}
-                     routes     [Route] du service web
-                     demarrer   fonction sans argument appelée une fois le service lancé
-                     arreter    fonction(redemarrage: bool) appelée à l'arrêt du service
+A module is a folder with:
+    module.toml    id, name, api (= API), checks (provided types), platforms (optional: windows, linux, macos)
+    page.js, page.css (optional): part of the module in the new tab page; `page = true` in module.toml enables it as soon as this page exists
+    __init__.py    def create(ctx) -> dictionary, each key optional:
+                     checks     {type: object with check(params, ctx)}
+                     routes     [Route] of the web service
+                     start      function without argument called once the service is started
+                     stop       function(restarting: bool) called when the service stops
 
-Ils sont cherchés dans statusdots/modules/, puis dans les dossiers `chemins` de la section [modules] (à id égal, le
-premier trouvé est gardé). Un module n'est importé que s'il sert : un contrôle de la configuration utilise un de ses
-types, ou la configuration a une section à son nom. Un module cassé ou absent ne donne qu'une pastille grise.
+They are looked up in statusdots/modules/, then in the `paths` folders of the [modules] section (for the same id,
+the first one found is kept). A module is only imported when it is used: a check of the configuration uses one of
+its types, or the configuration has a section named after it. A broken or missing module only gives a grey dot.
 """
 import importlib
 import importlib.util
@@ -33,8 +33,8 @@ FOLDER = Path(__file__).resolve().parent / "modules"
 
 @dataclass
 class Route:
-    """`fonction(requete)` renvoie le corps (code 200) ou (code, corps). ValueError, KeyError ou OSError : réponse 400.
-    public : hors du contrôle Host et Origin, à réserver à une route protégée autrement (jeton)."""
+    """`function(request)` returns the body (code 200) or (code, body). ValueError, KeyError or OSError: response 400.
+    public: outside the Host and Origin check, to keep for a route protected otherwise (token)."""
     method: str
     path: str
     function: object
@@ -48,7 +48,7 @@ class Request:
     path: str
     params: dict
     headers: object
-    body: object               # corps(maximum=4096) : objet JSON envoyé
+    body: object               # body(maximum=4096): JSON object sent
 
 
 @dataclass
@@ -65,10 +65,10 @@ class Descriptor:
 
 @dataclass
 class Context:
-    """Ce qu'un module reçoit du cœur."""
+    """What a module receives from the core."""
     id: str
-    config: dict                # section de la configuration au nom du module ({} sans section)
-    folder: Path               # dossier des données
+    config: dict                # section of the configuration named after the module ({} without section)
+    folder: Path               # data folder
     engine: object
     secrets: object             # port Secrets
     platform: object          # port Plateforme
@@ -90,7 +90,7 @@ def _read(folder, internal):
 
 
 def discover(paths=()):
-    """{id: Descripteur} des modules trouvés, sans rien importer."""
+    """{id: Descriptor} of the modules found, without importing anything."""
     found = {}
     for root, internal in ((FOLDER, True), *((Path(os.path.expandvars(str(c))), False) for c in paths)):
         try:
@@ -110,7 +110,7 @@ def discover(paths=()):
 
 
 def catalog(paths=()):
-    """{type de contrôle: id du module qui le fournit}, sans rien importer."""
+    """{check type: id of the module that provides it}, without importing anything."""
     return {t: d.id for d in discover(paths).values() for t in d.checks}
 
 
@@ -145,7 +145,7 @@ def _section(config, ident):
 
 
 class Registry:
-    """Modules actifs d'un moteur, et raison de l'absence de ceux qui n'ont pas pu être chargés."""
+    """Active modules of an engine, and reason why the others could not be loaded."""
 
     def __init__(self, config, engine):
         self.checks, self.errors = {}, {}
@@ -173,7 +173,7 @@ class Registry:
             provided = module.get("checks", {})
         except Unavailable as e:
             return self._refuse(d, str(e))
-        except Exception as e:  # un module cassé ne doit empêcher ni le service ni les autres modules
+        except Exception as e:  # a broken module must prevent neither the service nor the other modules
             log.exception("Module %s en échec au chargement", d.id)
             return self._refuse(d, f"module {d.name} en erreur : {type(e).__name__}: {e}")
         self._routes.extend(module.get("routes", ()))
@@ -194,12 +194,12 @@ class Registry:
             self.errors[t] = reason
 
     def pages(self):
-        """Fichiers de page des modules actifs : [{"id", "js", "css"}], dans l'ordre de chargement."""
+        """Page files of the active modules: [{"id", "js", "css"}], in loading order."""
         return [{"id": i, **{key: f"/modules/{i}/page.{key}" if (d.folder / f"page.{key}").is_file() else None for key in ("js", "css")}}
                 for i, d in self._pages.items() if (d.folder / "page.js").is_file() or (d.folder / "page.css").is_file()]
 
     def page_file(self, ident, name):
-        """Chemin de page.js ou page.css d'un module actif ; None pour tout autre fichier."""
+        """Path of page.js or page.css of an active module; None for any other file."""
         d = self._pages.get(ident)
         f = d.folder / name if d and name in ("page.js", "page.css") else None
         return f if f and f.is_file() else None
@@ -222,7 +222,7 @@ class Registry:
                 log.exception("Arrêt d'un module en échec")
 
     def check(self, type_):
-        """(objet avec controler, contexte) ; lève Indisponible si le module n'a pas pu fournir ce type."""
+        """(object with check, context); raises Unavailable when the module could not provide this type."""
         try:
             return self.checks[type_]
         except KeyError:

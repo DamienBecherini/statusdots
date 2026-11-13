@@ -1,4 +1,4 @@
-"""Chemins des contrôles de fichiers : ~ et variables d'environnement acceptés (comme dans `git`)."""
+"""Paths of the file checks: ~ and environment variables accepted (as in `git`)."""
 import os
 import tempfile
 import time

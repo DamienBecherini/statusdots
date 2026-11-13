@@ -1,23 +1,23 @@
-"""Hôte Proxmox par son API, avec un jeton en lecture seule (rôle PVEAuditor).
+"""Proxmox host through its API, with a read-only token (PVEAuditor role).
 
-Paramètres :
-  url                    https://adresse-du-noeud:8006
-  noeud                  nom du nœud (ex. pve)
-  jeton                  nom du secret « utilisateur@royaume!id=valeur » (défaut PROXMOX_JETON), voir jetons.py
-  empreinte              SHA-256 du certificat (facultatif, voir reseau.py)
-  stockage_pct           [orange, rouge] en % rempli (défaut [80, 90]) ; aussi pour les disques des conteneurs
-  thin_pct               [orange, rouge] pour LVM-thin, données et métadonnées (défaut [80, 90])
-  usure_pct, temp_c      seuils des disques (défaut [80, 95] et [55, 65])
-  disques_ignores        chemins (/dev/sdc) dont la santé n'est pas lisible (certains boîtiers USB)
-  sauvegardes            {orange_j, rouge_j, groupe} : âge de la dernière sauvegarde vzdump de chaque
-                         invité prévu par une tâche de sauvegarde (défaut 8 et 15 jours, groupe « Sauvegardes »)
-  groupe_invites         groupe des invités (une rangée par invité : État, Sauvegarde)
-  disques_contenu        stockages « dir » par disque, que l'API ne relie pas à leur disque
-                         (ex. { "/dev/sdd" = ["USB-Backup"] }) ; les stockages LVM sont reliés seuls
-  maj_orange_j           mises à jour disponibles depuis plus de N jours → orange (défaut 14) ; il faut
-                         Sys.Modify sur /nodes (pas dans PVEAuditor) : sinon, pastille absente
+Parameters:
+  url                    https://address-of-the-node:8006
+  node                   name of the node (for example pve)
+  token                  name of the secret "user@realm!id=value" (default PROXMOX_JETON), see tokens.py
+  fingerprint            SHA-256 of the certificate (optional, see network.py)
+  storage_pct            [orange, red] in % filled (default [80, 90]); also for the disks of the containers
+  thin_pct               [orange, red] for LVM-thin, data and metadata (default [80, 90])
+  wear_pct, temp_c       thresholds of the drives (default [80, 95] and [55, 65])
+  ignored_disks          paths (/dev/sdc) whose health cannot be read (some USB enclosures)
+  backups                {orange_d, red_d, group}: age of the last vzdump backup of each guest planned by a
+                         backup job (default 8 and 15 days, group « Sauvegardes »)
+  guests_group           group of the guests (one row per guest: State, Backup)
+  disks_content          "dir" storages per drive, that the API does not link to their drive
+                         (for example { "/dev/sdd" = ["USB-Backup"] }); LVM storages are linked automatically
+  update_orange_d        updates available for more than N days → orange (default 14); needs Sys.Modify on
+                         /nodes (not in PVEAuditor): otherwise, no dot
 
-Un invité dont « démarrage au boot » (onboot) est coché doit tourner : arrêté → rouge.
+A guest whose "start at boot" (onboot) is checked must run: stopped → red.
 """
 import json
 import re
@@ -66,13 +66,13 @@ def check(p, ctx):
         i["onboot"], i["volumes"] = int(conf.get("onboot", 0)), _volumes(conf)
     res += _guests(n, guests, p.get("storage_pct", [80, 90]))
     res += _drives(n, api, p, _contentList(n, api, p, storages, guests))
-    try:  # la liste des mises à jour demande Sys.Modify, que PVEAuditor n'a pas : sans elle, pas de pastille
+    try:  # the list of updates needs Sys.Modify, which PVEAuditor does not have: without it, no dot
         res.append(_updates(n, api(f"/nodes/{n}/apt/update"), p.get("update_orange_d", 14), ctx.folder))
     except Unavailable as e:
         if "HTTP 403" not in str(e):
             raise
     res += _backups(n, api, storages, guests, p.get("backups", {}))
-    # Invités : une rangée par invité (colonnes État et Sauvegarde), dans le groupe groupe_invites.
+    # Guests: one row per guest (columns State and Backup), in the guests_group group.
     names = {str(i["vmid"]): f"{i['vmid']} {i.get('name', '')}".strip() for i in guests}
     for r in res:
         kind, _, vmid = r.key.removeprefix(f"proxmox/{n}/").partition("/")
@@ -111,7 +111,7 @@ def _storages(n, storages, thresholds):
                                 f"Type {s.get('type')} ; contenu {s.get('content')}.", block="Stockages", icon="storage"))
             continue
         pct = _pct(s.get("used", 0), s.get("total", 0))
-        if s.get("type") == "lvm":  # LVM classique : « used » = place attribuée aux disques, rien à surveiller
+        if s.get("type") == "lvm":  # Classic LVM: "used" = space allocated to the disks, nothing to watch
             continue
         res.append(Result(key, name, by_thresholds(pct, *thresholds), f"{pct:.0f} % rempli",
                             f"{_gb(s.get('used', 0))} / {_gb(s.get('total', 0))} ; type {s.get('type')} ; "
@@ -171,7 +171,7 @@ def _guests(n, guests, thresholds):
 
 
 def _attribute(attributes, *names):
-    """Valeur brute (premier nombre) d'un attribut SMART, cherché par nom."""
+    """Raw value (first number) of a SMART attribute, looked up by name."""
     for a in attributes or []:
         if a.get("name") in names:
             m = re.match(r"\s*(\d+)", str(a.get("raw", "")))
@@ -181,7 +181,7 @@ def _attribute(attributes, *names):
 
 
 def _volumes(conf):
-    """(stockage, point de montage) de chaque disque d'un invité, d'après sa configuration."""
+    """(storage, mount point) of each disk of a guest, from its configuration."""
     vols = []
     for k, v in conf.items():
         v = str(v)
@@ -193,8 +193,8 @@ def _volumes(conf):
 
 
 def _contentList(n, api, p, storages, guests):
-    """Pour chaque disque physique : ce qu'il contient (système, stockages, invités) et son remplissage
-    (réel pour un stockage « dir », sinon place attribuée par LVM, en gris)."""
+    """For each physical drive: what it contains (system, storages, guests) and how full it is
+    (real for a "dir" storage, otherwise space allocated by LVM, in grey)."""
     config = {s["storage"]: s for s in api("/storage")}
     states = {s["storage"]: s for s in storages}
     by_storage = {}
@@ -268,7 +268,7 @@ def _drives(n, api, p, contentList=None):
         reallocated = _attribute(attributes, "Reallocated_Sector_Ct") or 0
         waiting = _attribute(attributes, "Current_Pending_Sector") or 0
         wear = d.get("wearout")
-        wear = 100 - wear if isinstance(wear, (int, float)) else None  # l'API donne la vie restante
+        wear = 100 - wear if isinstance(wear, (int, float)) else None  # the API gives the remaining life
         states = ["critical" if health not in ("PASSED", "OK") else "ok",
                  "warning" if reallocated or waiting else "ok"]
         if temp is not None:
@@ -287,7 +287,7 @@ def _drives(n, api, p, contentList=None):
 
 
 def _updates(n, packages, orange_d, folder):
-    """Mises à jour disponibles ; on retient depuis quand il y en a (fichier proxmox-maj.json)."""
+    """Available updates; since when there are some is kept (file proxmox-update.json)."""
     file = folder / "proxmox-update.json"
     try:
         views = json.loads(file.read_text(encoding="utf-8"))
@@ -310,7 +310,7 @@ def _updates(n, packages, orange_d, folder):
 
 
 def _planned(jobs, guests):
-    """vmid des invités couverts par au moins une tâche de sauvegarde active."""
+    """vmid of the guests covered by at least one active backup job."""
     all = {i["vmid"] for i in guests}
     planned = set()
     for j in jobs:
@@ -325,7 +325,7 @@ def _planned(jobs, guests):
 
 
 def _by_tasks(n, api, searched, num=15):
-    """Dernière sauvegarde réussie de chaque vmid de `cherches`, lue dans le journal des dernières tâches vzdump."""
+    """Last successful backup of each vmid of `searched`, read in the log of the last vzdump tasks."""
     found = {}
     for t in api(f"/nodes/{n}/tasks", typefilter="vzdump", limit=num, source="all"):
         if t.get("status") in (None, "running"):
@@ -374,9 +374,9 @@ def _backups(n, api, storages, guests, s):
         res.append(Result(key, name, by_thresholds(age_d, orange, red), f"dernière sauvegarde {since(date)}",
                             f"{f['volid']}{size}. Seuils {orange} / {red} jours.",
                             {"age_d": age_d}, group=group))
-    # La dernière tâche vzdump a-t-elle réussi ? (une sauvegarde partielle laisse des fichiers récents)
-    # Dernière tâche vzdump : toujours une pastille (verte si réussie ou en cours), pour que le retour
-    # au vert d'un échec se voie et soit signalé.
+    # Did the last vzdump task succeed? (a partial backup leaves recent files)
+    # Last vzdump task: always a dot (green when succeeded or running), so that the return
+    # to green after a failure shows and is reported.
     tasks = api(f"/nodes/{n}/tasks", typefilter="vzdump", limit=1, source="all")
     if tasks:
         t = tasks[0]

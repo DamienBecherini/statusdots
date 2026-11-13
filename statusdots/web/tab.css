@@ -1,8 +1,8 @@
-/* Page « Nouvel onglet » : modules ancrés dans 9 zones (moteur de placement dans onglet.js), photo de fond,
-   panneau de réglages (roue crantée en haut à gauche). */
+/* New tab page: modules anchored in 9 zones (placement engine in tab.js), background photo, settings panel (gear
+   wheel top left). */
 :root {
   --text: #ffffff;
-  --ombre: 0 1px 3px rgba(0, 0, 0, .55);
+  --shadow: 0 1px 3px rgba(0, 0, 0, .55);
   --ok: #3ccf7a;
   --unknown: #b8bdc6;
   --warning: #f2b54a;
@@ -14,17 +14,17 @@
 html, body { height: 100%; }
 body {
   margin: 0; overflow: hidden; color: var(--text); background: #1b2430;
-  font: 16px/1.4 "Segoe UI", system-ui, sans-serif; text-shadow: var(--ombre);
+  font: 16px/1.4 "Segoe UI", system-ui, sans-serif; text-shadow: var(--shadow);
 }
 a { color: inherit; text-decoration: none; }
 button { font: inherit; }
-svg.icon { width: 1em; height: 1em; flex: none; filter: drop-shadow(var(--ombre)); }
+svg.icon { width: 1em; height: 1em; flex: none; filter: drop-shadow(var(--shadow)); }
 
 /* Fond : calque photo (flou possible) + voile sombre */
 #photo {
   position: fixed; inset: 0; background: linear-gradient(160deg, #2b4058, #1b2430) center / cover no-repeat;
 }
-#photo.blur { inset: -40px; }  /* déborde pour que le flou n'éclaircisse pas les bords */
+#photo.blur { inset: -40px; }  /* overflows so that the blur does not lighten the edges */
 body.no-photo #photo { background: #000 !important; }
 #veil { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; }
 
@@ -40,18 +40,18 @@ body.no-photo #photo { background: #000 !important; }
 }
 @keyframes tourne { to { transform: rotate(360deg); } }
 
-/* Zones (cibles du glisser-déposer) et groupes de modules placés par le moteur (onglet.js) */
+/* Zones (drag and drop targets) and groups of modules placed by the engine (tab.js) */
 #grid { position: fixed; inset: 0; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); pointer-events: none; }
 #scene { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
-.anchor { position: absolute; display: flex; flex-direction: column; gap: 12px; --aligne: center; align-items: var(--aligne); }
+.anchor { position: absolute; display: flex; flex-direction: column; gap: 12px; --align: center; align-items: var(--align); }
 .anchor[data-alignment^="bottom"] { flex-direction: column-reverse; }
-.anchor[data-alignment$="left"] { --aligne: flex-start; text-align: left; }
+.anchor[data-alignment$="left"] { --align: flex-start; text-align: left; }
 .anchor[data-alignment$="center"] { text-align: center; }
-.anchor[data-alignment$="right"] { --aligne: flex-end; text-align: right; }
+.anchor[data-alignment$="right"] { --align: flex-end; text-align: right; }
 .anchor.scrolls { overflow-y: auto; pointer-events: auto; scrollbar-width: thin; }
 #marker { position: fixed; z-index: 1; pointer-events: none; background: rgba(255, 255, 255, .18); border: 2px solid #fff; border-radius: 6px; }
 .module { pointer-events: auto; max-width: 100%; }
-/* Réglage « Fond » du module (--fond : opacité du noir) */
+/* "Background" setting of the module (--background: opacity of the black) */
 .module.with-background { padding: .55em 1.1em; border-radius: 10px; background: rgba(0, 0, 0, var(--background)); backdrop-filter: blur(6px); }
 .module.with-background.no-blur { backdrop-filter: none; }
 
@@ -68,12 +68,12 @@ body.no-photo #photo { background: #000 !important; }
 .mod-supervision .check small { opacity: .75; margin-left: .2em; }.mod-supervision .group { display: flex; flex-direction: column; align-items: flex-start; gap: .25em; }
 .mod-supervision .name-group { font-weight: 600; }
 .mod-supervision.detailed .details { align-items: flex-start; gap: .6em 1.8em; }
-/* Tous les contrôles : les groupes côte à côte, la barre peut dépasser la largeur de son emplacement
-   (un tiers de l'écran). */
+/* All checks: the groups side by side, the bar can exceed the width of its slot
+   (a third of the screen). */
 .mod-supervision.detailed:not(.column):not(.sized) { width: max-content; max-width: calc(100vw - 40px); }
 .mod-supervision.detailed:not(.column):not(.sized) > .content-sup { display: grid; justify-items: center; }
 .mod-supervision.detailed:not(.column) .details { justify-self: stretch; }
-/* Réglage « discret » sans rien à regarder : une seule ligne, à sa taille naturelle. */
+/* "Discreet" setting with nothing to watch: a single line, at its natural size. */
 .mod-supervision.reduced { width: max-content; }
 i.dot { width: .72em; height: .72em; border-radius: 50%; background: var(--unknown); flex: none;
              box-shadow: 0 0 0 2px rgba(0, 0, 0, .2); }
@@ -81,12 +81,12 @@ i.dot.ok { background: var(--ok); }
 i.dot.slow, i.dot.warning { background: var(--warning); }
 i.dot.offline, i.dot.critical { background: var(--critical); }
 
-/* Modules photo : informations (bascule, crédit, gestes, empilés) et commandes */
-.mod-photo-details { display: flex; flex-direction: column; align-items: var(--aligne); gap: 4px; }
+/* Photo modules: information (switch, credit, gestures, stacked) and commands */
+.mod-photo-details { display: flex; flex-direction: column; align-items: var(--align); gap: 4px; }
 #credit {
-  margin: 0; padding: 3px 8px; border-radius: 6px; max-width: var(--credit-width, 420px);  /* en px : un % serait ignoré dans la mesure du groupe */
+  margin: 0; padding: 3px 8px; border-radius: 6px; max-width: var(--credit-width, 420px);  /* in px: a % would be ignored in the measurement of the group */
   font-size: 1em; line-height: 1.4; background: rgba(0, 0, 0, .45);
-  /* Retour à la ligne, 3 lignes au plus (le reste au survol) */
+  /* Wrapping, 3 lines at most (the rest on hover) */
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
 #credit:empty { display: none; }
@@ -112,12 +112,12 @@ i.dot.offline, i.dot.critical { background: var(--critical); }
 #toggle button:disabled { cursor: not-allowed; }
 #toggle button:disabled:not(.chosen) { opacity: .35; }
 #credit:hover { -webkit-line-clamp: unset; background: rgba(0, 0, 0, .82); }
-/* Cadenas ouvert : la légende prend sa largeur maximale réglée, que l'on change en tirant la poignée
-   (coin bas droit) ; enregistrée au relâchement (R.fond.largeur_credit). */
+/* Lock open: the caption takes its maximum set width, changed by pulling the handle
+   (bottom right corner); saved on release (R.background.credit_width). */
 body.editing #credit { width: var(--credit-width, 420px); max-width: calc(100vw - 40px); pointer-events: auto; min-width: 120px; resize: horizontal;
                        outline: 1px dashed rgba(255, 255, 255, .55); outline-offset: 2px; }
 
-/* Fenêtre des photos exclues : semi-transparente, liste défilante */
+/* Window of the excluded photos: semi-transparent, scrolling list */
 #win-exclusions {
   position: fixed; left: 50%; top: 50%; z-index: 5; transform: translate(-50%, -50%);
   width: min(560px, 92vw); max-height: 75vh; display: flex; flex-direction: column; padding: 16px 18px;
@@ -154,7 +154,7 @@ body.editing #credit { width: var(--credit-width, 420px); max-width: calc(100vw 
 #photos button:hover, #photos button:focus-visible { opacity: 1; background: rgba(0, 0, 0, .3); outline: none; }
 #photos button:disabled { opacity: .3; cursor: default; background: none; }
 
-/* --- Réglages ------------------------------------------------------------------------------ */
+/* --- Settings ------------------------------------------------------------------------------ */
 #tools { position: fixed; top: 10px; left: 10px; z-index: 3; display: flex; gap: 2px; }
 #tools button {
   display: grid; place-items: center; width: 30px; height: 30px; padding: 0; font-size: 17px; color: var(--text);
@@ -163,32 +163,32 @@ body.editing #credit { width: var(--credit-width, 420px); max-width: calc(100vw 
 #tools button:hover, #tools button:focus-visible { opacity: 1; background: rgba(0, 0, 0, .3); outline: none; }
 #tools button.active { opacity: 1; background: rgba(242, 181, 74, .45); }
 
-/* Déverrouillé : zones visibles, modules déplaçables ; le dépôt est géré au niveau du document (onglet.js),
-   #repere montre l'alignement visé (tiers de la zone). */
+/* Unlocked: zones visible, modules movable; the drop is handled at the document level (tab.js),
+   #marker shows the targeted alignment (third of the zone). */
 body.editing #grid .location { outline: 1px dashed rgba(255, 255, 255, .35); outline-offset: -6px; border-radius: 10px; }
 body.editing #grid .location.hover { outline: 2px dashed #fff; background: rgba(255, 255, 255, .08); }
 body.editing .module { cursor: grab; outline: 1px solid rgba(255, 255, 255, .55); outline-offset: 4px; border-radius: 4px; }
 body.editing .module.moved { opacity: .4; }
 body.editing .module * { pointer-events: none; }
 
-/* Panneau de réglages et choix d'icône : thème clair, sombre, ou celui du système (html[data-panneau]). */
+/* Settings panel and icon choice: light theme, dark, or the system one (html[data-panel]). */
 #panel, #choice-icon {
-  --background: #f4f5f7; --card: #ffffff; --encre: #1d2330; --discret: #687083; --edge: #dfe2e8; --accent: #2f6fd6;
+  --background: #f4f5f7; --card: #ffffff; --ink: #1d2330; --muted: #687083; --edge: #dfe2e8; --accent: #2f6fd6;
   --field: #ffffff; --hover: #eef1f6; --danger: #b42e2e; color-scheme: light;
 }
 html[data-panel="dark"] :is(#panel, #choice-icon, #popup-module) {
-  --background: #1c2028; --card: #252a34; --encre: #e5e8ee; --discret: #9aa3b3; --edge: #3a404c; --accent: #5b9cff;
+  --background: #1c2028; --card: #252a34; --ink: #e5e8ee; --muted: #9aa3b3; --edge: #3a404c; --accent: #5b9cff;
   --field: #1a1e25; --hover: #313744; --danger: #ff8a8a; color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) {
   html:not([data-panel="light"]):not([data-panel="dark"]) :is(#panel, #choice-icon, #popup-module) {
-    --background: #1c2028; --card: #252a34; --encre: #e5e8ee; --discret: #9aa3b3; --edge: #3a404c; --accent: #5b9cff;
+    --background: #1c2028; --card: #252a34; --ink: #e5e8ee; --muted: #9aa3b3; --edge: #3a404c; --accent: #5b9cff;
     --field: #1a1e25; --hover: #313744; --danger: #ff8a8a; color-scheme: dark;
   }
 }
 #panel {
   position: fixed; top: 0; left: 0; bottom: 0; z-index: 4; width: min(400px, 100vw); overflow-y: auto;
-  padding: 18px 18px 40px; color: var(--encre); background: var(--background); text-shadow: none;
+  padding: 18px 18px 40px; color: var(--ink); background: var(--background); text-shadow: none;
   box-shadow: 2px 0 18px rgba(0, 0, 0, .35); font-size: 14px;
 }
 #panel[hidden] { display: none; }
@@ -198,26 +198,26 @@ html[data-panel="dark"] :is(#panel, #choice-icon, #popup-module) {
 :is(#panel, #popup-module) .card { margin-bottom: 10px; padding: 12px; border-radius: 8px; background: var(--card);
                   border: 1px solid var(--edge); }
 :is(#panel, #popup-module) .title-card { display: flex; align-items: center; gap: 8px; font-weight: 600; }
-:is(#panel, #popup-module) .title-card .name { flex: 1; padding: 4px 0; font: inherit; font-weight: 600; text-align: left; color: var(--encre);
+:is(#panel, #popup-module) .title-card .name { flex: 1; padding: 4px 0; font: inherit; font-weight: 600; text-align: left; color: var(--ink);
                              background: none; border: 0; cursor: pointer; }
 :is(#panel, #popup-module) .title-card .name:hover { color: var(--accent); }
-:is(#panel, #popup-module) label { display: block; margin: 10px 0 4px; color: var(--discret); font-size: 13px; }
-:is(#panel, #popup-module) label.case { display: flex; align-items: center; gap: 8px; color: var(--encre); font-size: 14px; }
+:is(#panel, #popup-module) label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 13px; }
+:is(#panel, #popup-module) label.case { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 14px; }
 :is(#panel, #popup-module) input[type=text], :is(#panel, #popup-module) input[type=url], :is(#panel, #popup-module) input[type=number], :is(#panel, #popup-module) select, :is(#panel, #popup-module) textarea {
-  width: 100%; padding: 6px 8px; font: inherit; color: var(--encre); background: var(--field);
+  width: 100%; padding: 6px 8px; font: inherit; color: var(--ink); background: var(--field);
   border: 1px solid var(--edge); border-radius: 6px;
 }
 :is(#panel, #popup-module) textarea { min-height: 140px; font: 12.5px/1.45 Consolas, "Cascadia Mono", monospace; resize: vertical; }
 :is(#panel, #popup-module) input[type=range] { width: 100%; }
 :is(#panel, #popup-module) .button, :is(#panel, #popup-module) .small {
-  display: inline-grid; place-items: center; padding: 5px 10px; color: var(--encre); background: var(--field);
+  display: inline-grid; place-items: center; padding: 5px 10px; color: var(--ink); background: var(--field);
   border: 1px solid var(--edge); border-radius: 6px; cursor: pointer;
 }
 :is(#panel, #popup-module) .small { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
 :is(#panel, #popup-module) .button:hover, :is(#panel, #popup-module) .small:hover { background: var(--hover); }
 :is(#panel, #popup-module) .button.danger { color: var(--danger); }
 :is(#panel, #popup-module) .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-:is(#panel, #popup-module) .hint { margin: 6px 0 0; color: var(--discret); font-size: 12.5px; }
+:is(#panel, #popup-module) .hint { margin: 6px 0 0; color: var(--muted); font-size: 12.5px; }
 :is(#panel, #popup-module) .hint.error { color: var(--danger); }
 :is(#panel, #popup-module) .path { margin: 6px 0; font: 12.5px/1.4 Consolas, "Cascadia Mono", monospace; overflow-wrap: anywhere; }
 :is(#panel, #popup-module) .name-fixed { font-weight: 600; }
@@ -237,18 +237,18 @@ html[data-panel="dark"] :is(#panel, #choice-icon, #popup-module) {
 
 #choice-icon {
   position: fixed; z-index: 5; width: 330px; max-height: 360px; display: flex; flex-direction: column; gap: 8px;
-  padding: 10px; color: var(--encre); background: var(--field); border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
+  padding: 10px; color: var(--ink); background: var(--field); border-radius: 8px; box-shadow: 0 8px 30px rgba(0, 0, 0, .35);
   text-shadow: none;
 }
 #choice-icon[hidden] { display: none; }
-#choice-icon input { padding: 6px 8px; font: inherit; color: var(--encre); background: var(--field); border: 1px solid var(--edge); border-radius: 6px; }
+#choice-icon input { padding: 6px 8px; font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--edge); border-radius: 6px; }
 #choice-icon .grid-icons { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; overflow-y: auto; }
-#choice-icon button { display: grid; place-items: center; height: 34px; font-size: 18px; color: var(--encre);
+#choice-icon button { display: grid; place-items: center; height: 34px; font-size: 18px; color: var(--ink);
                       background: none; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
 #choice-icon button:hover { border-color: var(--edge); background: var(--hover); }
 #choice-icon svg.icon { filter: none; }
 
-/* Supervision : taille réglée aux poignées (largeur → colonnes ; hauteur maximale → défilement) */
+/* Supervision: size set with the handles (width → columns; maximum height → scrolling) */
 .mod-supervision { position: relative; }
 .mod-supervision.sized > .content-sup {
   display: grid; grid-template-columns: var(--grid-top, repeat(auto-fill, minmax(min(100%, 10em), 1fr))); justify-items: start;
@@ -281,7 +281,7 @@ body.editing .module .handle-sup.bottom { bottom: -9px; right: calc(50% - 7px); 
 .marker-height {
   position: absolute; left: 0; right: 0; height: 0; border-top: 2px dashed #ffd36e; pointer-events: none; z-index: 2;
 }
-/* Étiquette décollée du trait (dessous pour la poignée du haut, dessus pour celle du bas), sur fond sombre */
+/* Label away from the line (below for the top handle, above for the bottom one), on a dark background */
 .marker-height .tag, body.editing .module .info-height {
   font-size: 13px; font-weight: 600; color: #ffd36e; white-space: nowrap; line-height: 1.4;
   padding: 2px 8px; border-radius: 5px; background: rgba(0, 0, 0, .6); backdrop-filter: blur(3px);
@@ -290,11 +290,11 @@ body.editing .module .handle-sup.bottom { bottom: -9px; right: calc(50% - 7px); 
 .marker-height.bottom .tag { top: auto; bottom: 8px; }
 .info-height { display: none; }
 body.editing .module .info-height { display: block; position: absolute; right: 18px; bottom: -2.2em; font-size: 12px; }
-/* Colonnes étroites : les noms longs passent à la ligne au lieu de déborder sur la colonne voisine */
+/* Narrow columns: long names wrap instead of overflowing onto the next column */
 .mod-supervision.sized .content-sup > span, .mod-supervision.sized .check { white-space: normal; min-width: 0; align-items: flex-start; }
 .mod-supervision.sized .content-sup i.dot { margin-top: .3em; }
 
-/* Roue ⚙ de chaque module (verrou ouvert) et fenêtre flottante de ses réglages */
+/* ⚙ gear of each module (lock open) and floating window of its settings */
 #gears { position: fixed; inset: 0; pointer-events: none; z-index: 6; }
 .gear-module {
   position: absolute; width: 26px; height: 26px; padding: 0; display: grid; place-items: center; pointer-events: auto;
@@ -306,7 +306,7 @@ body.editing .module .info-height { display: block; position: absolute; right: 1
 #popup-module {
   position: fixed; left: 40px; top: 60px; z-index: 7; width: min(360px, calc(100vw - 16px)); max-height: min(78vh, 640px);
   display: flex; flex-direction: column; border-radius: 12px; overflow: hidden;
-  background: var(--background); color: var(--encre); text-shadow: none; font-size: 14px;
+  background: var(--background); color: var(--ink); text-shadow: none; font-size: 14px;
   border: 1px solid rgba(255, 255, 255, .15); box-shadow: 0 12px 40px rgba(0, 0, 0, .5);
 }
 #popup-module[hidden] { display: none; }
@@ -317,22 +317,22 @@ body.editing .module .info-height { display: block; position: absolute; right: 1
 #popup-module .head-popup span { flex: 1; }
 #popup-module .head-popup svg { width: 16px; height: 16px; }
 #popup-module .body-popup { overflow-y: auto; padding: 10px 12px; scrollbar-width: thin; }
-/* La liste du bas occupe toute la largeur de la zone (sinon, calée à gauche, elle restait étroite) */
+/* The bottom list takes the whole width of the zone (otherwise, aligned left, it stayed narrow) */
 .mod-supervision.sized .content-sup > .details { justify-self: stretch; width: 100%; }
 :is(#panel, #popup-module) label.grey { opacity: .45; }
 :is(#panel, #popup-module) input[type=range]:disabled { opacity: .35; }
-/* Éléments d'édition : cachés hors édition (la règle « .mod-supervision span » les afficherait sinon) */
+/* Editing elements: hidden outside editing (the ".mod-supervision span" rule would show them otherwise) */
 .mod-supervision .info-height, .mod-supervision .handle-sup { display: none; }
 body.editing .mod-supervision .handle-sup { display: block; }
 body.editing .mod-supervision .info-height { display: block; }
-/* Zone à largeur réglée : texte aligné à gauche ; une ligne de contrôle = nom puis valeur, à la ligne si besoin */
+/* Zone with a set width: text aligned left; a check row = name then value, wrapping when needed */
 .mod-supervision.sized .content-sup { text-align: left; }
-/* Retrait suspendu : la pastille dans la marge, les lignes suivantes alignées sur le début du nom */
+/* Hanging indent: the dot in the margin, the following lines aligned on the start of the name */
 .mod-supervision .check { display: block; padding-left: 1.25em; text-indent: -1.25em; white-space: normal; text-align: left; }
 .mod-supervision .check > i.dot { display: inline-block; margin: 0 .53em 0 0; vertical-align: -.05em; text-indent: 0; }
 .mod-supervision .check small { margin-left: .45em; }
 
-/* « Tout afficher » : une carte par groupe, liseré à gauche de la couleur de son état */
+/* "Show all": one card per group, left border in the color of its state */
 .mod-supervision .details.cards { border-top: none; padding-top: .2em; }
 .mod-supervision .cards .group {
   gap: .2em; padding: .45em .7em .55em; border-radius: 8px; box-sizing: border-box;
@@ -351,8 +351,8 @@ body.editing .mod-supervision .info-height { display: block; }
 .mod-supervision .icon-group { display: inline-flex; flex: none; }
 .mod-supervision .icon-group svg { width: 1.45em; height: 1.45em; }
 
-/* En-tête « Supervision » : logo teinté de l'état général et compteur en pastille */
-.mod-supervision .content-sup > span.header-sup { display: flex; align-items: center; gap: .55em; font-size: 1.1em; }  /* plus fort que l’alignement en haut des lignes longues */
+/* "Supervision" header: logo tinted with the overall state and counter in a dot */
+.mod-supervision .content-sup > span.header-sup { display: flex; align-items: center; gap: .55em; font-size: 1.1em; }  /* stronger than the top alignment of long rows */
 .mod-supervision .header-sup b { font-size: 1.1em; letter-spacing: .02em; line-height: 1; }
 .mod-supervision .logo-sup {
   display: grid; place-items: center; width: 1.7em; height: 1.7em; border-radius: 7px;
@@ -370,7 +370,7 @@ body.editing .mod-supervision .info-height { display: block; }
 .mod-supervision.sized .details.cards { grid-auto-rows: 4px; row-gap: 0; justify-items: stretch; }
 .mod-supervision.sized .cards .group { align-self: start; }
 
-/* Sous-zones des cartes : intertitres de blocs, encadrés des invités (état en tête, le reste en retrait) */
+/* Sub-zones of the cards: block subtitles, framed guests (state first, the rest indented) */
 .mod-supervision .cards .sub-zone { display: flex; flex-direction: column; align-items: flex-start; gap: .2em; align-self: stretch; }
 .mod-supervision .cards .sub-zone + .sub-zone { margin-top: .3em; }
 .mod-supervision .cards .title-block {
@@ -387,10 +387,10 @@ body.editing .mod-supervision .info-height { display: block; }
 .mod-supervision .cards .head-row small { font-weight: 400; }
 .mod-supervision .cards .next { display: flex; flex-direction: column; gap: .15em; padding-left: 1.2em; font-size: .92em; }
 .mod-supervision .cards .group.empty .name-group { margin-bottom: 0; padding-bottom: 0; border-bottom: none; }
-/* En-tête sur sa propre ligne, au-dessus des groupes (modes en ligne, sans taille réglée) */
+/* Header on its own line, above the groups (inline modes, without set size) */
 .mod-supervision:not(.sized):not(.column) .header-sup { flex-basis: 100%; justify-content: center; }
 
-/* Bulle de détail d'une pastille de la supervision (clic sur une ligne du module, onglet.js ouvrirBulleSup) */
+/* Detail bubble of a dot of the supervision (click on a row of the module, tab.js openBubbleSup) */
 .bubble-sup { position: fixed; z-index: 50; background: rgba(18, 20, 26, .96); color: var(--text); border: 1px solid rgba(255, 255, 255, .22);
              border-radius: 8px; padding: .55em .8em; box-shadow: 0 6px 24px rgba(0, 0, 0, .5); font-size: 13px; text-align: left; }
 .bubble-sup .head-bubble { display: flex; align-items: center; gap: .5em; }

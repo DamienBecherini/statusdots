@@ -1,4 +1,4 @@
-"""Duplicati : contrôles duplicati."""
+"""Duplicati: duplicati checks."""
 from . import check
 
 

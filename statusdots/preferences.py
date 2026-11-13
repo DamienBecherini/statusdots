@@ -1,4 +1,4 @@
-"""Préférences de l'utilisateur gardées par le service (fichier preferences.json : fond de la page Nouvel onglet)."""
+"""Preferences of the user kept by the service (file preferences.json: background of the new tab page)."""
 import json
 import threading
 

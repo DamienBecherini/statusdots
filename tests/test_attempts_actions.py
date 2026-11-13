@@ -1,4 +1,4 @@
-"""Fraîcheur avec fichier de tentative, actions multiples avec condition, notifications persistantes (XML)."""
+"""Freshness with attempt file, several actions with conditions, persistent notifications (XML)."""
 import json
 import os
 import tempfile
@@ -113,7 +113,7 @@ class TestActions(unittest.TestCase):
         self.assertEqual([a["task"] for a in actions_of(self.check, "Restic", locked)],
                          ["Sauvegarde", "Deverrouillage"])
         self.assertEqual([a["task"] for a in actions_of(self.check, "Restic", normal)], ["Sauvegarde"])
-        self.assertEqual(len(actions_of(self.check, "Restic")), 2)     # sans résultat : toutes
+        self.assertEqual(len(actions_of(self.check, "Restic")), 2)     # without result: all of them
         self.assertEqual(action_of(self.check, "Restic", normal)["task"], "Sauvegarde")
         self.assertIsNone(action_of(self.check, "Autre", normal))
 

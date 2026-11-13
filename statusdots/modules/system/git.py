@@ -1,16 +1,16 @@
-"""Dépôts git : commits non poussés et modifications non commitées qui traînent.
+"""Git repositories: unpushed commits and uncommitted changes that linger.
 
-Un résultat par emplacement (Windows, WSL…), dont l'état est le pire des dépôts ;
-le détail liste les dépôts à traiter.
+One result per location (Windows, WSL…), whose state is the worst of the repositories; the detail lists the
+repositories to handle.
 
-Paramètres :
-  nom            libellé de l'emplacement (ex. « Windows », « WSL »)
-  racines        ["C:\\Projets:1", "C:\\Notes"] (profondeur de recherche après « : »)
-  wsl            nom de la distribution : relevé fait dans WSL, seulement si elle tourne déjà
-  ignorer        noms de dépôts à ne pas suivre
-  locaux         noms de dépôts sans dépôt distant, assumés
-  non_pousses_j  [1, 7]   seuils orange / rouge, âge du plus ancien commit non poussé
-  modifies_j     [3, 14]  seuils orange / rouge, âge de la plus ancienne modification non commitée
+Parameters:
+  name           label of the location (for example « Windows », « WSL »)
+  roots          ["C:\\Projets:1", "C:\\Notes"] (search depth after ":")
+  wsl            name of the distribution: reading done in WSL, only when it already runs
+  ignore         names of repositories not to follow
+  local          names of repositories without remote, on purpose
+  unpushed_d     [1, 7]   orange / red thresholds, age of the oldest unpushed commit
+  modified_d     [3, 14]  orange / red thresholds, age of the oldest uncommitted change
 """
 import json
 import time

@@ -1,4 +1,4 @@
-"""Indicateur d'accès à Internet de la page Nouvel onglet."""
+"""Internet access indicator of the new tab page."""
 from statusdots.registry import Route
 
 from .service import Connection

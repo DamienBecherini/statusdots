@@ -1,58 +1,58 @@
-"""Interfaces (ports) entre le cœur et ce qui varie selon l'installation.
+"""Interfaces (ports) between the core and what depends on the installation.
 
-Un port n'est créé qu'à partir de deux usages réels. Les autres arriveront avec les étapes du découpage.
+A port is only created from two real uses. The others will come with the steps of the split.
 """
 from typing import Protocol, runtime_checkable
 
 
 class CapabilityMissing(ValueError):
-    """Le système ne sait pas faire cette opération (ex. tâche planifiée hors Windows). Message affiché tel quel."""
+    """The system cannot do this operation (for example a scheduled task outside Windows). Message shown as is."""
 
 
 @runtime_checkable
 class Check(Protocol):
-    """Mesure d'un module. Lève `Indisponible` si la source n'est pas consultable maintenant : le moteur garde alors
-    les dernières valeurs, qui vieilliront. `ctx` : registre.Contexte."""
+    """Measurement of a module. Raises `Unavailable` when the source cannot be read now: the engine then keeps the
+    last values, which will age. `ctx`: registry.Context."""
 
     def check(self, params: dict, ctx) -> list: ...
 
 
 @runtime_checkable
 class Secrets(Protocol):
-    """Lecture d'un secret par son nom ou sa référence (env:, file:, sops:). Le module jetons.py est l'adaptateur."""
+    """Reading of a secret by its name or its reference (env:, file:, sops:). The tokens.py module is the adapter."""
 
     def read(self, name: str, p: dict | None = None) -> str | None: ...
 
 
 @runtime_checkable
 class Platform(Protocol):
-    """Ce qui dépend du système. Une opération impossible ici lève CapaciteAbsente."""
+    """What depends on the system. An operation that is impossible here raises CapabilityMissing."""
 
     def listeners(self, port: int) -> list[dict]:
-        """Processus qui écoutent sur le port : [{"pid", "adresse", "nom"}]."""
+        """Processes listening on the port: [{"pid", "address", "name"}]."""
 
     def finish_tree(self, pid: int) -> None:
-        """Arrête un processus et ses descendants."""
+        """Stops a process and its descendants."""
 
     def choose_folder(self, initial: str = "") -> str | None:
-        """Sélecteur de dossier ; None si annulé."""
+        """Folder picker; None when cancelled."""
 
     def open_folder(self, path) -> None: ...
 
     def trash(self, paths: list[str]) -> None:
-        """Met des fichiers à la corbeille ; OSError ou CapaciteAbsente s'ils n'y sont pas allés."""
+        """Sends files to the Recycle Bin; OSError or CapabilityMissing when they did not go there."""
 
     def launch_task(self, name: str) -> None: ...
 
     def state_task(self, name: str) -> dict:
-        """{"etat" ("Running" pendant l'exécution), "resultat" (code de la dernière exécution)}."""
+        """{"state" ("Running" while it runs), "result" (code of the last run)}."""
 
 
 @runtime_checkable
 class ServiceManaged(Protocol):
-    """Programme lancé, arrêté et suivi depuis la page. `etat`, `demarrer` et `arreter` renvoient le même dictionnaire :
-    {"id", "nom", "etat" (arrete | demarrage | pret | erreur), "url", "message", "journal", "occupe", "activite",
-    "reste_travail_s", "inactivite"}."""
+    """Program started, stopped and followed from the page. `state`, `start` and `stop` return the same dictionary:
+    {"id", "name", "state" (stopped | starting | ready | error), "url", "message", "log", "busy", "activity",
+    "remaining_work_s", "idle"}."""
 
     id: str
 

@@ -1,18 +1,18 @@
 "use strict";
-// Vue « Sauvegardes » (sauvegardes.toml, reçu dans etat.page.sauvegardes) : le matériel imbriqué (lieu,
-// machine, disque, volume), les données qui comptent, et les flux qui les copient. Trois présentations :
-//   Schéma : les volumes reliés par des flèches, colorées selon la pastille du flux ; un clic sur une
-//            donnée, un volume, un disque, une machine ou une flèche met en avant ce qui le concerne et
-//            l'explique à droite.
-//   Flux   : le tableau de tous les flux (de, vers, outil, rythme, conservation, chiffrement).
-//   3-2-1  : pour chaque donnée, ses exemplaires, supports, copie hors de la maison et historique.
-// Utilise les fonctions de app.js (el, grandeIcone, ORDRE, LIBELLES), appelées après le chargement.
+// "Backups" view (backups.toml, received in state.page.backups): the nested hardware (place,
+// machine, drive, volume), the data that matters, and the flows that copy it. Three presentations:
+//   Schema: the volumes linked by arrows, colored by the dot of the flow; a click on a
+//           dataset, a volume, a drive, a machine or an arrow highlights what concerns it and
+//           explains it on the right.
+//   Flows : the table of all the flows (from, to, tool, schedule, retention, encryption).
+//   3-2-1 : for each dataset, its copies, media, copy outside the home and history.
+// Uses the functions of app.js (el, largeIcon, ORDER, LABELS), called after loading.
 
 let tabBackup = "schema";
 try { tabBackup = localStorage.getItem("supervision-backups") || "schema"; } catch { /* stockage indisponible */ }
 tabBackup = new URLSearchParams(location.search).get("backup") || tabBackup;  // lien direct : /?vue=sauvegardes&sauv=321
 let selectionBackup = null;  // { type: "donnee" | "flux" | "volume" | "disque" | "machine", id }
-{ // lien direct vers une sélection : &sel=donnee:coffre
+{ // direct link to a selection: &selection=dataset:vault
   const [type, id] = (new URLSearchParams(location.search).get("selection") || "").split(":");
   if (id && ["dataset", "flow", "volume", "drive", "machine"].includes(type)) selectionBackup = { type, id };
 }
@@ -22,7 +22,7 @@ const MODES = {
   git: "dépôt git (historique complet)", mirror: "miroir git",
 };
 
-// Index de la description : machines, disques, volumes par id ; lieu d'un volume ; flux par donnée.
+// Index of the description: machines, drives, volumes by id; place of a volume; flows by dataset.
 function indexer(s) {
   const by = items => new Map((items || []).map(x => [x.id, x]));
   const ix = { machines: by(s.machine), drives: by(s.drive), volumes: by(s.volume), data: by(s.dataset),
@@ -33,7 +33,7 @@ function indexer(s) {
   return ix;
 }
 
-// Pastilles : la clé telle quelle, ou avec / sans « distant/ » (page du PC ou du serveur).
+// Dots: the key as is, or with / without "remote/" (page of the PC or of the server).
 function dotsBackup(state) {
   const m = new Map(state.groups.flatMap(g => g.checks).map(c => [c.key, c]));
   return key => m.get(key) || m.get("remote/" + key) || m.get(key.replace(/^distant\//, ""));
@@ -44,8 +44,8 @@ function stateFlow(f, find) {
   return { state: cs.length ? worstBackup(cs.map(c => c.state)) : "unknown", checks: cs };
 }
 
-// Règle 3-2-1 d'une donnée : exemplaires (volumes distincts), supports (disques), hors de la maison,
-// historique (au moins un flux qui n'est pas une simple synchro).
+// 3-2-1 rule of a dataset: copies (distinct volumes), media (drives), outside the home,
+// history (at least one flow that is not a mere sync).
 function analyze(d, ix) {
   const flow = ix.flow.filter(f => (f.data || []).includes(d.id));
   const volumes = [...new Set([d.volume, ...flow.map(f => f.to)])];
@@ -57,7 +57,7 @@ function analyze(d, ix) {
   if (supports < 2) missed.push("un seul support");
   if (!outside) missed.push("rien hors de la maison");
   if (!history) missed.push("pas d'historique");
-  // hors_regle = "raison" : donnée sans enjeu (en sommeil, se reconstruit) ; ses manques ne comptent pas.
+  // off_rule = "reason": dataset without stakes (dormant, can be rebuilt); its gaps do not count.
   if (d.off_rule) return { flow, volumes, supports, outside, history, missed: [], state: "ok", offRule: d.off_rule };
   const state = volumes.length < 2 ? "critical" : missed.length ? "warning" : "ok";
   return { flow, volumes, supports, outside, history, missed, state };
@@ -73,7 +73,7 @@ function buildBackups(state) {
   const ctx = { ix, find, analyses, runbook, state };
   ctxBackup = ctx;
 
-  // Barre : présentations, puis le bilan 3-2-1 en une ligne.
+  // Bar: presentations, then the 3-2-1 summary on one line.
   const bar = el("div", "barre-backup");
   const choice = el("div", "views");
   for (const [id, name] of [["schema", "Schéma"], ["flow", "Flux"], ["321", "Règle 3-2-1"]]) {
@@ -98,7 +98,7 @@ function buildBackups(state) {
   if (tabBackup === "schema") requestAnimationFrame(() => drawFlow(ctx));
 }
 
-// --- Schéma -------------------------------------------------------------------------------------------
+// --- Schema -------------------------------------------------------------------------------------------
 
 function schemaBackup(ctx) {
   const { ix, find } = ctx;
@@ -112,7 +112,7 @@ function schemaBackup(ctx) {
     if (!machines.length) continue;
     const block = el("section", "place-backup " + (place.id === "home" ? "home" : "outside"));
     block.append(el("h3", "", place.name));
-    // Colonnes de machines (champ colonne, sinon une par machine) : les flèches passent entre elles.
+    // Columns of machines (column field, otherwise one per machine): the arrows go between them.
     const grid = el("div", "machines-backup"), columns = new Map();
     machines.forEach((m, i) => {
       const k = m.column ?? 100 + i;
@@ -157,7 +157,7 @@ function schemaBackup(ctx) {
   return frame;
 }
 
-// En-tête de machine ou de disque : sélectionnable à la souris et au clavier.
+// Header of a machine or a drive: selectable with the mouse and the keyboard.
 function clickable(e, type, id, ctx) {
   e.classList.add("selectable");
   e.dataset.selection = type + ":" + id;
@@ -167,7 +167,7 @@ function clickable(e, type, id, ctx) {
   e.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); chooseBackup(type, id, ctx); } });
 }
 
-// Volumes d'une machine, d'un disque ou d'un volume sélectionné.
+// Volumes of a machine, of a drive or of a selected volume.
 function volumesOf(type, id, ix) {
   const vols = [...ix.volumes.values()];
   if (type === "volume") return [id];
@@ -189,7 +189,7 @@ function volumeBackup(v, ctx) {
   b.append(head);
   if (v.layer) b.append(el("small", "layer-volume", v.layer));
   if (v.detail) b.append(el("small", "discret detail-volume", v.detail));
-  // Données dont l'original est ici : une puce colorée selon la règle 3-2-1.
+  // Datasets whose original is here: a bullet colored by the 3-2-1 rule.
   const origins = [...ix.data.values()].filter(d => d.volume === v.id);
   if (origins.length) {
     const bullets = el("div", "bullets-backup");
@@ -207,8 +207,8 @@ function volumeBackup(v, ctx) {
   return b;
 }
 
-// Un clic ailleurs que sur un élément du schéma (vide, page, autre cadre) ou Échap : plus de sélection.
-// Le panneau d'explication garde la sienne (ses liens en changent).
+// A click elsewhere than on an element of the schema (empty space, page, other frame) or Escape: no more selection.
+// The explanation panel keeps its own (its links change it).
 let ctxBackup = null;
 const deselect = () => {
   if (!selectionBackup || !ctxBackup) return;
@@ -228,7 +228,7 @@ function chooseBackup(type, id, ctx) {
   fillInfo(document.querySelector("#backups .info-backup"), ctx);
 }
 
-// Ce que la sélection concerne : flux, volumes et donnée mis en avant, le reste estompé.
+// What the selection concerns: flows, volumes and dataset highlighted, the rest dimmed.
 function concerned(ctx) {
   const { ix, analyses } = ctx;
   if (!selectionBackup) return null;
@@ -259,9 +259,9 @@ function applySelection(ctx) {
   zone.querySelectorAll(".bullet-dataset").forEach(e => e.classList.toggle("chosen", !!c && c.dataset === e.dataset.dataset));
 }
 
-// Flèches : de volume à volume. Côté de sortie et d'entrée selon la position relative ; plusieurs flux
-// sur un même côté d'un volume sont répartis sur sa hauteur ; deux volumes dans la même colonne sont
-// reliés par une boucle sur la droite.
+// Arrows: from volume to volume. Exit and entry side by the relative position; several flows
+// on the same side of a volume are spread over its height; two volumes in the same column are
+// linked by a loop on the right.
 function drawFlow(ctx) {
   const { ix, find } = ctx;
   const plan = document.querySelector("#backups .plan-backup");
@@ -276,7 +276,7 @@ function drawFlow(ctx) {
     const r = e.getBoundingClientRect();
     return { g: r.left - base.left, d: r.right - base.left, h: r.top - base.top, b: r.bottom - base.top };
   };
-  // Côtés : pour chaque extrémité, « g » ou « d » ; puis répartition sur la hauteur.
+  // Sides: for each end, "l" or "r"; then spread over the height.
   const traces = [];
   for (const f of ix.flow) {
     const a = box(f.from), b = box(f.to);
@@ -295,7 +295,7 @@ function drawFlow(ctx) {
   for (const t of traces) { record(t.f.from, t.its, t, "ya"); record(t.f.to, t.sb, t, "yb"); }
   for (const [k, items] of bySide) {
     const [vol] = k.split("|"), r = box(vol);
-    // Ordre vertical : selon la hauteur de l'autre extrémité, pour limiter les croisements.
+    // Vertical order: by the height of the other end, to limit the crossings.
     items.sort((x, y) => (x[1] === "ya" ? x[0].b.h : x[0].a.h) - (y[1] === "ya" ? y[0].b.h : y[0].a.h));
     const top = r.h + 10, bottom = Math.max(r.h + 12, r.b - 8);
     items.forEach(([t, end], i) => { t[end] = items.length === 1 ? (r.h + Math.min(r.b, r.h + 40)) / 2 : top + (bottom - top) * i / (items.length - 1); });
@@ -323,7 +323,7 @@ function drawFlow(ctx) {
     const g = document.createElementNS(ns, "g");
     g.dataset.flow = f.id;
     g.setAttribute("class", "arrow-backup " + state + (f.mode === "sync" ? " sync" : "") + (f.to_check ? " to-check" : ""));
-    const zone = document.createElementNS(ns, "path");  // large et invisible : plus facile à viser
+    const zone = document.createElementNS(ns, "path");  // wide and invisible: easier to aim at
     zone.setAttribute("d", d);
     zone.setAttribute("class", "zone-arrow");
     const line = document.createElementNS(ns, "path");
@@ -340,7 +340,7 @@ function drawFlow(ctx) {
   applySelection(ctx);
 }
 
-// Fiche d'un disque ou d'un volume dans le panneau : les champs renseignés dans sauvegardes.toml.
+// Sheet of a drive or a volume in the panel: the fields filled in backups.toml.
 const FIELDS_DRIVE = [["wiring", "Connectique"], ["support", "Support"], ["size", "Taille"], ["role", "Rôle"]];
 const FIELDS_VOLUME = [["layer", "Couche"], ["mount", "Monté"], ["guests", "Invités"], ["content", "Contenu"],
   ["tools", "Écrit par"], ["protection", "Protégé par"]];
@@ -360,8 +360,8 @@ function runbookBackup(o, fields) {
   return dl;
 }
 
-// Détail d'une pastille (vues Liste et Schéma) : si c'est celle d'un disque ou d'un volume de
-// sauvegardes.toml, sa fiche (et celles des volumes d'un disque). Clés avec ou sans « distant/ ».
+// Detail of a dot (List and Schema views): when it is the one of a drive or a volume of
+// backups.toml, its sheet (and those of the volumes of a drive). Keys with or without "remote/".
 function runbookHardware(key, state) {
   const s = state?.page?.backups;
   if (!s) return null;
@@ -379,7 +379,7 @@ function runbookHardware(key, state) {
   return b;
 }
 
-// Panneau de droite : explication de la sélection, ou légende et données à risque.
+// Right panel: explanation of the selection, or legend and data at risk.
 function fillInfo(info, ctx) {
   if (!info) return;
   const { ix, analyses, find } = ctx;
@@ -415,14 +415,14 @@ function fillInfo(info, ctx) {
   } else if (selectionBackup.type === "flow") {
     blocks.push(...detailFlow(ix.flow.find(f => f.id === selectionBackup.id), ctx));
   } else {
-    // Volume, disque ou machine : les flux qui sortent de ses volumes, qui y entrent, ou qui restent dedans.
+    // Volume, drive or machine: the flows that leave its volumes, that enter them, or that stay inside.
     const { type, id } = selectionBackup;
     const obj = type === "volume" ? ix.volumes.get(id) : type === "drive" ? ix.drives.get(id) : ix.machines.get(id);
     blocks.push(el("h3", "", type === "volume" ? nameVol(id) : type === "drive" ? `${ix.machines.get(obj.machine)?.name} · ${obj.name}` : obj.name));
     if (obj.detail || obj.subtitle) blocks.push(el("p", "discret", obj.detail || obj.subtitle));
     const here = new Set(volumesOf(type, id, ix));
-    // Du matériel aux usages : le disque (connectique, rôle), puis chaque volume (couche, montage,
-    // invités, contenu, outils qui y écrivent).
+    // From the hardware to the uses: the drive (wiring, role), then each volume (layer, mount,
+    // guests, content, tools that write there).
     if (type === "drive") {
       blocks.push(runbookBackup(obj, FIELDS_DRIVE));
       for (const v of here) {
@@ -507,7 +507,7 @@ function detailFlow(f, ctx) {
   return blocks;
 }
 
-// --- Tableau des flux ---------------------------------------------------------------------------------
+// --- Table of the flows ---------------------------------------------------------------------------------
 
 function tableFlow(ctx) {
   const { ix, find } = ctx;
@@ -541,7 +541,7 @@ function tableFlow(ctx) {
   return envelope;
 }
 
-// --- Règle 3-2-1 --------------------------------------------------------------------------------------
+// --- 3-2-1 rule --------------------------------------------------------------------------------------
 
 function table321(ctx) {
   const { ix, analyses } = ctx;
@@ -578,7 +578,7 @@ function table321(ctx) {
   return envelope;
 }
 
-// Les flèches suivent la mise en page : à retracer quand la fenêtre change de taille.
+// The arrows follow the layout: to draw again when the window changes size.
 let timerBackup = null;
 window.addEventListener("resize", () => {
   if (view !== "backups" || tabBackup !== "schema") return;

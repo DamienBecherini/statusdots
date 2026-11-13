@@ -1,8 +1,8 @@
-"""Types partagés : états, résultat d'un contrôle, exceptions."""
+"""Shared types: states, result of a check, exceptions."""
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-# Du meilleur au pire. « inconnu » est pire que « ok » : silence ≠ succès.
+# From best to worst. "unknown" is worse than "ok": silence ≠ success.
 STATES = ("ok", "unknown", "warning", "critical")
 
 
@@ -16,27 +16,27 @@ def worst(states):
 @dataclass
 class Result:
     key: str            # identifiant stable, ex. "duplicati/Keepass_2fast"
-    title: str          # libellé court affiché sur la pastille
-    state: str           # une valeur de ETATS
-    value: str         # résumé d'une ligne, ex. « réussie il y a 6 h »
+    title: str          # short label shown on the dot
+    state: str           # a value of STATES
+    value: str         # one-line summary, for example « réussie il y a 6 h »
     detail: str = ""    # texte long (message d'erreur, liste…)
-    data: dict = field(default_factory=dict)  # valeurs brutes, pour l'API
-    group: str = ""    # groupe d'affichage, s'il diffère de celui du contrôle (résultats relayés d'un autre service)
-    runbook: str = ""     # lien vers la fiche de procédure, s'il diffère de celui du contrôle
-    row: str = ""     # tableau : résultats de même « ligne » d'un groupe affichés sur une seule rangée,
-    column: str = ""   # chacun dans sa colonne (ex. invité « 100 fichiers » : « État », « Sauvegarde »)
-    block: str = ""      # sous-titre dans le groupe (ex. « Dossiers partagés »)
-    icon: str = ""     # icône devant le nom (dossier, appareil, corbeille, disque, stockage, ct, vm…)
-    link: str = ""      # adresse ouverte dans un nouvel onglet par l'icône « lien externe » (ex. le site testé)
+    data: dict = field(default_factory=dict)  # raw values, for the API
+    group: str = ""    # display group, when it differs from the one of the check (results relayed from another service)
+    runbook: str = ""     # link to the procedure note (runbook), when it differs from the one of the check
+    row: str = ""     # table: results of the same "row" of a group shown on a single line,
+    column: str = ""   # each one in its column (for example guest « 100 fichiers »: « État », « Sauvegarde »)
+    block: str = ""      # subtitle in the group (for example « Dossiers partagés »)
+    icon: str = ""     # icon before the name (folder, device, trash, drive, storage, ct, vm…)
+    link: str = ""      # address opened in a new tab by the "external link" icon (for example the tested site)
 
 
 def max_age(check):
-    """Âge en secondes au-delà duquel le résultat d'un contrôle est périmé : `age_max`, sinon trois intervalles et 2 min."""
+    """Age in seconds beyond which the result of a check is stale: `max_age`, otherwise three intervals and 2 min."""
     return check.get("max_age", 3 * check.get("interval", 600) + 120)
 
 
 def effective(result, age_limit, instant):
-    """Résultat tel qu'affiché : une donnée trop vieille passe en « inconnu »."""
+    """Result as shown: data that is too old turns "unknown"."""
     e = dict(result)
     e["stale"] = instant - result["measured"] > age_limit
     if e["stale"]:
@@ -46,22 +46,22 @@ def effective(result, age_limit, instant):
 
 
 def transitions(effectives, last_states):
-    """[(cle, ancien état, résultat effectif)] pour les résultats dont l'état diffère du dernier connu."""
+    """[(key, old state, effective result)] for the results whose state differs from the last known one."""
     return [(key, last_states.get(key), e) for key, e in effectives.items() if last_states.get(key) != e["state"]]
 
 
 def gauge(name, pct, total=None, thresholds=None, text=None, neutral=False):
-    """Barre de remplissage affichée par le tableau de bord, à mettre dans donnees["jauges"] (liste).
-    pct : 0-100 ; total : octets (affiché « 18 % de 2 Go ») ; seuils [orange, rouge] en % pour la
-    couleur ; texte : remplace le libellé ; neutre : barre grise (ex. place attribuée, sans alerte)."""
+    """Fill bar shown by the dashboard, to put in data["gauges"] (list).
+    pct: 0-100; total: bytes (shown « 18 % de 2 Go »); thresholds [orange, red] in % for the color;
+    text: replaces the label; neutral: grey bar (for example space allocated, no alert)."""
     return {"name": name, "pct": round(pct, 1), "total": total, "thresholds": thresholds, "text": text, "neutral": neutral}
 
 
 class Unavailable(Exception):
-    """La source n'est pas consultable maintenant (ex. WSL arrêté).
+    """The source cannot be read now (for example WSL stopped).
 
-    Le moteur garde alors les résultats précédents, qui deviendront gris
-    s'ils dépassent leur âge maximal.
+    The engine then keeps the previous results, which will turn grey
+    when they exceed their maximum age.
     """
 
 
@@ -70,7 +70,7 @@ def now():
 
 
 def since(dt, ref=None):
-    """« il y a 3 h », « il y a 2 j » : âge lisible d'une date UTC."""
+    """« il y a 3 h », « il y a 2 j »: readable age of a UTC date."""
     s = ((ref or now()) - dt).total_seconds()
     if s < 90:
         return "à l'instant"
@@ -86,7 +86,7 @@ def local_time(dt):
 
 
 def by_thresholds(value, orange, red):
-    """État d'une valeur croissante (âge, taux de remplissage…)."""
+    """State of an increasing value (age, fill rate…)."""
     if red is not None and value >= red:
         return "critical"
     if orange is not None and value >= orange:

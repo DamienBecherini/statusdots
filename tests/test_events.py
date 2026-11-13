@@ -1,5 +1,5 @@
-"""Flux d'événements (SSE) : envoi seulement quand le contenu change, ping, sujets, et vrai HTTP (état poussé
-après une mesure, réglages d'un onglet poussés aux autres)."""
+"""Event stream (SSE): sending only when the content changes, ping, topics, and real HTTP (state pushed after a
+measurement, settings of a tab pushed to the others)."""
 import http.client
 import json
 import threading
@@ -44,7 +44,7 @@ class TestBroadcast(unittest.TestCase):
         self.assertEqual(t[0], "retry: 5000\n\n")
         self.assertIn("id: 1\nevent: state\ndata: {\"a\":1,\"updated\":0}", t[1])
         self.assertIn("event: other", t[1])
-        self.content["updated"] = 99              # champ ignoré : pas un changement
+        self.content["updated"] = 99              # ignored field: not a change
         self.events.signal("state")
         self.content["a"] = 2
         time.sleep(0.05)
@@ -76,7 +76,7 @@ class TestLimit(unittest.TestCase):
 
 
 def read_messages(response, n, delay=5):
-    """Lit n messages SSE nommés (en ignorant pings et retry) ; -> [(evenement, donnees)]."""
+    """Reads n named SSE messages (ignoring pings and retry); -> [(event, data)]."""
     end, messages, ev = time.time() + delay, [], {}
     while len(messages) < n and time.time() < end:
         row = response.fp.readline().decode("utf-8").rstrip("\n")
@@ -111,7 +111,7 @@ class TestHttp(CaseTrial):
         ((e, d),) = read_messages(r, 1)
         self.assertEqual((e, d["global"]), ("state", "ok"))
         self.check.results = [result("critical")]
-        self.m._execute(0)                   # signale « etat »
+        self.m._execute(0)                   # signals "state"
         ((e, d),) = read_messages(r, 1)
         self.assertEqual((e, d["global"]), ("state", "critical"))
 
@@ -132,7 +132,7 @@ class TestHttp(CaseTrial):
         read_messages(c.getresponse(), 1)
         self.assertEqual(self.m.events.subscribers, 1)
         c.close()
-        # Les écritures suivantes échouent (la première peut encore passer dans le tampon) : la boucle se termine.
+        # The next writes fail (the first one can still go into the buffer): the loop ends.
         end = time.time() + 5
         states = ["warning", "critical"]
         while self.m.events.subscribers and time.time() < end:

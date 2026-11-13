@@ -1,8 +1,7 @@
-"""Test de la connexion à Internet pour l'indicateur de la page « Nouvel onglet ».
+"""Test of the Internet connection for the indicator of the new tab page.
 
-Une seule petite requête HTTP vers la page de test de connectivité de Windows (celle qu'utilise
-l'icône réseau de la barre des tâches), avec le temps de réponse. Résultat gardé 5 s : plusieurs
-onglets ouverts ne multiplient pas les requêtes.
+A single small HTTP request to the connectivity test page of Windows (the one used by the network icon of the
+taskbar), with the response time. Result kept 5 s: several open tabs do not multiply the requests.
 """
 import threading
 import time
@@ -33,6 +32,6 @@ class Connection:
             ok = False
         ms = round((time.perf_counter() - start) * 1000)
         if not ok:
-            # Réponse inattendue : portail captif (Wi-Fi d'hôtel…) ou pas de réseau.
+            # Unexpected answer: captive portal (hotel Wi-Fi…) or no network.
             return {"state": "offline", "ms": None}
         return {"state": "slow" if ms > SLOW_MS else "ok", "ms": ms}

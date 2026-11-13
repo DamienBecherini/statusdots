@@ -1,10 +1,10 @@
-"""Appels au système : PowerShell, WSL, processus."""
+"""Calls to the system: PowerShell, WSL, processes."""
 import base64
 import json
 import subprocess
 import sys
 
-# Pas de fenêtre console qui clignote quand le service tourne sous pythonw.
+# No console window flashing when the service runs under pythonw.
 _NO_WIN = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
 
 
@@ -15,9 +15,9 @@ def launch(args, timeout=60, entry=None):
 
 
 def powershell_json(script, timeout=60):
-    """Exécute un script PowerShell et décode sa sortie JSON (ConvertTo-Json)."""
+    """Runs a PowerShell script and decodes its JSON output (ConvertTo-Json)."""
     script = "[Console]::OutputEncoding = [Text.Encoding]::UTF8\n" + script
-    # -EncodedCommand plutôt que l'entrée standard, qui exécute ligne par ligne et casse les blocs.
+    # -EncodedCommand rather than the standard input, which runs line by line and breaks the blocks.
     code, out, err = launch(["powershell", "-NoProfile", "-NonInteractive", "-EncodedCommand",
                              base64.b64encode(script.encode("utf-16-le")).decode()], timeout=timeout)
     text = out.decode("utf-8", "replace").strip()
@@ -27,17 +27,17 @@ def powershell_json(script, timeout=60):
 
 
 def wsl_actives():
-    """Noms des distributions WSL en cours d'exécution (sans en démarrer aucune)."""
+    """Names of the running WSL distributions (without starting any)."""
     code, out, _ = launch(["wsl.exe", "-l", "-q", "--running"], timeout=20)
     text = out.decode("utf-16-le", "replace").replace("\x00", "")
     return {l.strip() for l in text.splitlines() if l.strip()}
 
 
 def active_process(pattern):
-    """Vrai si un processus dont le nom commence par `motif` tourne (casse ignorée).
+    """True when a process whose name starts with `pattern` runs (case ignored).
 
-    Windows : nom de l'image (tasklist). Linux et macOS : nom du programme, ou d'un fichier lancé par un
-    interpréteur (`mono Duplicati.Server.exe`), d'après `ps`."""
+    Windows: image name (tasklist). Linux and macOS: name of the program, or of a file run by an interpreter
+    (`mono Duplicati.Server.exe`), from `ps`."""
     if sys.platform == "win32":
         code, out, _ = launch(["tasklist", "/FI", f"IMAGENAME eq {pattern}*", "/FO", "CSV", "/NH"], timeout=20)
         return pattern.lower() in out.decode("cp850", "replace").lower()

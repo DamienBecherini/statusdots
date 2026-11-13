@@ -1,5 +1,5 @@
 "use strict";
-// Météo (Open-Meteo, sans clé)
+// Weather (Open-Meteo, no key)
 function time(code) {
   if (code === 0) return ["sun", "Ciel dégagé"];
   if (code <= 2) return ["cloud", "Peu nuageux"];

@@ -1,9 +1,9 @@
-"""Relevé de l'état des dépôts git sous des dossiers racines.
+"""Reading of the state of the git repositories under root folders.
 
-Autonome (bibliothèque standard seulement) : le contrôle `git` l'exécute tel
-quel côté Windows, et l'envoie à `python3 -` dans WSL pour les dépôts Linux.
+Standalone (standard library only): the `git` check runs it as is on the Windows side, and sends it to
+`python3 -` in WSL for the Linux repositories.
 
-Usage : python git_releve.py <racine>[:profondeur] ...   → JSON sur la sortie standard
+Usage: python git_reading.py <root>[:depth] ...   → JSON on the standard output
 """
 import json
 import os
@@ -56,7 +56,7 @@ def sample(repo):
         try:
             mtimes.append(os.stat(os.path.join(repo, c)).st_mtime)
         except OSError:
-            pass  # fichier supprimé, ou 2e moitié d'un renommage
+            pass  # deleted file, or second half of a rename
     d["modified"] = len(paths)
     d["oldest_change"] = min(mtimes) if mtimes else None
     return d

@@ -1,1 +1,1 @@
-"""Adaptateurs : implémentations des ports (ports.py) pour un système ou un outil donné."""
+"""Adapters: implementations of the ports (ports.py) for a given system or tool."""

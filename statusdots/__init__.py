@@ -1,1 +1,1 @@
-"""Supervision : contrôles d'état (sauvegardes, disques, git…) publiés par un service web local."""
+"""Supervision: status checks (backups, disks, git…) published by a local web service."""

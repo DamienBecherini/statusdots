@@ -1,13 +1,13 @@
 "use strict";
-// Services locaux ([[service_local]] de la configuration, ex. mon-service) : état relu toutes les 2 s pendant un
-// démarrage, 15 s sinon ; un module affiche le service choisi dans ses réglages (le premier déclaré par défaut),
-// avec Lancer/Arrêter et Ouvrir. Chaque service est interrogé à part (/api/services/<id>) : un module s'affiche dès
-// que le sien répond, sans attendre les autres.
+// Local services ([[local_service]] of the configuration, for example my-service): state read again every 2 s while
+// starting, 15 s otherwise; a module shows the service chosen in its settings (the first declared by default),
+// with Start/Stop and Open. Each service is asked separately (/api/services/<id>): a module shows up as soon as
+// its own answers, without waiting for the others.
 const STATES_SERVICE = { stopped: ["Arrêté", "unknown"], starting: ["Démarrage…", "warning"], ready: ["En marche", "ok"],
                         error: ["Erreur", "critical"] };
 let servicesKnown = {}, orderServices = [], itemsServices = null, upcomingService = 0, updateServicesRunning = null;
 
-// Services déclarés (id, nom, url), sans vérification : réponse immédiate, lue une fois.
+// Declared services (id, name, url), not checked: immediate answer, read once.
 async function loadItemsServices() {
   if (itemsServices) return itemsServices;
   try {
@@ -18,7 +18,7 @@ async function loadItemsServices() {
   return itemsServices;
 }
 
-// Une seule mise à jour à la fois : au chargement, chaque module la demande.
+// A single update at a time: on load, each module asks for it.
 function updateServices() {
   updateServicesRunning ||= updateServicesNow().finally(() => { updateServicesRunning = null; });
   return updateServicesRunning;
@@ -49,7 +49,7 @@ async function updateServicesNow() {
     if (s) servicesKnown[id] = s;
     for (const el of document.querySelectorAll(".mod-service")) {
       if (el.dataset.service !== id) continue;
-      // Fin de l'attente : état visé atteint, erreur, ou délai dépassé.
+      // End of the wait: target state reached, error, or delay exceeded.
       const waiting = el.dataset.waiting;
       if (waiting && s && (s.state === (waiting === "start" ? "ready" : "stopped") || s.state === "error"
                            || Date.now() > Number(el.dataset.waitingEnd))) delete el.dataset.waiting;
@@ -58,10 +58,10 @@ async function updateServicesNow() {
       busy ||= !!s?.busy;
     }
   }));
-  upcomingService = Date.now() + (active ? 2000 : busy ? 5000 : 15000);  // l'activité affichée (« lot 3/22 ») reste à jour
+  upcomingService = Date.now() + (active ? 2000 : busy ? 5000 : 15000);  // the activity shown (« lot 3/22 ») stays up to date
 }
 
-// Temps restant annoncé par le service : « reste ~12 min », arrondi à la minute.
+// Remaining time announced by the service: « reste ~12 min », rounded to the minute.
 function remainingWork(s) {
   if (s == null) return "";
   if (s < 60) return " · fin imminente";
@@ -104,7 +104,7 @@ Tab.module({
     el.querySelector(".launch").addEventListener("click", async ev => {
       const s = servicesKnown[el.dataset.service];
       if (!s || el.dataset.waiting) return;
-      // Le bouton reste en attente (roue) jusqu'à ce que /api/services montre l'état visé, une erreur, ou 90 s.
+      // The button keeps waiting (spinner) until /api/services shows the target state, an error, or 90 s.
       const action = ["ready", "starting"].includes(s.state) ? "stop" : "start";
       if (action === "stop" && s.busy && !confirm(`${s.name} travaille${s.activity ? ` (${s.activity})` : ""}. L'arrêter quand même ?`)) return;
       el.dataset.waiting = action;

@@ -1,6 +1,6 @@
-"""Taille de fichiers qui grossissent sans prévenir (disques virtuels WSL, Docker…).
+"""Size of files that grow without warning (WSL virtual disks, Docker…).
 
-Paramètres : fichiers = [{chemin, nom}], orange_go (80), rouge_go (120). Chemin : ~ et variables acceptés.
+Parameters: files = [{path, name}], orange_gb (80), red_gb (120). Path: ~ and variables accepted.
 """
 import os
 

@@ -1,15 +1,15 @@
-"""Notifications Windows persistantes, avec boutons, pour une pastille qui a des actions (relancer une sauvegarde…).
+"""Persistent Windows notifications, with buttons, for a dot that has actions (run a backup again…).
 
-pystray (icone.notify) n'affiche que des notifications simples, qui disparaissent seules. Celles-ci restent à
-l'écran jusqu'à un clic (scénario « reminder ») et portent un bouton par action déclarée : il ouvre le lien
-« <protocole>:action/<tâche> », que le gestionnaire installé par la configuration du poste transmet à
-POST /api/action (ex. supervision/lien-action.ps1, déclaré par supervision/installer-lien-actions.ps1).
-« Ouvrir » : le tableau de bord ; « Fermer » : rien. Au retour au vert, la notification est retirée.
-Affichées par PowerShell (API WinRT, identifiant d'application de Windows PowerShell : rien à installer),
-dans un fil, pour ne jamais bloquer le moteur.
+pystray (icon.notify) only shows simple notifications, which disappear by themselves. These stay on screen until a
+click ("reminder" scenario) and carry one button per declared action: it opens the link
+"<protocol>:action/<task>", which the handler installed by the configuration of the machine forwards to
+POST /api/action (for example supervision/action-link.ps1, declared by supervision/install-action-link.ps1).
+"Open": the dashboard; "Close": nothing. When the dot turns green again, the notification is removed.
+Shown through PowerShell (WinRT API, application identifier of Windows PowerShell: nothing to install), in a
+thread, so as never to block the engine.
 
-`montrer(cle, xml, groupe)` affiche une notification dont un module fournit le XML complet (ex. module agenda :
-bouton « Reporter » géré par Windows) ; `retirer(cle, groupe)` la retire.
+`show(key, xml, group)` shows a notification whose complete XML is provided by a module (for example the agenda
+module: « Reporter » button handled by Windows); `remove(key, group)` removes it.
 """
 import base64
 import hashlib
@@ -23,7 +23,7 @@ from .system import _NO_WIN
 log = logging.getLogger(__name__)
 APP_ID = "{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe"
 GROUP = "supervision"
-MAX_BUTTONS = 3  # Windows en accepte 5 : 3 actions + « Ouvrir » + « Fermer »
+MAX_BUTTONS = 3  # Windows accepts 5: 3 actions + "Open" + "Close"
 
 _HEADER = (
     "$ErrorActionPreference = 'Stop'\n"
@@ -34,12 +34,12 @@ _HEADER = (
 
 
 def tag(key):
-    """Identifiant court et stable d'une pastille (Windows limite l'étiquette à 64 caractères)."""
+    """Short and stable identifier of a dot (Windows limits the tag to 64 characters)."""
     return hashlib.sha1(key.encode("utf-8")).hexdigest()[:16]
 
 
 def xml(title, text, attribution, buttons, open):
-    """XML de la notification. boutons : [(libellé, lien)] ; ouvrir : adresse du tableau de bord."""
+    """XML of the notification. buttons: [(label, link)]; open: address of the dashboard."""
     actions = "".join(f"<action activationType=\"protocol\" arguments={quoteattr(link)} content={quoteattr(label)}/>"
                       for label, link in buttons[:MAX_BUTTONS])
     actions += (f"<action activationType=\"protocol\" arguments={quoteattr(open)} content=\"Ouvrir\"/>"
@@ -52,7 +52,7 @@ def xml(title, text, attribution, buttons, open):
 
 
 def _powershell(script):
-    """Lance un script PowerShell dans un fil (encodé : aucun guillemet à protéger)."""
+    """Runs a PowerShell script in a thread (encoded: no quote to escape)."""
     def execute():
         try:
             r = subprocess.run(["powershell.exe", "-NoProfile", "-NonInteractive", "-EncodedCommand",
@@ -66,7 +66,7 @@ def _powershell(script):
 
 
 def show(key, content_xml, group=GROUP):
-    """Affiche (ou remplace, même clé et même groupe) une notification à partir de son XML complet."""
+    """Shows (or replaces, same key and same group) a notification from its complete XML."""
     if not group.replace("-", "").isalnum():
         raise ValueError(f"groupe de notification invalide : {group!r}")
     content = base64.b64encode(content_xml.encode("utf-8")).decode()
@@ -79,12 +79,12 @@ def show(key, content_xml, group=GROUP):
 
 
 def display(key, title, text, attribution, buttons, open):
-    """Affiche (ou remplace, même pastille) une notification persistante avec boutons."""
+    """Shows (or replaces, same dot) a persistent notification with buttons."""
     show(key, xml(title, text, attribution, buttons, open))
 
 
 def remove(key, group=GROUP):
-    """Retire du centre de notifications la notification d'une pastille (revenue au vert) ou d'un module."""
+    """Removes from the notification center the notification of a dot (green again) or of a module."""
     if not group.replace("-", "").isalnum():
         raise ValueError(f"groupe de notification invalide : {group!r}")
     _powershell(_HEADER + "[Windows.UI.Notifications.ToastNotificationManager]::History.Remove("

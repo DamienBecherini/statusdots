@@ -1,11 +1,10 @@
-"""Emplacement des données du service et des images locales, réglable depuis la page « Nouvel onglet ».
+"""Location of the data of the service and of the local images, set from the new tab page.
 
-Le seul fichier qui ne bouge jamais est emplacement.json, dans %LOCALAPPDATA%\\supervision (avec le
-journal du service) : il dit où sont les données ({"donnees": …, "images": …}). Sans lui, les valeurs
-de config.toml s'appliquent.
+The only file that never moves is location.json, in %LOCALAPPDATA%\\supervision (with the log of the
+service): it says where the data is ({"data": …, "images": …}). Without it, the values of config.toml apply.
 
-Données : les fichiers listés dans FICHIERS_DONNEES. Un dossier « contient des données » s'il a le
-fichier témoin MARQUEUR. Après un changement, le service redémarre (ses composants gardent leurs chemins).
+Data: the files listed in FILES_DATA. A folder "contains data" when it has the sentinel file MARKER. After a
+change, the service restarts (its components keep their paths).
 """
 import json
 import os
@@ -13,7 +12,7 @@ import shutil
 from datetime import datetime
 from pathlib import Path
 
-# Linux (service du serveur) : dossier d'état donné par systemd (StateDirectory), sinon ~/.local/state.
+# Linux (service of the server): state folder given by systemd (StateDirectory), otherwise ~/.local/state.
 FIXED = (Path(os.path.expandvars(r"%LOCALAPPDATA%\supervision")) if os.name == "nt"
         else Path(os.environ.get("STATE_DIRECTORY") or "~/.local/state/supervision").expanduser())
 FILE = FIXED / "location.json"
@@ -36,7 +35,7 @@ def write(**values):
 
 
 def mark(folder):
-    """Dépose le fichier témoin qui signale un dossier de données de l'application."""
+    """Drops the sentinel file that marks a data folder of the application."""
     f = Path(folder) / MARKER
     if not f.exists():
         f.write_text("Dossier de données du service de supervision.\n"
@@ -44,7 +43,7 @@ def mark(folder):
 
 
 def analyze(what, path, current):
-    """Ce que contient le dossier visé, pour proposer les bons choix à l'utilisateur."""
+    """What the target folder contains, to offer the right choices to the user."""
     p = Path(os.path.expandvars(path))
     info = {"path": str(p), "exists": p.is_dir(), "same": False, "empty": True,
             "contains_data": False, "images": 0}
@@ -74,8 +73,8 @@ def _in(p, parent):
 
 
 def move_data(current, target, action):
-    """action : « deplacer » (cible vide ou sans données), « utiliser » (garder celles de la cible),
-    « remplacer » (copier les nôtres par-dessus ; celles de la cible sont gardées en .avant-AAAAMMJJ-HHMM)."""
+    """action: "move" (empty target or without data), "use" (keep those of the target),
+    "replace" (copy ours over them; those of the target are kept as .avant-YYYYMMDD-HHMM)."""
     current, target = Path(current), Path(os.path.expandvars(target))
     target.mkdir(parents=True, exist_ok=True)
     if action == "use":
@@ -96,15 +95,15 @@ def move_data(current, target, action):
         copies.append(source)
     mark(target)
     write(data=str(target))
-    # Les copies sont vérifiées et l'emplacement enregistré : les originaux peuvent partir.
+    # The copies are checked and the location saved: the originals can go.
     for source in copies:
         source.unlink(missing_ok=True)
     return f"{len(copies)} fichier(s) déplacé(s) vers {target}."
 
 
 def move_images(current, target, action):
-    """action : « fusionner » (déplacer nos images dans la cible ; nom déjà pris = renommé, rien n'est
-    écrasé) ou « utiliser » (pointer vers la cible sans rien déplacer)."""
+    """action: "merge" (move our images into the target; a name already taken is renamed, nothing is
+    overwritten) or "use" (point to the target without moving anything)."""
     current, target = Path(current), Path(os.path.expandvars(target))
     target.mkdir(parents=True, exist_ok=True)
     moved = 0
@@ -114,7 +113,7 @@ def move_images(current, target, action):
                 continue
             dest = _free(target / f.name)
             shutil.move(str(f), dest)
-            details = f.with_suffix(".json")  # crédit d'un favori
+            details = f.with_suffix(".json")  # credit of a favourite
             if details.exists():
                 shutil.move(str(details), dest.with_suffix(".json"))
             moved += 1
@@ -123,7 +122,7 @@ def move_images(current, target, action):
 
 
 def _free(path):
-    """Chemin non utilisé : « nom.jpg », sinon « nom (2).jpg », « nom (3).jpg »…"""
+    """Unused path: "name.jpg", otherwise "name (2).jpg", "name (3).jpg"…"""
     if not path.exists() and not path.with_suffix(".json").exists():
         return path
     n = 2

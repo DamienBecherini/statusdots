@@ -1,13 +1,12 @@
-"""Duplicati : dernière sauvegarde de chaque tâche, et service en marche.
+"""Duplicati: last backup of each job, and service running.
 
-Lecture seule de la base du serveur (`Duplicati-server.sqlite`) pour les dates
-et erreurs, et de la base locale de chaque tâche pour le résultat détaillé
-(Success / Warning / Error) de la dernière sauvegarde.
+Read-only access to the server database (`Duplicati-server.sqlite`) for the dates and errors, and to the local
+database of each job for the detailed result (Success / Warning / Error) of the last backup.
 
-Paramètres : dossier (défaut : le premier qui contient Duplicati-server.sqlite parmi %LOCALAPPDATA%\\Duplicati
-sous Windows ; ~/.config/Duplicati, ~/Library/Application Support/Duplicati, /root/.config/Duplicati,
-/var/lib/duplicati ailleurs ; le service Linux tourne souvent en root : sa base n'est alors lisible qu'en root),
-orange_h (26), rouge_h (50), taches (liste de noms ; défaut toutes).
+Parameters: folder (default: the first one that contains Duplicati-server.sqlite among %LOCALAPPDATA%\\Duplicati
+on Windows; ~/.config/Duplicati, ~/Library/Application Support/Duplicati, /root/.config/Duplicati,
+/var/lib/duplicati elsewhere; the Linux service often runs as root: its database is then readable by root only),
+orange_h (26), red_h (50), tasks (list of names; default all).
 """
 import json
 import os
@@ -24,12 +23,12 @@ def _open(path):
 
 
 def _date(text):
-    # Format des métadonnées Duplicati : 20261026T110539Z
+    # Format of the Duplicati metadata: 20261026T110539Z
     return datetime.strptime(text, "%Y%m%dT%H%M%SZ").replace(tzinfo=timezone.utc) if text else None
 
 
 def _last_result(db_local):
-    """Résultat JSON de la dernière opération Backup de la base locale, ou None."""
+    """JSON result of the last Backup operation of the local database, or None."""
     try:
         with _open(db_local) as c:
             r = c.execute("select l.Message from LogData l join Operation o on o.ID = l.OperationID "
@@ -52,7 +51,7 @@ def default_folder():
         try:
             if (c / "Duplicati-server.sqlite").exists():
                 return c
-        except OSError:                 # dossier d'un autre utilisateur (root) : illisible
+        except OSError:                 # folder of another user (root): unreadable
             continue
     return paths[0]
 

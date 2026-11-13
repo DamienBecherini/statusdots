@@ -1,4 +1,4 @@
-"""Choix de l'adaptateur du système en cours : Windows, ou POSIX (Linux et macOS)."""
+"""Choice of the adapter of the current system: Windows, or POSIX (Linux and macOS)."""
 import functools
 import os
 

@@ -1,16 +1,16 @@
-"""Requêtes HTTP(S) des contrôles réseau.
+"""HTTP(S) requests of the network checks.
 
-Les services du homelab (Proxmox, Syncthing) ont des certificats auto-signés. Plutôt que de couper
-toute vérification, on peut épingler le certificat : `empreinte` = SHA-256 du certificat attendu
-(hexadécimal, deux-points facultatifs ; donné par `openssl x509 -noout -fingerprint -sha256`).
-Sans empreinte, le certificat n'est pas vérifié (réseau local de confiance).
+The services of the homelab (Proxmox, Syncthing) have self-signed certificates. Rather than turning off every
+check, the certificate can be pinned: `fingerprint` = SHA-256 of the expected certificate (hexadecimal, colons
+optional; given by `openssl x509 -noout -fingerprint -sha256`). Without fingerprint, the certificate is not
+checked (trusted local network).
 
-Box qui répond à la place du site (contrôle parental, horaires d'accès : la box intercepte la connexion
-de l'appareil bloqué) : `Bloque`, pour que la pastille dise « bloqué par la box » au lieu de « répond » ou
-d'« injoignable ». Chaque box a ses propres signes : section [reseau] de la configuration,
-box = ["nom présent dans son certificat", "adresse IP"]. Une adresse IP est reconnue dans le certificat ou
-comme adresse qui répond à la connexion. Liste vide (défaut) : pas de détection.
-Une box surveillée par un nom local doit l'être par son adresse IP, ou avoir ce nom dans la liste.
+Router (box) answering instead of the site (parental control, access hours: the box intercepts the connection of
+the blocked device): `Blocked`, so that the dot says « bloqué par la box » instead of « répond » or
+« injoignable ». Each box has its own signs: [network] section of the configuration,
+box = ["name found in its certificate", "IP address"]. An IP address is recognized in the certificate or as the
+address answering the connection. Empty list (default): no detection.
+A box watched by a local name must be watched by its IP address, or have this name in the list.
 """
 import hashlib
 import http.client
@@ -23,24 +23,24 @@ import urllib.parse
 
 from .model import Unavailable
 
-_box = ()  # noms et adresses IP de la section [reseau] box
+_box = ()  # names and IP addresses of the [network] box section
 MESSAGE_BOX = "la box répond à sa place (contrôle parental ou horaires d'accès à Internet de cet appareil ?)"
 
 
 def configure_box(marks):
-    """À appeler au démarrage avec la liste [reseau] box."""
+    """To call at startup with the [network] box list."""
     global _box
     _box = tuple(s for s in (str(m).strip().lower() for m in marks or ()) if s)
 
 
 def mentions_box(text):
-    """Le texte (message d'erreur d'un autre outil, nom d'hôte) cite-t-il un signe de la box ?"""
+    """Does the text (error message of another tool, host name) mention a sign of the box?"""
     t = text.lower()
     return any(m in t for m in _box)
 
 
 class Blocked(Unavailable):
-    """La box répond à la place du site demandé."""
+    """The box answers instead of the requested site."""
 
 
 def _ip(text):
@@ -51,7 +51,7 @@ def _ip(text):
 
 
 def _is_the_box(host, pair, last=None):
-    """La box répond (adresse `pair`, certificat `der`) alors qu'on demande un site d'Internet, pas la box elle-même."""
+    """The box answers (address `pair`, certificate `der`) while a site of the Internet is requested, not the box itself."""
     target = _ip(host)
     if not _box or (target and target.is_private) or mentions_box(host):
         return False
@@ -63,12 +63,12 @@ def _is_the_box(host, pair, last=None):
             if m.encode() in last_bottom:
                 return True
         elif _ip(pair) == ip or m.encode() in last_bottom or bytes([0x87, len(ip.packed)]) + ip.packed in last:
-            return True  # adresse qui répond, texte du certificat, ou champ iPAddress du certificat
+            return True  # answering address, text of the certificate, or iPAddress field of the certificate
     return False
 
 
 def _verify_box(host, port, timeout):
-    """Après un certificat refusé : est-ce celui de la box ? (connexion sans vérification, juste pour le lire)"""
+    """After a refused certificate: is it the one of the box? (connection without verification, only to read it)"""
     if not _box:
         return False
     ctx = ssl.create_default_context()
@@ -81,14 +81,14 @@ def _verify_box(host, port, timeout):
 
 
 def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=None, details=None):
-    """(code, octets du corps, durée en s). Lève Indisponible si le service ne répond pas.
-    infos : dict rempli avec « expire » (epoch de fin du certificat HTTPS, s'il a été vérifié) et
-    « entetes » (en-têtes de la réponse, noms en minuscules)."""
+    """(code, bytes of the body, duration in s). Raises Unavailable when the service does not answer.
+    info: dict filled with "expires" (epoch of the end of the HTTPS certificate, when it was checked) and
+    "headers" (headers of the response, lowercase names)."""
     u = urllib.parse.urlsplit(url)
     if u.scheme == "https":
         ctx = ssl.create_default_context()
         if fingerprint is not None or u.hostname.replace(".", "").isdigit():
-            # Adresse IP ou certificat épinglé : pas de vérification par les autorités (auto-signé).
+            # IP address or pinned certificate: no check by the authorities (self-signed).
             ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
         conn = http.client.HTTPSConnection(u.hostname, u.port or 443, timeout=timeout, context=ctx)
     else:
@@ -129,7 +129,7 @@ def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=Non
 
 
 def json_api(url, headers=None, body=None, fingerprint=None, timeout=15):
-    """Réponse JSON d'une API ; code HTTP autre que 2xx → Indisponible."""
+    """JSON response of an API; HTTP code other than 2xx → Unavailable."""
     code, content, _ = fetch(url, headers, body, fingerprint, timeout)
     if not 200 <= code < 300:
         raise Unavailable(f"{url} : HTTP {code} {content[:200].decode('utf-8', 'replace')}")

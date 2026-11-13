@@ -1,21 +1,20 @@
-"""Côté PC : signe de vie envoyé au service de supervision du serveur, et pastilles du serveur reprises ici.
+"""PC side: heartbeat sent to the supervision service of the server, and dots of the server taken over here.
 
-À chaque passage : POST <url>/api/battement avec le résumé des contrôles locaux ; le serveur répond
-par son propre état (même format que GET /api/etat), dont les pastilles s'affichent ici dans leurs
-groupes (Proxmox, Syncthing…). Serveur injoignable : une seule pastille rouge « Serveur de supervision »,
-les pastilles locales restent.
+On each run: POST <url>/api/heartbeat with the summary of the local checks; the server answers with its own state
+(same format as GET /api/state), whose dots are shown here in their groups (Proxmox, Syncthing…). Server
+unreachable: a single red dot « Serveur de supervision », the local dots stay.
 
-Entre deux signes de vie, l'état du serveur arrive par son flux d'événements (abonnement.py) : chaque état reçu
-relance ce contrôle, qui le reprend sans requête ; le signe de vie part toujours toutes les `intervalle` secondes.
-Flux coupé : l'état revient avec chaque signe de vie, comme avant.
+Between two heartbeats, the state of the server arrives through its event stream (subscription.py): each state
+received runs this check again, which takes it over without a request; the heartbeat still leaves every `interval`
+seconds. Stream cut: the state comes back with each heartbeat, as before.
 
-Paramètres :
+Parameters:
   url        http://192.168.1.x:8300
-  jeton      nom du secret partagé avec le serveur (défaut SUPERVISION_JETON), voir jetons.py
-  secrets, sops   fichier chiffré où le trouver, et chemin de sops
-  groupe     groupe de la pastille « Serveur de supervision »
-  flux       false : pas d'abonnement au flux du serveur (défaut : true)
-  ca         certificat de l'autorité qui a signé celui du serveur (HTTPS)
+  token      name of the secret shared with the server (default SUPERVISION_JETON), see tokens.py
+  secrets, sops   encrypted file where to find it, and path of sops
+  group      group of the dot « Serveur de supervision »
+  events     false: no subscription to the event stream of the server (default: true)
+  ca         certificate of the authority that signed the one of the server (HTTPS)
 """
 import socket
 import time
@@ -23,7 +22,7 @@ import time
 from statusdots.model import Unavailable, Result
 from statusdots.network import json_api
 
-RELAYS = True       # reprend les pastilles d'un autre service : ni fiche, ni résumé envoyé au serveur
+RELAYS = True       # takes over the dots of another service: no runbook, no summary sent to the server
 
 
 def check(p, ctx):
@@ -53,12 +52,12 @@ def check(p, ctx):
     for g in state.get("groups", []):
         for c in g["checks"]:
             if c["key"].startswith(f"heartbeat/{station}/"):
-                continue  # ce que le serveur sait de ce PC : on l'a déjà ici, en direct
+                continue  # what the server knows about this PC: we already have it here, live
             res.append(Result(f"remote/{c['key']}", c["title"], c["state"], c["value"],
                                 c.get("detail", "") + (f"\n{c['note']}" if c.get("note") else ""),
                                 {"server_measure": c.get("measured"), "gauges": c.get("gauges"),
                                  "content": c.get("content"), "with_value": c.get("with_value"),
-                                 # bouton déclaré par le serveur : affiché ici, clic relayé (actions.py)
+                                 # button declared by the server: shown here, click relayed (actions.py)
                                  "action_server": c.get("action")},
                                 group=g["name"], runbook=c.get("runbook") or "", row=c.get("row", ""),
                                 column=c.get("column", ""), block=c.get("block", ""), icon=c.get("icon", ""),

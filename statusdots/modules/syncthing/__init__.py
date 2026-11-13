@@ -1,4 +1,4 @@
-"""Syncthing : contrôles syncthing."""
+"""Syncthing: syncthing checks."""
 from . import check
 
 

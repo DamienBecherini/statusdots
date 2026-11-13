@@ -1,10 +1,10 @@
-"""Poste Windows : santé des disques physiques, Defender, redémarrage en attente.
+"""Windows machine: health of the physical disks, Defender, pending restart.
 
-Tout est lisible sans droits administrateur. La température et l'usure du SSD
-(Get-StorageReliabilityCounter) et l'état BitLocker en demandent : à ajouter
-via une tâche planifiée qui dépose un JSON.
+Everything is readable without administrator rights. The temperature and wear of the SSD
+(Get-StorageReliabilityCounter) and the BitLocker state need them: they come from a scheduled task that drops a
+JSON file (admin.py).
 
-Paramètres : signatures_orange_j (3), redemarrage_orange_j (3), sante_disques (true).
+Parameters: signatures_orange_d (3), restarting_orange_d (3), disks_health (true).
 """
 from statusdots.model import Result
 from statusdots.system import powershell_json
@@ -22,10 +22,10 @@ $r | ConvertTo-Json -Depth 4 -Compress
 
 
 def check(p, ctx):
-    d = powershell_json(SCRIPT, timeout=120)  # Get-MpComputerStatus peut être lent (60 s dépassées le 27/10)
+    d = powershell_json(SCRIPT, timeout=120)  # Get-MpComputerStatus can be slow (over 60 s on 27/10)
     results = []
 
-    # sante_disques = false quand le contrôle « smart » donne déjà le détail (sinon doublon).
+    # disks_health = false when the "smart" check already gives the detail (otherwise a duplicate).
     for drive in d["drives"] if p.get("disks_health", True) else []:
         healthy = drive["health"] == "Healthy" and drive["op"] == "OK"
         state = "ok" if healthy else "warning" if drive["health"] == "Warning" else "critical"

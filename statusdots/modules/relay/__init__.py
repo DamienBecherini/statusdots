@@ -1,4 +1,4 @@
-"""Relais entre postes : contrôles distant et battement, signe de vie reçu par le serveur."""
+"""Relay between machines: remote and heartbeat checks, heartbeat received by the server."""
 import hmac
 import threading
 from types import SimpleNamespace
@@ -12,7 +12,7 @@ from .stations import Stations, rerun_servers, relay_action
 
 def routes(engine, stations, token):
     def receive(req):
-        # Route publique (le poste joint le serveur par son adresse IP) : le jeton suffit, il n'est jamais dans une page web.
+        # Public route (the machine reaches the server by its IP address): the token is enough, it is never in a web page.
         provided = req.headers.get("Authorization", "").removeprefix("Bearer ")
         if not token or not hmac.compare_digest(provided.encode(), token.encode()):
             return 401, {"error": "jeton absent ou incorrect"}
@@ -33,7 +33,7 @@ def create(ctx):
         engine.on_rerun_complete.append(
             lambda: threading.Thread(target=rerun_servers, args=(engine, remotes), daemon=True).start())
         engine.relay_actions.append(lambda task: relay_action(engine, task))
-    # Flux d'événements de chaque serveur (abonnement.py) : son état arrive en direct entre deux signes de vie.
+    # Event stream of each server (subscription.py): its state arrives live between two heartbeats.
     engine.subscriptions_server = {}
     for c in remotes:
         url = c["url"].rstrip("/")

@@ -1,4 +1,4 @@
-"""Les scripts des pages restent syntaxiquement valides (ignoré si Node.js n'est pas installé)."""
+"""The scripts of the pages stay syntactically valid (skipped when Node.js is not installed)."""
 import shutil
 import subprocess
 import unittest

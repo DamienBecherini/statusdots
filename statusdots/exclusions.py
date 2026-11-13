@@ -1,5 +1,5 @@
-"""Photos exclues du fond (« Ne plus voir ») : elles ne sont plus tirées. Liste consultable et
-modifiable depuis la page (bouton Filtres). Stockage : exclusions.json dans le dossier de données.
+"""Photos excluded from the background ("Do not show again"): they are no longer drawn. List shown and editable
+from the page (Filters button). Storage: exclusions.json in the data folder.
 """
 import json
 import threading
@@ -12,7 +12,7 @@ class Exclusions:
     def __init__(self, file):
         self.file = file
         self.lock = threading.Lock()
-        self._ids = None  # cache des identifiants, pour filtrer les tirages sans relire le fichier
+        self._ids = None  # cache of the identifiers, to filter the draws without reading the file again
 
     def list(self):
         try:

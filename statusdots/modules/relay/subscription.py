@@ -1,11 +1,11 @@
-"""Côté PC : abonnement au flux d'événements du serveur de supervision (GET <url>/api/flux, SSE).
+"""PC side: subscription to the event stream of the supervision server (GET <url>/api/events, SSE).
 
-Le PC reçoit l'état du serveur à chaque changement, au lieu de le relire seulement à chaque signe de vie (toutes les
-2 min). À chaque état reçu, les contrôles « distant » de ce serveur sont relancés : ils reprennent cet état sans
-requête (distant.py), et le signe de vie part toujours à son rythme. Flux coupé (serveur arrêté, réseau) : rien ne
-change par rapport à avant, l'état revient avec chaque signe de vie ; reconnexion avec attente croissante (5 s à
-60 s). Le jeton partagé accompagne la demande (le serveur pourra l'exiger) ; `ca` : certificat de l'autorité qui a
-signé celui du serveur, en HTTPS.
+The PC receives the state of the server on each change, instead of reading it only with each heartbeat (every
+2 min). On each state received, the "remote" checks of this server run again: they take this state over without a
+request (remote.py), and the heartbeat still leaves at its own pace. Stream cut (server stopped, network): nothing
+changes compared to before, the state comes back with each heartbeat; reconnection with an increasing wait (5 s to
+60 s). The shared token goes with the request (the server may require it); `ca`: certificate of the authority that
+signed the one of the server, over HTTPS.
 """
 import logging
 import ssl
@@ -17,24 +17,24 @@ import urllib.request
 from statusdots.events import read_sse
 
 log = logging.getLogger(__name__)
-SILENCE_MAX = 75        # secondes sans rien (3 pings manqués) : connexion refaite
-FRESH = 300             # un état reçu par le flux sert tant que le flux est ouvert, au plus 5 min sans nouvelles
+SILENCE_MAX = 75        # seconds without anything (3 missed pings): connection made again
+FRESH = 300             # a state received through the stream is used while the stream is open, at most 5 min without news
 
 
 class Subscription:
     def __init__(self, url, token, on_state, ca=None):
         self.url = url.rstrip("/")
         self.token = token              # fonction -> jeton (lu par sops, en cache)
-        self.on_state = on_state        # appelée sans argument à chaque état reçu
+        self.on_state = on_state        # called without argument on each state received
         self.ca = ca
         self.state = None
-        self.received = 0.0                 # dernier message (état ou ping)
+        self.received = 0.0                 # last message (state or ping)
         self.connected = False
         self.error = None
         self.halt = threading.Event()
 
     def fresh(self):
-        """État du serveur reçu par le flux, encore valable (flux ouvert, nouvelles récentes)."""
+        """State of the server received through the stream, still valid (stream open, recent news)."""
         return self.connected and self.state is not None and time.time() - self.received < FRESH
 
     def start(self):
@@ -69,7 +69,7 @@ class Subscription:
                     self.error = "flux fermé par le serveur"
             except urllib.error.HTTPError as e:
                 self.error = f"HTTP {e.code}"
-            except (OSError, ValueError) as e:      # coupure, 75 s sans ping, certificat, JSON abîmé…
+            except (OSError, ValueError) as e:      # cut, 75 s without ping, certificate, broken JSON…
                 self.error = f"{type(e).__name__}: {e}"
             if self.connected:
                 log.warning("Abonnement au flux du serveur %s interrompu : %s", self.url, self.error)

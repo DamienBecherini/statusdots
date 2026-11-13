@@ -1,4 +1,4 @@
-"""Heure : module de la page Nouvel onglet, sans partie serveur."""
+"""Clock: module of the new tab page, without server part."""
 
 
 def create(_ctx):

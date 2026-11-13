@@ -1,7 +1,7 @@
-"""Liste de tâches de la page « Nouvel onglet » (reprise du widget de Tabliss).
+"""Task list of the new tab page (taken from the Tabliss widget).
 
-Une tâche : {id, texte, fait}. Les tâches faites sont gardées ; la page les masque par défaut.
-Stockage : taches.json dans le dossier de données du service.
+A task: {id, text, done}. Done tasks are kept; the page hides them by default.
+Storage: tasks.json in the data folder of the service.
 """
 import json
 import threading
@@ -38,7 +38,7 @@ class Tasks:
             return self._write(tasks)
 
     def modify(self, ident, text=None, done=None):
-        """Texte vide : la tâche est supprimée (comme dans Tabliss)."""
+        """Empty text: the task is deleted (as in Tabliss)."""
         with self.lock:
             tasks = []
             for t in self.list():

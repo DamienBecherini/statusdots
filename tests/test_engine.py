@@ -1,4 +1,4 @@
-"""Moteur : états, péremption, sources indisponibles, changements, persistance, résumé envoyé au serveur."""
+"""Engine: states, staleness, unavailable sources, changes, persistence, summary sent to the server."""
 import json
 
 from statusdots.model import Unavailable, worst, by_thresholds
@@ -45,7 +45,7 @@ class Execution(CaseTrial):
 
     def test_dataset_too_old_goes_in_unknown(self):
         self.check.results = [result("ok")]
-        m = self.engine(self.simple_check())  # âge maximal par défaut : 3 × 10 + 120 s
+        m = self.engine(self.simple_check())  # default maximum age: 3 × 10 + 120 s
         m._execute(0)
         m.results["essai/un"]["measured"] -= 151
         c = m.state()["groups"][0]["checks"][0]

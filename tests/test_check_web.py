@@ -1,4 +1,4 @@
-"""Contrôle « http » : un site bloqué par la box ou injoignable, selon qu'Internet répond ou non."""
+"""The "http" check: a site blocked by the box or unreachable, depending on whether Internet answers."""
 import unittest
 from unittest import mock
 
@@ -11,7 +11,7 @@ PARAMS = {"elements": [{"name": "site", "url": SITE}], "internet": [SENTINEL]}
 
 
 def fetch(site, sentinel):
-    """Faux `requete` : pour chaque adresse, l'exception à lever, ou None pour une réponse normale."""
+    """Fake `fetch`: for each address, the exception to raise, or None for a normal response."""
     def f(url, *_a, **_k):
         error = site if url == SITE else sentinel
         if error:

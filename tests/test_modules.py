@@ -1,4 +1,4 @@
-"""Chargeur de modules : découverte sans import, activation, modules cassés, modules externes, modules réels."""
+"""Module loader: discovery without import, activation, broken modules, external modules, real modules."""
 import sys
 import textwrap
 import time

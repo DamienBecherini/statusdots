@@ -1,7 +1,7 @@
-"""Espace libre de volumes ou de partages réseau.
+"""Free space of volumes or network shares.
 
-Paramètres : volumes = [{chemin, nom}], orange_pct (15), rouge_pct (5) en % libre.
-Chemin : ~ et variables d'environnement acceptés. Un chemin injoignable (partage éteint, lecteur non monté) donne un état critique.
+Parameters: volumes = [{path, name}], orange_pct (15), red_pct (5) in % free.
+Path: ~ and environment variables accepted. An unreachable path (share off, drive not mounted) gives a critical state.
 """
 import os
 import shutil

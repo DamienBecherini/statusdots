@@ -1,4 +1,4 @@
-/* Service local (ex. mon-service) : même présentation que l'IA locale */
+/* Local service (for example my-service): same presentation as the local AI */
 .mod-service { display: flex; flex-direction: column; gap: .35em; padding: .45em .8em; border-radius: 6px;
                background: rgba(0, 0, 0, .45); min-width: 13em; }
 .mod-service .row { display: flex; align-items: center; gap: .55em; white-space: nowrap; }

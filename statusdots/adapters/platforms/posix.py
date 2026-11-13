@@ -1,4 +1,4 @@
-"""Linux et macOS : ss ou lsof pour les ports, signaux pour l'arrêt. Une capacité sans outil lève CapaciteAbsente."""
+"""Linux and macOS: ss or lsof for the ports, signals to stop. A capability without its tool raises CapabilityMissing."""
 import os
 import re
 import shutil
@@ -51,7 +51,7 @@ def _descendants(pid):
 
 def _alive(pid):
     state = _output("ps", "-o", "stat=", "-p", str(pid)).strip()
-    return bool(state) and not state.startswith("Z")         # zombie : terminé, seul son parent doit encore le relever
+    return bool(state) and not state.startswith("Z")         # zombie: finished, only its parent still has to reap it
 
 
 def _signal(pids, sig):

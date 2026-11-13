@@ -1,4 +1,4 @@
-"""Identification des navigateurs (section [auth]) : modes integre, proxy et aucune ; empreinte, sessions, limites."""
+"""Identification of the browsers ([auth] section): builtin, proxy and none modes; hash, sessions, limits."""
 import os
 import tempfile
 import time
@@ -35,7 +35,7 @@ class TestFingerprint(unittest.TestCase):
         self.assertFalse(verify(PASSWORD + "x", FINGERPRINT))
 
     def test_fingerprints_different_for_a_same_password(self):
-        self.assertNotEqual(make_hash(PASSWORD), FINGERPRINT)          # sel aléatoire
+        self.assertNotEqual(make_hash(PASSWORD), FINGERPRINT)          # random salt
 
     def test_fingerprint_malformed(self):
         for e in ("", "scrypt$1$2", "bcrypt$a$b$c$d$e", PASSWORD, None):
@@ -54,7 +54,7 @@ class TestSettings(unittest.TestCase):
     def test_warnings(self):
         self.assertTrue(Authentication({"mode": "none"}).warnings("0.0.0.0"))
         self.assertFalse(Authentication({"mode": "none"}).warnings("127.0.0.1"))
-        self.assertTrue(Authentication().warnings("0.0.0.0"))              # integre sans mot de passe
+        self.assertTrue(Authentication().warnings("0.0.0.0"))              # builtin without password
         self.assertFalse(auth_builtin().warnings("0.0.0.0"))
 
     def test_next_safe(self):
@@ -78,7 +78,7 @@ class TestProxy(unittest.TestCase):
         self.assertIsNone(self.a.identifier("192.0.2.10", {"Remote-User": "a b<script>"}))
 
     def test_in_head_ignore_outside_proxy(self):
-        # Un appareil qui contourne le mandataire ne peut pas se déclarer lui-même.
+        # A device that bypasses the proxy cannot declare itself.
         self.assertIsNone(self.a.identifier("203.0.113.5", {"Remote-User": "alice"}))
         self.assertIsNone(self.a.identifier("not-a-address", {"Remote-User": "alice"}))
 
@@ -145,8 +145,8 @@ class TestBuiltin(WithFingerprint):
     def test_too_attempts(self):
         for _ in range(authentication.ATTEMPTS_MAX):
             self.assertEqual(self.a.connect("203.0.113.5", "alice", "fake")[0], 401)
-        self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 429)   # même le bon : bloqué
-        self.assertEqual(self.a.connect("203.0.113.6", "alice", PASSWORD)[0], 200)   # une autre adresse : non
+        self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 429)   # even the right one: blocked
+        self.assertEqual(self.a.connect("203.0.113.6", "alice", PASSWORD)[0], 200)   # another address: no
         later = time.time() + authentication.BLOCKING + 1
         with mock.patch.object(authentication.time, "time", return_value=later):
             self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 200)
@@ -160,7 +160,7 @@ class TestBuiltin(WithFingerprint):
 
 
 class ServerSeenOfNetwork(CaseTrial, WithFingerprint):
-    """Vrai service web ; les requêtes passent pour venir du réseau (ni ce poste ni jeton par défaut)."""
+    """Real web service; the requests pretend to come from the network (neither this machine nor token by default)."""
 
     def setUp(self):
         CaseTrial.setUp(self)
@@ -213,7 +213,7 @@ class TestServerBuiltin(ServerSeenOfNetwork):
         body = json.loads(r.read())
         cookie = r.getheader("Set-Cookie").split(";", 1)[0]
         c.close()
-        self.assertEqual((r.status, body["next"]), (200, "/"))              # pas de redirection vers un autre site
+        self.assertEqual((r.status, body["next"]), (200, "/"))              # no redirection to another site
         self.assertEqual(call(self.port, "GET", "/api/state", headers={"Cookie": cookie})[0], 200)
         self.assertEqual(call(self.port, "GET", "/", headers={"Cookie": cookie})[0], 200)
         code, _ = call(self.port, "POST", "/auth/logout", {}, {**self.origin, "Cookie": cookie})
@@ -235,12 +235,12 @@ class TestServerBuiltin(ServerSeenOfNetwork):
 class TestServerProxy(ServerSeenOfNetwork):
     def setUp(self):
         super().setUp()
-        # Les essais viennent de 127.0.0.1 : c'est donc lui, ici, le « mandataire ».
+        # The tests come from 127.0.0.1: so it is the "proxy" here.
         self.serve_with(Authentication({"mode": "proxy", "proxies": ["127.0.0.1"]}),
                          hosts=["supervision.example"])
 
     def test_user_forwarded_by_proxy(self):
-        headers = {"Remote-User": "alice", "Host": "supervision.example"}   # Host sans port, comme via Caddy
+        headers = {"Remote-User": "alice", "Host": "supervision.example"}   # Host without port, as through Caddy
         self.assertEqual(call(self.port, "GET", "/api/state", headers=headers)[0], 200)
         code, _ = call(self.port, "POST", "/api/rerun", {},
                           {**headers, "Origin": "https://supervision.example"})
@@ -266,7 +266,7 @@ class TestServerNone(ServerSeenOfNetwork):
 
 class TestThisStation(CaseTrial):
     def test_this_station_no_identification(self):
-        # Pas de simulation de réseau : 127.0.0.1 est ce poste (icône, outils locaux) et reste accepté.
+        # No network simulation: 127.0.0.1 is this machine (icon, local tools) and stays accepted.
         port = self.serve(self.engine(self.simple_check()))
         self.assertEqual(call(port, "GET", "/api/state")[0], 200)
 

@@ -1,4 +1,4 @@
-"""Proxmox : contrôles proxmox."""
+"""Proxmox: proxmox checks."""
 from . import check
 
 

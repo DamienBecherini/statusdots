@@ -1,23 +1,23 @@
-"""Photos de fond de la page « Nouvel onglet », avec historique (← →) et pause (⏸), comme Tabliss,
-plus favoris, exclusions et images locales.
+"""Background photos of the new tab page, with history (← →) and pause (⏸), as in Tabliss, plus favourites,
+exclusions and local images.
 
-Sources :
-  unsplash  une photo différente à chaque onglet, tirée d'une collection (par défaut 1053828,
-            l'« Official Collection » de Tabliss). Les photos arrivent par lots de 30 (une requête
-            pour 30 onglets ; limite gratuite d'Unsplash : 50 requêtes par heure). Clé d'accès lue
-            par jetons.py (`cle` : référence du secret, défaut UNSPLASH_ACCESS_KEY), jamais écrite en clair.
-  bing      les 8 dernières photos du jour de Bing (sans clé), aussi utilisées en secours d'Unsplash.
-  locales   seulement les images du dossier local (voir images_locales.py).
-  aucun     pas de photo (dégradé).
-Avec unsplash ou bing, la bascule « mode » (distant / local) de la page permet de passer aux images locales.
+Sources:
+  unsplash  a different photo for each tab, taken from a collection (default 1053828, the "Official
+            Collection" of Tabliss). The photos come in batches of 30 (one request for 30 tabs; free limit of
+            Unsplash: 50 requests per hour). Access key read by tokens.py (`key`: reference of the secret,
+            default UNSPLASH_ACCESS_KEY), never written in clear.
+  bing      the last 8 photos of the day of Bing (no key), also used as a fallback for Unsplash.
+  local     only the images of the local folder (see local_images.py).
+  none      no photo (gradient).
+With unsplash or bing, the "mode" switch (remote / local) of the page goes to the local images.
 
-Chaque photo a un identifiant stable (« id ») : celui d'Unsplash, « bing:… » ou « local:<nom> ».
-  Favori      la photo est téléchargée dans le dossier des images locales, avec un .json qui garde
-              son crédit ; pour Unsplash, le téléchargement est signalé à l'API (règle d'Unsplash).
-  Exclusion   la photo n'est plus tirée (exclusions.py) ; pour une image locale, on la met à la Corbeille.
+Each photo has a stable identifier ("id"): the Unsplash one, "bing:…" or "local:<name>".
+  Favourite   the photo is downloaded into the local images folder, with a .json that keeps its credit; for
+              Unsplash, the download is reported to the API (rule of Unsplash).
+  Exclusion   the photo is no longer drawn (exclusions.py); a local image goes to the Recycle Bin.
 
-Pause : la photo affichée est gardée pour tous les nouveaux onglets ; l'état est retenu dans les
-préférences (fond_pause, fond_actuel), donc aussi après un redémarrage.
+Pause: the photo shown is kept for all new tabs; the state is kept in the preferences (background_pause,
+current_background), so also after a restart.
 """
 import json
 import logging
@@ -37,8 +37,8 @@ UTM = "?utm_source=supervision&utm_medium=referral"
 
 class Backgrounds:
     def __init__(self, conf, prefs, read_background=None, local=None, exclusions=None):
-        # conf : section [onglet] de config.toml (chemins locaux : secrets, sops) ; lire_fond : réglages
-        # du fond modifiables depuis la page (source, mode, collection).
+        # conf: [tab] section of config.toml (local paths: secrets, sops); read_background: settings
+        # of the background that can be changed from the page (source, mode, collection).
         self.conf = conf
         self.read_background = read_background or (lambda: {"source": conf.get("background", "bing")})
         self.unsplash = conf.get("unsplash", {})
@@ -74,7 +74,7 @@ class Backgrounds:
             return self._add(self._new())
 
     def upcoming(self):
-        """La photo qu'affichera le prochain onglet, sans la consommer : la page la précharge."""
+        """The photo the next tab will show, without using it up: the page preloads it."""
         with self.lock:
             if self.pause and self.position >= 0:
                 return None
@@ -103,7 +103,7 @@ class Backgrounds:
         return photo
 
     def toggle_favorite(self, ident):
-        """Télécharge la photo dans le dossier local, ou retire ce téléchargement s'il existe déjà."""
+        """Downloads the photo into the local folder, or removes that download when it already exists."""
         with self.lock:
             photo = self._find(ident)
         if photo.get("source") == "Locale":
@@ -118,9 +118,9 @@ class Backgrounds:
 
     def _download(self, photo):
         if photo.get("source") == "Unsplash":
-            url = photo["url"] + "&w=3840&q=90"  # pleine définition pour un écran 4K
+            url = photo["url"] + "&w=3840&q=90"  # full definition for a 4K screen
             if photo.get("download"):
-                # Règle d'Unsplash : signaler chaque téléchargement (compte dans les statistiques du photographe).
+                # Rule of Unsplash: report each download (counts in the statistics of the photographer).
                 try:
                     req = urllib.request.Request(photo["download"],
                                                  headers={"Authorization": f"Client-ID {self._unsplash_key()}"})
@@ -137,7 +137,7 @@ class Backgrounds:
         self.local.add(name, content, details)
 
     def exclude(self, ident):
-        """« Ne plus voir » : exclue des tirages, retirée de l'historique, photo suivante affichée."""
+        """Do not show again: excluded from the draws, removed from the history, next photo shown."""
         with self.lock:
             photo = self._find(ident)
             if photo.get("source") == "Locale":
@@ -147,7 +147,7 @@ class Backgrounds:
             return self._add(self._new())
 
     def delete_local(self, ident):
-        """Image locale mise à la Corbeille de Windows (avec son .json), photo suivante affichée."""
+        """Local image sent to the Windows Recycle Bin (with its .json), next photo shown."""
         with self.lock:
             photo = self._find(ident)
             if photo.get("source") != "Locale":
@@ -209,9 +209,9 @@ class Backgrounds:
         return key
 
     def _unsplash(self, collection):
-        if collection != self.collection_batch:  # collection changée dans les réglages : lot à refaire
+        if collection != self.collection_batch:  # collection changed in the settings: batch to fetch again
             self.batch_unsplash, self.collection_batch, self.failure_unsplash = [], collection, 0.0
-        for _ in range(3):  # un lot entièrement exclu : on en redemande un (3 fois au plus)
+        for _ in range(3):  # a batch entirely excluded: ask for another one (3 times at most)
             if not self.batch_unsplash and time.time() - self.failure_unsplash > 600:
                 try:
                     params = urllib.parse.urlencode({"collections": collection, "count": 30,
@@ -256,9 +256,9 @@ class Backgrounds:
 
 
 def _photo_unsplash(p):
-    # Règles d'Unsplash : citer le photographe et Unsplash, avec liens (utm_source = nom de l'appli).
-    # URL « raw » : la page y ajoute la largeur selon l'écran, avec les mêmes paramètres que Tabliss
-    # (photos souvent déjà prêtes dans le cache d'Unsplash). Voir urlEcran() dans web/onglet.js.
+    # Rules of Unsplash: credit the photographer and Unsplash, with links (utm_source = name of the application).
+    # "raw" URL: the page adds the width for the screen, with the same parameters as Tabliss
+    # (photos often already ready in the cache of Unsplash). See screenUrl() in web/tab.js.
     return {"id": p["id"], "source": "Unsplash", "url": p["urls"]["raw"], "resizable": True,
             "thumbnail": p["urls"]["thumb"], "color": p.get("color"),
             "title": p.get("description") or p.get("alt_description") or "",
@@ -268,7 +268,7 @@ def _photo_unsplash(p):
 
 
 def _name_file(photo):
-    """« Auteur - identifiant.jpg », sans caractères interdits sous Windows."""
+    """File name "Author - identifier.jpg", without characters forbidden on Windows."""
     author = re.sub(r'[<>:"/\\|?*\x00-\x1f]', "", photo.get("credit") or photo.get("source") or "photo")
     author = re.sub(r"\s*\(©.*", "", author).strip()[:50] or "photo"
     ident = re.sub(r"[^\w-]", "", photo["id"].split(":")[-1])[-24:]

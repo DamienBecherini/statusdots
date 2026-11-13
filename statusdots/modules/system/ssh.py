@@ -1,16 +1,16 @@
-"""Mesures par SSH sur une machine du homelab, en lecture seule (df, du, find).
+"""Measurements over SSH on a machine of the homelab, read only (df, du, find).
 
-Paramètres : elements = [{nom, hote, mesure, chemin, …}], où mesure vaut :
-  espace    % libre du système de fichiers de `chemin` ; orange_pct, rouge_pct en % libre (défaut 20, 10)
-  taille    taille de `chemin` (du) ; orange_go, rouge_go
-  conflits  fichiers en conflit de Syncthing (*.sync-conflict-*) sous `chemin` : orange dès un conflit,
-            rouge si l'un concerne un fichier dont l'extension est dans `sensibles` (défaut [".kdbx"])
-  maj       paquets à mettre à jour (apt list --upgradable, sans `chemin`) : orange dès qu'il y en a,
-            rouge à partir de rouge_nb (défaut 100) ; le cache d'apt est rafraîchi par la machine elle-même
-  temoin    fichier témoin d'une tâche, une ligne « OK|<epoch>|résumé » ou « ECHEC|<epoch>|détail » :
-            rouge si ECHEC ; orange après orange_h heures sans passage (défaut 30), rouge après rouge_h (54)
-`hote` : nom d'hôte ou alias de ~/.ssh/config ; la clé de l'utilisateur du service doit y être autorisée.
-Chaque élément peut aussi avoir `bloc` et `icone` (affichage).
+Parameters: elements = [{name, host, measured, path, …}], where measured is:
+  space      % free of the file system of `path`; orange_pct, red_pct in % free (default 20, 10)
+  size       size of `path` (du); orange_gb, red_gb
+  conflicts  Syncthing conflict files (*.sync-conflict-*) under `path`: orange from one conflict, red when one
+             of them is a file whose extension is in `sensitive` (default [".kdbx"])
+  updated    packages to update (apt list --upgradable, without `path`): orange as soon as there are some, red
+             from red_num (default 100); the apt cache is refreshed by the machine itself
+  sentinel   sentinel file of a task, one line "OK|<epoch>|summary" or "ECHEC|<epoch>|detail": red when ECHEC;
+             orange after orange_h hours without a run (default 30), red after red_h (54)
+`host`: host name or alias of ~/.ssh/config; the key of the user of the service must be authorized there.
+Each element can also have `block` and `icon` (display).
 """
 import shlex
 import subprocess
@@ -30,7 +30,7 @@ def _ssh(host, command, timeout=120):
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.SubprocessError) as e:
         raise Unavailable(f"{host} : {e}") from e
-    if r.returncode == 255:  # erreur de SSH lui-même (hôte injoignable, clé refusée)
+    if r.returncode == 255:  # error of SSH itself (host unreachable, key refused)
         raise Unavailable(f"{host} : {r.stderr.decode('utf-8', 'replace').strip()}")
     return r.returncode, r.stdout.decode("utf-8", "replace"), r.stderr.decode("utf-8", "replace")
 
@@ -86,7 +86,7 @@ def _conflicts(e, name, key, path):
 
 def _updated(e, name, key, path):
     code, out, err = _ssh(e["host"], "apt list --upgradable 2>/dev/null")
-    packages = [l for l in out.splitlines() if "/" in l and "[" in l]  # « nom/source version arch [upgradable from: …] »
+    packages = [l for l in out.splitlines() if "/" in l and "[" in l]  # "name/source version arch [upgradable from: …]"
     safety = [l for l in packages if "-security" in l.split()[0]]
     red = e.get("red_num", 100)
     state = "ok" if not packages else "critical" if len(packages) >= red else "warning"

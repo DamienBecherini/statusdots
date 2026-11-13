@@ -1,8 +1,8 @@
-"""Images locales pour le fond de la page « Nouvel onglet » : un dossier où l'on dépose ses photos.
+"""Local images for the background of the new tab page: a folder where one drops one's photos.
 
-Une photo « nom.jpg » peut avoir un fichier « nom.json » à côté ({id, credit, lien_auteur, lien_photo,
-titre, source_origine}) : c'est le cas des favoris téléchargés, pour garder le crédit du photographe.
-Les suppressions passent par la corbeille du système (récupérables).
+A photo "name.jpg" can have a "name.json" file next to it ({id, credit, author_link, photo_link, title,
+source_origin}): this is the case of the downloaded favourites, to keep the credit of the photographer.
+Deletions go through the Recycle Bin of the system (recoverable).
 """
 import json
 import os
@@ -18,7 +18,7 @@ EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 class LocalImages:
     def __init__(self, folder):
         self.folder = Path(os.path.expandvars(folder))
-        self.recent = []  # pour ne pas revoir tout de suite les mêmes
+        self.recent = []  # so as not to see the same ones again right away
 
     def list(self):
         try:
@@ -27,7 +27,7 @@ class LocalImages:
             return []
 
     def path(self, name):
-        """Chemin d'une image du dossier, ou None (nom inconnu ou tentative de sortir du dossier)."""
+        """Path of an image of the folder, or None (unknown name or attempt to leave the folder)."""
         f = (self.folder / name).resolve()
         if f.parent != self.folder.resolve() or f.suffix.lower() not in EXTENSIONS or not f.is_file():
             return None
@@ -54,10 +54,10 @@ class LocalImages:
             pass
         return photo
 
-    # --- favoris téléchargés -----------------------------------------------------------
+    # --- downloaded favourites ---------------------------------------------------------
 
     def copy_of(self, ident):
-        """Image locale téléchargée depuis la photo « ident » (favori), ou None."""
+        """Local image downloaded from the photo "ident" (favourite), or None."""
         if not ident:
             return None
         try:
@@ -92,12 +92,12 @@ class LocalImages:
         self.trash(f)
 
     def trash(self, image):
-        """Met l'image et son .json éventuel à la corbeille du système."""
+        """Sends the image and its .json, if any, to the Recycle Bin of the system."""
         files = [str(image)] + ([str(image.with_suffix(".json"))] if image.with_suffix(".json").exists() else [])
         platforms.current().trash(files)
         self.recent = [n for n in self.recent if n != image.name]
 
     def open(self):
-        """Ouvre le dossier dans le gestionnaire de fichiers (le crée s'il n'existe pas)."""
+        """Opens the folder in the file manager (creates it when it does not exist)."""
         self.folder.mkdir(parents=True, exist_ok=True)
         platforms.current().open_folder(self.folder)

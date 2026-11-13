@@ -1,12 +1,12 @@
-"""Côté serveur : les postes (PC) donnent-ils signe de vie, et vont-ils bien ?
+"""Server side: do the stations (PCs) send their heartbeat, and are they fine?
 
-Chaque poste envoie régulièrement un signe de vie (POST /api/battement, voir distant.py) avec le
-résumé de ses propres contrôles. Ici, deux pastilles par poste :
-  « signe de vie »  âge du dernier envoi : orange_h, rouge_h (défaut 48 et 120 h ; un PC éteint pendant
-                    un week-end ne doit pas alerter, une semaine de silence si)
-  « état »          état global du poste à son dernier envoi, avec la liste de ses pastilles qui ne sont
-                    pas au vert : le serveur peut ainsi prévenir par e-mail d'une sauvegarde en échec sur le PC
-Paramètres : postes = [{nom, orange_h?, rouge_h?}] ; nom = nom d'hôte du PC (socket.gethostname()).
+Each station regularly sends a heartbeat (POST /api/heartbeat, see remote.py) with the summary of its own checks.
+Here, two dots per station:
+  « signe de vie »  age of the last sending: orange_h, red_h (default 48 and 120 h; a PC switched off for a
+                    week-end must not alert, a week of silence must)
+  « état »          overall state of the station at its last sending, with the list of its dots that are not
+                    green: the server can thus send an e-mail about a failed backup on the PC
+Parameters: stations = [{name, orange_h?, red_h?}]; name = host name of the PC (socket.gethostname()).
 """
 from datetime import datetime, timezone
 
@@ -41,7 +41,7 @@ def check(p, _ctx, stations):
             value += " : " + ", ".join(x["title"] for x in (reds + oranges)[:3])
         else:
             value = "tout va bien" if r.get("global") == "ok" else f"{len(problems)} pastille(s) grise(s)"
-        # Sous chaque problème, le détail de la pastille du PC (quels dépôts, quel disque…), en retrait.
+        # Under each problem, the detail of the dot of the PC (which repositories, which disk…), indented.
         detail = "\n\n".join(f"[{x['state']}] {x['group']} / {x['title']} : {x['value']}"
                              + ("".join(f"\n    {l}" for l in x["detail"].strip().splitlines()) if x.get("detail") else "")
                              for x in problems)

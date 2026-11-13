@@ -1,4 +1,4 @@
-"""Signes de vie reçus par le serveur, relance des serveurs et relais des actions, côté PC."""
+"""Heartbeats received by the server, restart of the servers and relay of the actions, PC side."""
 import json
 import logging
 import time
@@ -11,8 +11,8 @@ log = logging.getLogger(__name__)
 
 
 def _authorization(remote):
-    """En-tête du jeton partagé avec le serveur (le même que le signe de vie) : le serveur refuse un POST
-    venu du réseau sans lui."""
+    """Header of the token shared with the server (the same as for the heartbeat): the server refuses a POST coming
+    from the network without it."""
     token = tokens.read(remote.get("token", "SUPERVISION_JETON"), remote)
     return {"Authorization": f"Bearer {token}"} if token else {}
 
@@ -35,24 +35,24 @@ class Stations:
                 tmp = self.file.with_suffix(".tmp")
                 tmp.write_text(json.dumps(self.heartbeats, ensure_ascii=False), encoding="utf-8")
                 tmp.replace(self.file)
-        # Les contrôles « battement » sont relancés pour que l'état reçu s'affiche tout de suite.
+        # The "heartbeat" checks run again so that the received state shows right away.
         self.engine.rerun(lambda c: c["type"] == "heartbeat")
 
 
 def rerun_servers(engine, remotes):
-    """Relance complète sur le PC : le serveur relance aussi les siens, puis on relit son état une fois ses mesures faites."""
+    """Full rerun on the PC: the server reruns its own as well, then its state is read again once its measurements are done."""
     for c in remotes:
         try:
             json_api(c["url"].rstrip("/") + "/api/rerun", _authorization(c), body={}, timeout=5)
         except Unavailable as e:
             log.warning("Relance du serveur %s impossible : %s", c["url"], e)
-    for waiting in (15, 45):  # les contrôles ssh du serveur prennent quelques secondes, les sites plus
+    for waiting in (15, 45):  # the ssh checks of the server take a few seconds, the sites more
         time.sleep(waiting)
         engine.rerun(lambda c: c["type"] == "remote")
 
 
 def relay_action(engine, task):
-    """Bouton d'une pastille relayée du serveur : le clic lui est transmis ; il ne lance que ses actions déclarées. None si ce n'en est pas un."""
+    """Button of a dot relayed from the server: the click is forwarded to it; it only runs its declared actions. None when it is not one."""
     with engine.lock:
         remote = next((engine.checks[r["source"]] for r in engine.results.values()
                         if ((r.get("data") or {}).get("action_server") or {}).get("task") == task), None)

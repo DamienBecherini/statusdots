@@ -1,4 +1,4 @@
-"""Contrôle Duplicati hors de Windows : dossier par défaut et détection du processus."""
+"""Duplicati check outside Windows: default folder and detection of the process."""
 import os
 import sys
 import tempfile

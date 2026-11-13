@@ -1,4 +1,4 @@
-/* Météo */
+/* Weather */
 .mod-weather .city { display: flex; align-items: center; gap: .5em; }
 .anchor[data-alignment$="right"] .mod-weather .city { justify-content: flex-end; }
 .anchor[data-alignment$="center"] .mod-weather .city { justify-content: center; }

@@ -1,9 +1,9 @@
-"""Veeam Agent for Windows : âge de la dernière sauvegarde réussie, résultat de la dernière.
+"""Veeam Agent for Windows: age of the last successful backup, result of the last one.
 
-Source : journal d'événements « Veeam Agent » (190 = fin de tâche, avec
-« finished with Success / Warning / Failed »). Lisible sans droits administrateur.
+Source: « Veeam Agent » event log (190 = end of job, with "finished with Success / Warning / Failed"). Readable
+without administrator rights.
 
-Paramètres : orange_j (8), rouge_j (15) — la tâche est hebdomadaire.
+Parameters: orange_d (8), red_d (15) — the job is weekly.
 """
 from datetime import datetime
 
@@ -28,7 +28,7 @@ def check(p, ctx):
     events = powershell_json(SCRIPT) or []
     if isinstance(events, dict):
         events = [events]
-    events = [(datetime.fromisoformat(e["t"]), e["m"]) for e in events]  # du plus récent au plus ancien
+    events = [(datetime.fromisoformat(e["t"]), e["m"]) for e in events]  # from the most recent to the oldest
     if not events:
         return [Result("veeam/image", "Image système (Veeam)", "critical",
                          "aucune sauvegarde dans le journal")]

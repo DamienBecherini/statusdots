@@ -1,4 +1,4 @@
-"""Services locaux : états vus par le module « Service local »."""
+"""Local services: states seen by the "Local service" module."""
 import json
 import sys
 import threading
@@ -157,7 +157,7 @@ class States(CaseTrial):
 
 
 class Speed(CaseTrial):
-    """Un service arrêté ne doit pas faire attendre la page (Windows met ~2 s à refuser une connexion locale)."""
+    """A stopped service must not keep the page waiting (Windows takes ~2 s to refuse a local connection)."""
 
     def service(self, ident, url):
         return LocalService({"id": ident, "url": url, "command": [sys.executable, "-c", "pass"]}, self.folder)

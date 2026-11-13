@@ -1,4 +1,4 @@
-"""Box qui répond à la place du site : les signes viennent de la configuration."""
+"""Router (box) answering instead of the site: the signs come from the configuration."""
 import unittest
 from unittest import mock
 

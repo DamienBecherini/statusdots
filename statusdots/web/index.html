@@ -30,23 +30,23 @@
   </div>
 </header>
 
-<!-- Points à regarder : une petite carte par pastille non verte ; un clic mène à sa place dans la page. -->
+<!-- Items to watch: a small card per non-green dot; a click leads to its place in the page. -->
 <section id="to-handle" hidden>
   <h2>Points à regarder</h2>
   <div class="cards-issue"></div>
 </section>
 
-<!-- Colonnes fixes (app.js, colonnesListe) : chaque cadre garde sa place ; on le déplace en le glissant par son titre. -->
+<!-- Fixed columns (app.js, columnsList): each frame keeps its place; it is moved by dragging its title. -->
 <main id="columns">
   <div id="groups"></div>
   <p class="layout-items discret">Glisser un cadre par son titre pour le déplacer.
     <button type="button" id="layout-default">Disposition par défaut</button></p>
 </main>
 
-<!-- Vue schéma (web/schema.js, d'après schema.toml) -->
+<!-- Schema view (web/schema.js, from schema.toml) -->
 <div id="schema" hidden></div>
 
-<!-- Vue sauvegardes (web/sauvegardes.js, d'après sauvegardes.toml) -->
+<!-- Backups view (web/backups.js, from backups.toml) -->
 <div id="backups" hidden></div>
 
 <details id="history-global">

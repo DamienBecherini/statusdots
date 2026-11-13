@@ -1,18 +1,18 @@
 "use strict";
-/* Page « Nouvel onglet » : modules (liens, heure, météo, tâches, supervision, connexion, photo) ancrés dans
-   9 zones sans se chevaucher (moteur de placement), photo de fond, panneau de réglages (roue crantée) et
-   déplacement des modules (cadenas). Les réglages sont enregistrés par le service (/api/onglet/reglages). */
+/* New tab page: modules (links, clock, weather, tasks, supervision, connection, photo) anchored in
+   9 zones without overlapping (placement engine), background photo, settings panel (gear wheel) and
+   moving of the modules (lock). The settings are saved by the service (/api/tab/settings). */
 
 // --- Outils -----------------------------------------------------------------------------------
 
 const $ = s => document.querySelector(s);
 const escape = t => String(t ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
-// Icônes Feather (MIT), livrées avec la page (web/vendor/feather.min.js).
+// Feather icons (MIT), shipped with the page (web/vendor/feather.min.js).
 const icon = name => (feather.icons[name] || feather.icons.link).toSvg({ class: "icon", "aria-hidden": "true" });
 const NAMES_ICONS = Object.keys(feather.icons);
 
-// Page affichée dans le cadre de l'extension firefox/extension (nouvel onglet à barre d'adresse vide) :
-// les liens ouvrent l'onglet entier, pas le cadre.
+// Page shown in the frame of the firefox/extension extension (new tab with an empty address bar):
+// the links open in the whole tab, not in the frame.
 if (window.top !== window) document.head.append(Object.assign(document.createElement("base"), { target: "_top" }));
 
 async function post(path, body) {
@@ -23,18 +23,18 @@ async function post(path, body) {
   return d;
 }
 
-let R = null;  // réglages : { modules: [...], fond: {...}, css }
+let R = null;  // settings: { modules: [...], background: {...}, css }
 
-// Types de modules : ceux du cœur plus bas, les autres déclarés par le page.js de leur module.
+// Module types: those of the core below, the others declared by the page.js of their module.
 // Onglet.module({ type, nom, tailles: [min, max], defaut: { taille, reglages }, rendre(el, reglages, module),
-//   reglages(module) : HTML du panneau, saisie(cible, module), actions: { nom: (bouton, module) => … },
-//   charger() : avant le premier affichage, pret() : après. })
-// Un type absent garde ses réglages et n'est simplement pas affiché.
+//   settings(module): HTML of the panel, input(target, module), actions: { name: (button, module) => … },
+//   load(): before the first display, ready(): after. })
+// A missing type keeps its settings and is simply not shown.
 const TYPES_MODULES = {};
 const Tab = { module(d) { TYPES_MODULES[d.type] = d; } };
 const nameType = type => TYPES_MODULES[type]?.name || `${type} (module absent)`;
 const sizesType = type => TYPES_MODULES[type]?.sizes || [9, 40];
-const MODULES_FIXED = ["photo-details", "photo-commands"];  // ni ajoutés ni supprimés, seulement masqués
+const MODULES_FIXED = ["photo-details", "photo-commands"];  // neither added nor deleted, only hidden
 
 function displayErrorModule(el, text) {
   const z = el.querySelector(".error-ai");
@@ -42,12 +42,12 @@ function displayErrorModule(el, text) {
   z.textContent = text || "";
 }
 
-// --- Affichage des modules ----------------------------------------------------------------------
+// --- Display of the modules ----------------------------------------------------------------------
 
 const RENDERED = {
   supervision(el) {
-    // Un clic sur une ligne de contrôle ouvre sa bulle de détail (ex. quels dépôts git) ; ailleurs dans la
-    // zone, le tableau de bord (pas en édition, ni sur le bouton ⟳ ou les poignées).
+    // A click on a check row opens its detail bubble (for example which git repositories); elsewhere in the
+    // zone, the dashboard (not while editing, nor on the ⟳ button or the handles).
     el.addEventListener("click", ev => {
       if (document.body.classList.contains("editing") || ev.target.closest("button, .handle-sup")) return;
       const row = ev.target.closest(".check[data-key]");
@@ -62,7 +62,7 @@ const RENDERED = {
     });
     updateSupervision(el);
   },
-  // Les éléments existent une fois pour toutes (événements branchés au démarrage) : le module les accueille.
+  // The elements exist once and for all (events wired at startup): the module hosts them.
   "photo-details"(el) { el.append($("#toggle"), $("#credit"), $("#gestures")); },
   "photo-commands"(el) { el.append($("#photos")); },
 };
@@ -71,11 +71,11 @@ Tab.module({ type: "supervision", name: "Supervision", sizes: [10, 28], render: 
 Tab.module({ type: "photo-details", name: "Photo : informations", sizes: [10, 20], render: RENDERED["photo-details"], fallback: { size: 12, settings: {} } });
 Tab.module({ type: "photo-commands", name: "Photo : commandes", sizes: [10, 24], render: RENDERED["photo-commands"], fallback: { size: 14, settings: {} } });
 
-// Fond noir semi-transparent derrière le module (0 : aucun) ; la supervision en a un par défaut.
+// Semi-transparent black background behind the module (0: none); the supervision has one by default.
 const backgroundModule = m => m.background ?? (m.type === "supervision" ? 0.5 : 0);
 
-// Réglages d'avant le moteur de placement : alignement = zone ; modules photo ajoutés en tête de liste
-// (empilés contre le bord, sous la supervision).
+// Settings from before the placement engine: alignment = zone; photo modules added at the top of the list
+// (stacked against the edge, under the supervision).
 function completeSettings() {
   for (const m of R.modules) m.alignment ??= m.position;
   const missing = [["photo-details", "bottom-left", 12], ["photo-commands", "bottom-center", 14]]
@@ -88,7 +88,7 @@ function styleModule(el, m) {
   el.style.fontSize = `${m.size}px`;
   const background = backgroundModule(m);
   el.classList.toggle("with-background", background > 0);
-  if (background > 0) el.style.setProperty("--fond", background); else el.style.removeProperty("--fond");
+  if (background > 0) el.style.setProperty("--background", background); else el.style.removeProperty("--background");
   el.classList.toggle("no-blur", m.background_blur === false);
 }
 
@@ -102,7 +102,7 @@ function createModule(m) {
 
 const elementModule = m => document.querySelector(`#scene .module[data-id="${CSS.escape(m.id)}"]`);
 
-// Réglage propre à un module : lui seul est redessiné, les autres ne bougent pas.
+// Setting of a single module: only it is redrawn, the others do not move.
 function redrawModule(m) {
   const old = elementModule(m), type = TYPES_MODULES[m.type];
   if (!old || !type) return;
@@ -114,7 +114,7 @@ function redrawModule(m) {
   placeSoon();
 }
 
-// reutiliser : les modules déjà affichés gardent leur élément et leur contenu, ils sont seulement replacés.
+// reuse: the modules already shown keep their element and their content, they are only placed again.
 function displayModules(reuse = false) {
   completeSettings();
   const previous = new Map(reuse ? [...document.querySelectorAll("#scene .module")].map(e => [e.dataset.id, e]) : []);
@@ -135,7 +135,7 @@ function displayModules(reuse = false) {
       scene.append(anchor);
     }
     anchor.append(el);
-    // Les modules photo accueillent des éléments remis en réserve plus haut : ils les reprennent, sans rien recharger.
+    // The photo modules host elements put back in reserve above: they take them back, without reloading anything.
     if (!resumed || MODULES_FIXED.includes(m.type)) type.render(el, m.settings || {}, m);
     observer.observe(el);
   }
@@ -148,13 +148,13 @@ function displayModules(reuse = false) {
 }
 
 // --- Moteur de placement --------------------------------------------------------------------------
-// Chaque groupe (.ancre : modules de même zone et même alignement) vise son point d'ancrage : coin,
-// milieu de bord ou centre de sa zone (un tiers de la fenêtre). Empilement : contre le bord d'ancrage
-// (haut : vers le bas ; bas : vers le haut) ; au milieu, le premier module est centré et les suivants
-// dessous. Les groupes sont posés un par un, par priorité (rang dans la liste des modules ; roue crantée
-// et cadenas d'abord) : à leur place si elle est libre, sinon à la place libre la plus proche, bord à bord
-// avec ceux déjà posés et dans la fenêtre. Sans place libre, le groupe rétrécit en hauteur (défilement)
-// jusqu'à HAUTEUR_MIN ; en dernier recours il chevauche.
+// Each group (.anchor: modules of the same zone and alignment) aims at its anchor point: corner,
+// middle of an edge or center of its zone (a third of the window). Stacking: against the anchoring edge
+// (top: downwards; bottom: upwards); in the middle, the first module is centered and the next ones
+// below. The groups are placed one by one, by priority (rank in the list of modules; gear wheel
+// and lock first): at their place when it is free, otherwise at the closest free place, edge to edge
+// with those already placed and within the window. Without free place, the group shrinks in height (scrolling)
+// down to HEIGHT_MIN; as a last resort it overlaps.
 
 const MARGIN = 10, GAP = 8, HEIGHT_MIN = 90, STEP = 10;
 const observer = new ResizeObserver(() => placeSoon());
@@ -177,8 +177,8 @@ function pointAnchor(position, alignment, W, H) {
 const overlap = (a, b) =>
   a.x < b.x + b.w + GAP && b.x < a.x + a.w + GAP && a.y < b.y + b.h + GAP && b.y < a.y + a.h + GAP;
 
-// Place libre la plus proche de (x0, y0) pour une boîte w × h : positions candidates bord à bord avec
-// les boîtes posées (et la position voulue), dans la fenêtre, sans chevauchement.
+// Closest free place to (x0, y0) for a w × h box: candidate positions edge to edge with
+// the placed boxes (and the wanted position), within the window, without overlap.
 function spotFree(x0, y0, w, h, placed, W, H) {
   const bound = (v, max) => Math.max(MARGIN, Math.min(v, max));
   const xs = [bound(x0, W - MARGIN - w)], ys = [bound(y0, H - MARGIN - h)];
@@ -207,7 +207,7 @@ function place() {
   for (const g of groups) {
     const { x, y, av, ah } = pointAnchor(g.dataset.position, g.dataset.alignment, W, H);
     const w = g.offsetWidth, hNatural = g.offsetHeight, first = g.firstElementChild?.offsetHeight || 0;
-    // Position voulue pour une hauteur h (le bord ou le centre d'ancrage reste au même endroit).
+    // Wanted position for a height h (the anchoring edge or center stays at the same place).
     const wanted = h => ({ x: ah === "left" ? x : ah === "right" ? x - w : x - w / 2,
                            y: av === "top" ? y : av === "bottom" ? y - h : y - Math.min(first, h) / 2 });
     let h = hNatural, spot = null;
@@ -228,16 +228,16 @@ function place() {
 // Supervision
 const LABELS = { ok: "tout va bien", unknown: "état unknown", warning: "à surveiller", critical: "à traiter" };
 
-// Réglages du module : niveau (global : pastille seule ; groupes ; problemes : groupes + contrôles à
-// regarder ; tout : tous les contrôles), masques (groupes non affichés, exclus aussi de l'état global),
-// discret (quand tout va bien, module réduit à une pastille « Supervision : tout va bien », sauf en
-// déplacement ; il n'est plus caché : on voit qu'il fonctionne), colonne (disposition verticale).
+// Settings of the module: level (global: dot only; groups; problems: groups + checks to
+// watch; all: all checks), hidden (groups not shown, also excluded from the overall state),
+// discret (when all is fine, module reduced to a dot « Supervision : tout va bien », except while
+// moving; it is no longer hidden: one sees that it works), column (vertical layout).
 const SEVERITY = { ok: 0, unknown: 1, warning: 2, critical: 3 };
-let lastState = null;  // pour la liste des groupes du panneau de réglages
+let lastState = null;  // for the list of groups of the settings panel
 
-// Valeur coupée seulement entre ses morceaux séparés par « , » (« 17 avertissement(s) » / « il y a
-// 20 h ») : pas de « 17 » seul en bout de ligne. Espaces insécables dans chaque morceau (des <span>
-// en nowrap se placent mal avec le retrait négatif des lignes) ; un morceau trop long reste sécable.
+// Value cut only between its pieces separated by "," (« 17 avertissement(s) » / « il y a
+// 20 h »): no "17" alone at the end of a line. Non-breaking spaces in each piece (<span>
+// in nowrap are badly placed with the negative indent of the rows); a piece that is too long stays breakable.
 const valueNonbreaking = v => String(v ?? "").split(", ")
   .map(m => escape(m.length > 40 ? m : m.replace(/ /g, " "))).join(", ");
 
@@ -245,9 +245,9 @@ const dotCheck = c =>
   `<span class="check" data-key="${escape(c.key)}" title="${escape(c.title)} : ${escape(c.value)}"><i class="dot ${c.state}"></i>${escape(c.title)}` +
   `<wbr><small>${valueNonbreaking(c.value)}</small></span>`;
 
-// Bulle de détail d'une pastille (clic sur sa ligne dans le module) : titre, valeur, détail complet tel
-// que le tableau de bord le montre (ex. la liste des dépôts git), heure de la mesure, lien vers le tableau
-// de bord. Une seule à la fois ; fermée par un clic ailleurs, Échap, le × ou un nouveau clic sur la ligne.
+// Detail bubble of a dot (click on its row in the module): title, value, complete detail as
+// the dashboard shows it (for example the list of git repositories), time of the measurement, link to the
+// dashboard. A single one at a time; closed by a click elsewhere, Escape, the × or a new click on the row.
 let bubbleSup = null;  // { el, cle, module }
 const checkOf = key => lastState?.groups.flatMap(g => g.checks).find(c => c.key === key);
 function closeBubbleSup() { bubbleSup?.el.remove(); bubbleSup = null; }
@@ -272,8 +272,8 @@ document.addEventListener("click", ev => { if (bubbleSup && !ev.target.closest("
 document.addEventListener("keydown", ev => { if (ev.key === "Escape" && bubbleSup) closeBubbleSup(); });
 addEventListener("resize", closeBubbleSup);
 
-// Une pastille par gravité (rouge : à traiter, orange : à surveiller, gris : état inconnu), avec son
-// nombre ; rien à regarder : « tout va bien » en vert.
+// One dot per severity (red: to handle, orange: to watch, grey: unknown state), with its
+// number; nothing to watch: « tout va bien » in green.
 function counters(toWatch) {
   const n = states => toWatch.filter(c => states.includes(c.state)).length;
   const items = [["critical", n(["critical", "offline"]), "à traiter"], ["warning", n(["warning", "slow"]), "à surveiller"],
@@ -282,23 +282,23 @@ function counters(toWatch) {
   return items.map(([state, num, label]) => `<span class="counter ${state}">${num} ${label}</span>`).join("");
 }
 
-// Bouton ⟳ : relance tous les contrôles (comme « Relancer les contrôles » de l'icône de la barre des
-// tâches) ; les résultats arrivent par le flux à mesure qu'ils tombent. La roue tourne 8 s.
+// ⟳ button: runs all the checks again (like « Relancer les contrôles » of the taskbar
+// icon); the results arrive through the stream as they come. The wheel spins for 8 s.
 async function rerunSupervision(el, button) {
   if (el._rerun) return;
-  el._rerun = true;  // le module est redessiné entre-temps : la roue y est remise
+  el._rerun = true;  // the module is redrawn meanwhile: the wheel is put back there
   button.classList.add("runs");
-  try { await fetch("/api/rerun", { method: "POST" }); } catch { /* service injoignable : le flux le dira */ }
+  try { await fetch("/api/rerun", { method: "POST" }); } catch { /* service unreachable: the stream will say so */ }
   await new Promise(r => setTimeout(r, 8000));
   el._rerun = false;
   updateSupervision(el, Events.opened ? lastState : undefined);
 }
 
-// Contenu d'une carte de groupe, en sous-zones comme le tableau de bord :
-// - contrôles avec « ligne » (invités) : un encadré par ligne, son état en tête, puis ses autres
+// Content of a group card, in sub-zones like the dashboard:
+// - checks with "row" (guests): one frame per row, its state first, then its others
 //   colonnes (sauvegarde, service…) en retrait ;
-// - contrôles avec « bloc » (Disques, Stockages…) : un intertitre par bloc, dans l'ordre d'apparition ;
-//   ceux sans bloc d'abord, sans intertitre.
+// - checks with "block" (Disks, Storages…): one subtitle per block, in order of appearance;
+//   those without block first, without subtitle.
 const worst = cs => cs.reduce((p, c) => SEVERITY[c.state] > SEVERITY[p] ? c.state : p, "ok");
 function group(cs, key) {
   const m = new Map();
@@ -324,8 +324,8 @@ function bodyCard(checks, onlyProblems = false) {
     cs.map(c => dotCheck(c)).join("") + "</div>").join("");
 }
 
-// Taille (poignées) et colonnes propres à chaque mode d'affichage de la supervision : en changeant de
-// mode, celles du mode quitté sont rangées dans « par_niveau », celles du mode choisi reprises (absentes :
+// Size (handles) and columns specific to each display mode of the supervision: when changing
+// mode, those of the mode left are stored in "by_level", those of the chosen mode taken back (absent:
 // automatiques).
 const SETTINGS_BY_LEVEL = ["width", "height_max", "column_width", "column_width_details",
   "columns_top", "columns_top_count", "columns_bottom", "columns_bottom_count"];
@@ -339,53 +339,53 @@ function changeLevel(r, level) {
   r.level = level;
 }
 
-// Modes de colonnes : auto (autant qu'il en tient, d'après la largeur de colonne), fixe (N colonnes
-// qui se partagent la largeur), une (une colonne, pas plus large que la largeur réglée), etendue (une
-// colonne sur toute la largeur).
-const MODES_COLUMNS = { auto: "Auto", fixed: "Nombre fixe", a: "Une colonne limitée", extent: "Une colonne étendue" };
+// Column modes: auto (as many as fit, by the column width), fixed (N columns sharing the width),
+// one (a single column, no wider than the set width), wide (a single
+// column over the whole width).
+const MODES_COLUMNS = { auto: "Auto", fixed: "Nombre fixe", one: "Une colonne limitée", wide: "Une colonne étendue" };
 function gridColumns(mode, count, width) {
   if (mode === "fixed") return `repeat(${count || 2}, minmax(0, 1fr))`;
-  if (mode === "a") return `minmax(0, ${width}em)`;
-  if (mode === "extent") return "minmax(0, 1fr)";
+  if (mode === "one") return `minmax(0, ${width}em)`;
+  if (mode === "wide") return "minmax(0, 1fr)";
   return `repeat(auto-fill, minmax(min(100%, ${width}em), 1fr))`;
 }
 function fieldColumns(r, where, label, keyWidth, fallback, min, max) {
-  const mode = r[`colonnes_${where}`] || "auto", widthUnused = mode === "fixed" || mode === "extent";
+  const mode = r[`columns_${where}`] || "auto", widthUnused = mode === "fixed" || mode === "wide";
   return field(label, `<div class="row">
-      <select data-setting="colonnes_${where}">${Object.entries(MODES_COLUMNS).map(([v, n]) =>
+      <select data-setting="columns_${where}">${Object.entries(MODES_COLUMNS).map(([v, n]) =>
         `<option value="${v}"${mode === v ? " selected" : ""}>${n}</option>`).join("")}</select>
-      ${mode === "fixed" ? `<input type="number" min="2" max="8" data-setting="colonnes_${where}_nombre" value="${r[`colonnes_${where}_nombre`] || 2}" style="width:4.5em">` : ""}
+      ${mode === "fixed" ? `<input type="number" min="2" max="8" data-setting="columns_${where}_count" value="${r[`columns_${where}_count`] || 2}" style="width:4.5em">` : ""}
     </div>
     <label class="${widthUnused ? "grey" : ""}">Largeur de colonne : <span>${r[keyWidth] || fallback} car.</span></label>
     <input type="range" min="${min}" max="${max}" step="1" data-setting="${keyWidth}" value="${r[keyWidth] || fallback}" ${widthUnused ? "disabled" : ""}>`);
 }
 
-let resizeSup = false;  // poignée tirée : pas de rafraîchissement du module (il recréerait la poignée)
+let resizeSup = false;  // handle being pulled: no refresh of the module (it would recreate the handle)
 
-// etat : celui poussé par le flux ; absent, il est lu ; null : service injoignable.
+// state: the one pushed by the stream; absent, it is read; null: service unreachable.
 async function updateSupervision(el, state) {
   if (resizeSup) return;
   const r = R.modules.find(m => m.id === el.dataset.id)?.settings || {};
   const level = r.level || "groups", hidden = r.hidden || [];
-  // Taille réglée aux poignées (verrou ouvert) : la largeur fixe le nombre de colonnes, la hauteur
-  // suit le contenu jusqu'à la hauteur maximale (au-delà, défilement). Ancien réglage « En colonne »
-  // gardé tant qu'aucune largeur n'est choisie.
+  // Size set with the handles (lock open): the width sets the number of columns, the height
+  // follows the content up to the maximum height (beyond, scrolling). Old « En colonne » setting
+  // kept as long as no width is chosen.
   el.classList.toggle("column", !!r.column && !r.width);
   el.classList.toggle("sized", !!r.width);
-  // Colonnes des groupes (en haut) et des contrôles à regarder (en bas) : mode et largeur réglés au panneau.
-  el.style.setProperty("--grille-haut", gridColumns(r.columns_top, r.columns_top_count, r.column_width || 10));
-  el.style.setProperty("--grille-bas", gridColumns(r.columns_bottom, r.columns_bottom_count, r.column_width_details || 12));
+  // Columns of the groups (top) and of the checks to watch (bottom): mode and width set in the panel.
+  el.style.setProperty("--grid-top", gridColumns(r.columns_top, r.columns_top_count, r.column_width || 10));
+  el.style.setProperty("--grid-bottom", gridColumns(r.columns_bottom, r.columns_bottom_count, r.column_width_details || 12));
   el.style.width = r.width ? `${r.width}px` : "";
-  // Hauteur maximale portée par le contenu (qui défile), pas par le cadre (qui garde ses poignées).
-  el.style.setProperty("--hauteur-max", r.height_max ? `${r.height_max}px` : "none");
+  // Maximum height carried by the content (which scrolls), not by the frame (which keeps its handles).
+  el.style.setProperty("--height-max", r.height_max ? `${r.height_max}px` : "none");
   const cards = level === "everything" || level === "cards_problems";
   el.classList.toggle("detailed", cards);
   try {
     const e = state === undefined ? await (await fetch("/api/state")).json() : state;
     if (!e) throw new Error("service injoignable");
     lastState = e;
-    // Contrôles marqués « onglet = false » (ex. réseau du PC, déjà dit par la pastille de connexion)
-    // retirés ; état de chaque groupe recalculé sans eux.
+    // Checks marked "tab = false" (for example network of the PC, already told by the connection dot)
+    // removed; state of each group computed again without them.
     const groups = e.groups.filter(g => !hidden.includes(g.name)).map(g => {
       const checks = g.checks.filter(c => c.tab !== false);
       return { ...g, checks, state: checks.reduce((p, c) => SEVERITY[c.state] > SEVERITY[p] ? c.state : p, "ok") };
@@ -393,15 +393,15 @@ async function updateSupervision(el, state) {
     const toWatch = groups.flatMap(g => g.checks).filter(c => c.state !== "ok");
     const global = groups.reduce((worst, g) => SEVERITY[g.state] > SEVERITY[worst] ? g.state : worst, "ok");
     const num = toWatch.length;
-    // Discret et rien à regarder : une seule ligne, pastille verte, à sa taille naturelle.
+    // Discreet and nothing to watch: a single line, green dot, at its natural size.
     const reduced = !!r.discret && !num && !document.body.classList.contains("editing");
     el.classList.toggle("reduced", reduced);
     if (reduced) {
       el.classList.remove("sized", "detailed", "column");
       el.style.width = "";
     }
-    // En-tête façon tableau de bord (logo teinté de l'état général, titre, compteur en pastille), sauf
-    // en « État global seul » (ou réduit) qui garde sa ligne simple.
+    // Header like the dashboard (logo tinted with the overall state, title, counter in a dot), except
+    // in « État global seul » (or reduced) which keeps its simple line.
     let html = level === "global" || reduced
       ? `<span class="global"><i class="dot ${global}"></i>Supervision : ${num ? num + " à regarder" : "tout va bien"}</span>`
       : `<span class="global header-sup"><span class="logo-sup ${global}">${icon("activity")}</span>` +
@@ -412,9 +412,9 @@ async function updateSupervision(el, state) {
     }
     if (level === "problems" && num) html += `<div class="details">${toWatch.map(dotCheck).join("")}</div>`;
     if (cards && !reduced) {
-      // Une carte par groupe, avec sa grande icône (logos Proxmox, Syncthing…). « Cartes et
-      // contrôles à regarder » : toutes les cartes, mais dedans seulement les contrôles qui ne sont pas
-      // au vert, avec leur intertitre de bloc ou leur invité.
+      // One card per group, with its large icon (Proxmox, Syncthing logos…). « Cartes et
+      // contrôles à regarder »: all the cards, but inside only the checks that are not
+      // green, with their block subtitle or their guest.
       html += `<div class="details cards">${groups.map(g => [g, bodyCard(g.checks, level === "cards_problems")]).map(([g, body]) =>
         `<div class="group ${g.state}${body ? "" : " vide"}"><span class="name-group">` +
         `${svgLargeIcon(g.icon) ? `<span class="icon-group">${svgLargeIcon(g.icon)}</span>` : ""}` +
@@ -439,8 +439,8 @@ async function updateSupervision(el, state) {
   }
 }
 
-// « Tout afficher » en colonnes : une carte par groupe, empilées sans trous (chaque carte occupe autant
-// de rangées de 4 px que sa hauteur). Recalculé quand la largeur change (poignées, fenêtre).
+// « Tout afficher » in columns: one card per group, stacked without holes (each card takes as many
+// rows of 4 px as its height). Computed again when the width changes (handles, window).
 function stackCards(el) {
   const d = el.querySelector(".details.cards");
   el._observer?.disconnect();
@@ -456,10 +456,10 @@ function stackCards(el) {
   el._observer.observe(d);
 }
 
-// Poignées (verrou ouvert seulement), un geste chacune : milieu du bord droit → largeur ; milieu du
-// bord haut (tirer vers le haut) ou du bas (vers le bas) → hauteur maximale, montrée par un trait en pointillés qui suit la souris, même au-delà du contenu (place
-// prévue pour les jours où il y a plus de pastilles). Jusqu'au bord de l'écran : hauteur libre.
-// Double-clic : largeur et hauteur automatiques.
+// Handles (lock open only), one gesture each: middle of the right edge → width; middle of the
+// top edge (pull up) or of the bottom one (down) → maximum height, shown by a dotted line that follows the mouse, even beyond the content (room
+// planned for the days with more dots). Up to the edge of the screen: free height.
+// Double-click: automatic width and height.
 function handlesSupervision(el) {
   for (const direction of ["width", "top", "bottom"]) {
     const p = document.createElement("span");
@@ -501,20 +501,20 @@ function handlesSupervision(el) {
           return;
         }
         const h = Math.round(direction === "bottom" ? h0 + e.clientY - y0 : h0 - (e.clientY - y0));
-        if (!m.settings.width) {  // la hauteur maximale suppose une largeur fixée : on garde l'actuelle
+        if (!m.settings.width) {  // the maximum height assumes a fixed width: the current one is kept
           m.settings.width = Math.round(l0);
           el.classList.add("sized");
           el.classList.remove("column");
           el.style.width = `${m.settings.width}px`;
         }
         const free = direction === "bottom" ? e.clientY > innerHeight - 12 : e.clientY < 12;
-        if (free) { delete m.settings.height_max; el.style.setProperty("--hauteur-max", "none"); tag.textContent = "hauteur libre"; }
+        if (free) { delete m.settings.height_max; el.style.setProperty("--height-max", "none"); tag.textContent = "hauteur libre"; }
         else {
           m.settings.height_max = Math.max(60, h);
-          el.style.setProperty("--hauteur-max", `${m.settings.height_max}px`);
+          el.style.setProperty("--height-max", `${m.settings.height_max}px`);
           tag.textContent = `hauteur max ${m.settings.height_max} px`;
         }
-        // Trait à la hauteur choisie, compté depuis le bord opposé du contenu (il suit la souris).
+        // Line at the chosen height, counted from the opposite edge of the content (it follows the mouse).
         const y = free ? e.clientY : direction === "bottom" ? r1.top + Math.max(60, h) : r1.bottom - Math.max(60, h);
         marker.style.top = `${y - el.getBoundingClientRect().top}px`;
         placeSoon();
@@ -533,7 +533,7 @@ function handlesSupervision(el) {
     });
     el.append(p);
   }
-  // Verrou ouvert : rappel de la hauteur maximale en vigueur, sous la zone.
+  // Lock open: reminder of the maximum height in force, under the zone.
   const r = R.modules.find(x => x.id === el.dataset.id)?.settings || {};
   const info = document.createElement("span");
   info.className = "info-height";
@@ -541,19 +541,19 @@ function handlesSupervision(el) {
   el.append(info);
 }
 
-// État des contrôles poussé par le service (flux.js) : à l'ouverture de l'onglet, puis à chaque changement.
+// State of the checks pushed by the service (events.js): when the tab opens, then on each change.
 function ifVisible(f) { return () => { if (document.visibilityState === "visible") f(); }; }
 Events.subscribe("state", e => { document.querySelectorAll(".mod-supervision").forEach(el => updateSupervision(el, e)); }, "/api/state");
 
 // --- Photo de fond -------------------------------------------------------------------------------
-// L'ancienne photo disparaît aussitôt (fond noir + roue) ; en cas d'échec, nouvel essai toutes les 10 s,
-// et tout de suite quand la connexion revient. La photo suivante est préchargée.
+// The old photo disappears right away (black background + wheel); on failure, new attempt every 10 s,
+// and right away when the connection comes back. The next photo is preloaded.
 
 let photoWanted = null, trial = null, pause = false;
 
-// Comme Tabliss : largeur = écran × densité de pixels, entre 1920 et 3840, arrondie au multiple de 240
-// supérieur, qualité 85. Mêmes paramètres que tous les utilisateurs de Tabliss : photos souvent déjà
-// prêtes dans le cache d'Unsplash, donc plus rapides.
+// Like Tabliss: width = screen × pixel density, between 1920 and 3840, rounded up to the multiple of 240,
+// quality 85. Same parameters as all the users of Tabliss: photos often already
+// ready in the cache of Unsplash, so faster.
 function urlScreen(photo) {
   if (!photo.resizable) return photo.url;
   const w = Math.ceil(Math.min(3840, Math.max(1920, innerWidth * devicePixelRatio)) / 240) * 240;
@@ -561,17 +561,17 @@ function urlScreen(photo) {
 }
 
 function loadPhoto(url) {
-  if (url === photoWanted && !document.body.classList.contains("no-photo")) return;  // déjà affichée
+  if (url === photoWanted && !document.body.classList.contains("no-photo")) return;  // already shown
   photoWanted = url;
   clearTimeout(trial);
-  const waiting = setTimeout(() => {  // pas de passage au noir si la photo arrive vite (cache)
+  const waiting = setTimeout(() => {  // no fading to black when the photo arrives quickly (cache)
     document.body.classList.add("no-photo");
     $("#loading").hidden = false;
   }, 150);
   const pre = new Image();
   pre.onload = () => {
     clearTimeout(waiting);
-    if (url !== photoWanted) return;  // une autre photo a été demandée entre-temps
+    if (url !== photoWanted) return;  // another photo was asked for meanwhile
     $("#photo").style.backgroundImage = `url("${url}")`;
     document.body.classList.remove("no-photo");
     $("#loading").hidden = true;
@@ -600,7 +600,7 @@ async function preload() {
   } catch {}
 }
 
-// Réponse du serveur : { photo, pause, precedente } (voir supervision/fonds.py).
+// Response of the server: { photo, pause, previous } (see statusdots/backgrounds.py).
 function background(f) {
   const img = f && f.photo;
   $("#photos").hidden = !f;
@@ -615,11 +615,11 @@ function background(f) {
   updateGestures(f);
   if (!img) return;
   loadPhoto(urlScreen(img));
-  // « Photo » → page de la photo, nom → page de l'artiste, puis la description.
+  // « Photo » → page of the photo, name → page of the artist, then the description.
   const credit = $("#credit");
   const link = (url, text) => url ? `<a href="${escape(url)}">${escape(text)}</a>` : escape(text);
   if (img.source === "Locale") {
-    // Image déposée à la main, ou favori téléchargé (crédit gardé dans son fichier .json).
+    // Image dropped by hand, or downloaded favourite (credit kept in its .json file).
     credit.innerHTML = img.credit
       ? `${link(img.photo_link, "Photo")}, ${link(img.author_link, img.credit)} · image locale${img.title ? ` · ${escape(img.title)}` : ""}`
       : `Image locale · ${escape(img.name || img.title)}`;
@@ -627,19 +627,19 @@ function background(f) {
     credit.innerHTML = `${link(img.photo_link, "Photo")}, ${link(img.author_link, img.credit)}, ` +
       `${link(img.source_link, "Unsplash")}${img.title ? ` · ${escape(img.title)}` : ""}`;
   } else {
-    // Bing : le crédit contient déjà la description et le photographe (« Lieu (© Auteur/Agence) »).
+    // Bing: the credit already contains the description and the photographer (« Lieu (© Auteur/Agence) »).
     credit.innerHTML = `${link(img.photo_link, "Photo")}, Bing · ${escape(img.credit)}`;
   }
 }
 
-// --- Favori, « ne plus voir » / supprimer, photos exclues ----------------------------------------------
+// --- Favourite, "do not show again" / delete, excluded photos ----------------------------------------------
 
 let photoCurrent = null;
 
 function updateGestures(f) {
   const img = f && f.photo;
   photoCurrent = img || null;
-  $("#gestures").hidden = !img || !img.id;  // anciennes photos sans identifiant : pas de geste possible
+  $("#gestures").hidden = !img || !img.id;  // old photos without identifier: no gesture possible
   if (!img) return;
   const local = img.source === "Locale";
   const favorite = $("#favorite"), exclude = $("#exclude");
@@ -709,11 +709,11 @@ function applyBackgroundSettings() {
   $("#veil").style.opacity = f.darken ?? 0.2;
   $("#photo").style.filter = f.blur ? `blur(${f.blur}px)` : "";
   $("#photo").classList.toggle("blur", !!f.blur);
-  document.documentElement.style.setProperty("--largeur-credit", `${f.credit_width || 420}px`);
+  document.documentElement.style.setProperty("--credit-width", `${f.credit_width || 420}px`);
 }
 
-// Largeur de la légende réglée à la poignée (cadenas ouvert) : la taille posée par le navigateur devient le réglage.
-// La poignée (coin bas droit) ne doit pas lancer le déplacement du module.
+// Width of the caption set with the handle (lock open): the size set by the browser becomes the setting.
+// The handle (bottom right corner) must not start moving the module.
 $("#credit").addEventListener("mousedown", ev => {
   const r = ev.currentTarget.getBoundingClientRect();
   if (unlocked && ev.clientX > r.right - 18 && ev.clientY > r.bottom - 18) ev.currentTarget.closest(".module").draggable = false;
@@ -734,7 +734,7 @@ async function changePhoto(action) {
 for (const action of ["previous", "pause", "next"]) {
   document.getElementById(action).addEventListener("click", () => changePhoto(action));
 }
-// Nouvelle photo sur un onglet resté ouvert, seulement s'il est visible et hors pause.
+// New photo on a tab left open, only when it is visible and not paused.
 setInterval(() => {
   const minutes = R?.background?.change_minutes;
   if (!minutes || pause || document.visibilityState !== "visible") return;
@@ -744,8 +744,8 @@ setInterval(() => {
   }
 }, 30000);
 
-// --- Déplacement des modules (cadenas) -------------------------------------------------------------
-// Déverrouillé : glisser un module vers l'une des 9 zones ; l'endroit du dépôt dans la zone donne son alignement.
+// --- Moving the modules (lock) -------------------------------------------------------------
+// Unlocked: drag a module to one of the 9 zones; where it is dropped in the zone gives its alignment.
 
 let unlocked = false;
 
@@ -759,9 +759,9 @@ function updateLock() {
   placeGears();
 }
 
-// --- Roue ⚙ de chaque module (verrou ouvert) et fenêtre flottante de ses réglages ----------------------
-// La roue se place au-dessus du module s'il y a la place, sinon dessous, à gauche ou à droite. Un clic
-// ouvre une fenêtre déplaçable (par son en-tête) avec seulement les réglages de ce module.
+// --- ⚙ gear of each module (lock open) and floating window of its settings ----------------------
+// The gear goes above the module when there is room, otherwise below, left or right. A click
+// opens a movable window (by its header) with only the settings of this module.
 let popupModule = null;
 
 function placeGears() {
@@ -795,8 +795,8 @@ function openPopup(id, near) {
   const p = $("#popup-module");
   p.hidden = false;
   drawPopup();
-  // Dernière position où la fenêtre a été posée, si la fenêtre du navigateur a la même largeur ;
-  // sinon, près de la roue.
+  // Last position where the window was placed, when the browser window has the same width;
+  // otherwise, near the gear.
   let memo = null;
   try { memo = JSON.parse(localStorage.getItem("tab-popup-position") || "null"); } catch { /* stockage indisponible */ }
   const w = p.offsetWidth, h = p.offsetHeight;
@@ -819,7 +819,7 @@ function drawPopup() {
       <button class="small" data-action="close-popup" title="Fermer">${icon("x")}</button></div>
     <div class="body-popup"><div class="card" data-module="${m.id}">${fieldsModule(m)}</div></div>`;
   p.querySelector(".body-popup").scrollTop = scrolling;
-  // Déplacement par l'en-tête
+  // Moving by the header
   const head = p.querySelector(".head-popup");
   head.addEventListener("pointerdown", ev => {
     if (ev.target.closest("button")) return;
@@ -856,17 +856,17 @@ document.addEventListener("dragstart", ev => {
   ev.dataTransfer.effectAllowed = "move";
   ev.dataTransfer.setData("text/plain", drag);
 });
-// Aussi appelée au dépôt et au verrouillage : après un dépôt, les modules sont redessinés, l'élément
-// glissé n'existe plus et « dragend » n'arrive pas.
+// Also called on drop and on locking: after a drop, the modules are redrawn, the dragged
+// element no longer exists and "dragend" does not arrive.
 function endDrag() {
   document.querySelectorAll(".moved, .hover").forEach(e => e.classList.remove("moved", "hover"));
   $("#marker").hidden = true;
   drag = null;
 }
 document.addEventListener("dragend", endDrag);
-// Le point de dépôt donne la zone (tiers de la fenêtre) et l'alignement (tiers de la zone), montré par
-// #repere. Le module déplacé passe en tête de liste : posé en premier, il prend la place visée et ce
-// sont les autres qui se décalent (en haut de sa pile s'il rejoint d'autres modules au même endroit).
+// The drop point gives the zone (third of the window) and the alignment (third of the zone), shown by
+// #marker. The moved module goes to the top of the list: placed first, it takes the targeted place and
+// the others move (at the top of its stack when it joins other modules at the same place).
 const NAMES_V = ["top", "middle", "bottom"], NAMES_H = ["left", "center", "right"];
 function targetRepo(ev) {
   const W = innerWidth, H = innerHeight;
@@ -891,7 +891,7 @@ document.addEventListener("drop", ev => {
   endDrag();
   change(true);
 });
-// Pendant l'édition, les clics ne suivent pas les liens.
+// While editing, the clicks do not follow the links.
 document.addEventListener("click", ev => {
   if (unlocked && ev.target.closest(".module")) ev.preventDefault();
 }, true);
@@ -900,16 +900,16 @@ document.addEventListener("click", ev => {
 
 let timerBackup = null;
 
-// structure : la liste des modules a changé (ajout, suppression, ordre) → le panneau est redessiné.
+// structure: the list of modules changed (addition, deletion, order) → the panel is redrawn.
 function change(structure = false, module = null) {
   module && !structure ? redrawModule(module) : displayModules(true);
   if (module && structure) redrawModule(module);
   if (structure && !$("#panel").hidden) drawPanel();
-  if (structure) drawPopup();  // fenêtre de réglages d'un module (ex. lien monté) : elle aussi à jour
+  if (structure) drawPopup();  // settings window of a module (for example link moved up): updated too
   saveSoon();
 }
 
-let savePending = false;   // modification pas encore enregistrée : les réglages reçus attendent
+let savePending = false;   // change not saved yet: the received settings wait
 
 function saveSoon() {
   clearTimeout(timerBackup);
@@ -920,8 +920,8 @@ function saveSoon() {
   }, 400);
 }
 
-// Réglages enregistrés depuis un autre onglet (flux, sujet « onglet ») : appliqués ici, sauf pendant une
-// modification dans cet onglet (cadenas ouvert, panneau ou fenêtre de module ouverts, enregistrement en attente).
+// Settings saved from another tab (stream, "tab" topic): applied here, except during a
+// change in this tab (lock open, panel or module window open, save pending).
 function settingsReceived(d) {
   if (!d || !R) return;
   if (savePending || document.body.classList.contains("editing")
@@ -929,13 +929,13 @@ function settingsReceived(d) {
   const before = R, json = JSON.stringify(before);
   R = structuredClone(d.settings);
   completeSettings();
-  if (JSON.stringify(R) === json) { R = before; return; }     // rien de neuf (ou notre propre enregistrement)
+  if (JSON.stringify(R) === json) { R = before; return; }     // nothing new (or our own save)
   displayModules(true);
   applyBackgroundSettings();
 }
 
-// Réglage du fond changé (source, collection, bascule) : enregistrer d'abord, pour que le service
-// tire la photo suivante avec les nouveaux réglages.
+// Background setting changed (source, collection, switch): save first, so that the service
+// draws the next photo with the new settings.
 async function saveThenChangePhoto() {
   clearTimeout(timerBackup);
   displayModules(true);
@@ -944,7 +944,7 @@ async function saveThenChangePhoto() {
   changePhoto("next");
 }
 
-// Bascule en ligne / locales (bas gauche), désactivée si la source est « locales » ou « aucun ».
+// Online / local switch (bottom left), disabled when the source is "local" or "none".
 function updateToggle() {
   const f = R.background, blocked = f.source === "local" || f.source === "none";
   const mode = f.source === "local" ? "local" : f.mode || "remote";
@@ -960,11 +960,11 @@ document.querySelectorAll("#toggle button").forEach(b => b.addEventListener("cli
   saveThenChangePhoto();
 }));
 
-// --- Panneau de réglages -------------------------------------------------------------------------
+// --- Settings panel -------------------------------------------------------------------------
 
 const POSITIONS = ["top-left", "top-center", "top-right", "middle-left", "middle-center",
                    "middle-right", "bottom-left", "bottom-center", "bottom-right"];
-const openedItems = new Set();  // modules dont les réglages sont dépliés
+const openedItems = new Set();  // modules whose settings are expanded
 
 function field(tag, html, hint = "") {
   return `<label>${tag}</label>${html}${hint ? `<p class="hint">${hint}</p>` : ""}`;
@@ -1055,9 +1055,9 @@ function drawPanel() {
   });
 }
 
-// --- Changement d'emplacement des données ou des images --------------------------------------------
-// 1. sélecteur de dossiers de Windows (ouvert par le service) ; 2. analyse du dossier choisi ; 3. choix
-// proposé selon son contenu ; 4. le service applique puis redémarre, la page se recharge.
+// --- Change of location of the data or of the images --------------------------------------------
+// 1. Windows folder picker (opened by the service); 2. analysis of the chosen folder; 3. choice
+// offered by its content; 4. the service applies then restarts, the page reloads.
 
 async function chooseLocation(card) {
   const what = card.dataset.location, zone = card.querySelector(".choice");
@@ -1098,7 +1098,7 @@ async function applyLocation(card, action) {
   try {
     const r = await post("/api/data/apply", { what, path: zone.dataset.path, action });
     zone.innerHTML = `<p class="hint">${escape(r.message)}<br>Redémarrage du service…</p>`;
-    // Le service revient en quelques secondes : on recharge la page dès qu'il répond.
+    // The service comes back in a few seconds: the page reloads as soon as it answers.
     await new Promise(ok => setTimeout(ok, 1500));
     for (let i = 0; i < 40; i++) {
       try { await fetch("/api/data"); location.reload(); return; } catch { await new Promise(ok => setTimeout(ok, 1000)); }
@@ -1167,7 +1167,7 @@ function moduleOf(el) {
   return card && R.modules.find(m => m.id === card.dataset.module);
 }
 
-// Saisie : appliquée tout de suite à la page, sans redessiner le panneau (le curseur reste en place).
+// Input: applied right away to the page, without redrawing the panel (the cursor stays in place).
 for (const target of [$("#panel"), $("#popup-module")]) target.addEventListener("input", ev => {
   const t = ev.target, m = moduleOf(t);
   const value = t.type === "checkbox" ? t.checked : t.type === "range" || t.type === "number" ? Number(t.value) : t.value;
@@ -1187,7 +1187,7 @@ for (const target of [$("#panel"), $("#popup-module")]) target.addEventListener(
     m[t.dataset.field] = value;
     if (tag) tag.textContent = t.dataset.field === "background" ? `${Math.round(value * 100)} %` : `${value} px`;
     const el = t.dataset.field === "active" ? null : elementModule(m);
-    if (el) { styleModule(el, m); placeSoon(); saveSoon(); }   // taille, fond, flou : rien à reconstruire
+    if (el) { styleModule(el, m); placeSoon(); saveSoon(); }   // size, background, blur: nothing to rebuild
     else change();
   } else if (t.dataset.setting === "level" && m) {
     changeLevel(m.settings, value);
@@ -1209,7 +1209,7 @@ for (const target of [$("#panel"), $("#popup-module")]) target.addEventListener(
   }
 });
 
-// Collection Unsplash modifiée : nouvelle photo une fois la saisie terminée.
+// Unsplash collection changed: new photo once the input is over.
 for (const target of [$("#panel"), $("#popup-module")]) target.addEventListener("change", ev => {
   if (ev.target.dataset.background === "collection") saveThenChangePhoto();
 });
@@ -1255,7 +1255,7 @@ for (const target of [$("#panel"), $("#popup-module")]) target.addEventListener(
   if (a === "export") {
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([JSON.stringify(R, null, 2)], { type: "application/json" }));
-    link.download = `nouvel-onglet-${new Date().toISOString().slice(0, 10)}.json`;
+    link.download = `new-tab-${new Date().toISOString().slice(0, 10)}.json`;
     link.click();
     return;
   }
@@ -1285,14 +1285,14 @@ $("#open-settings").addEventListener("click", () => {
   p.hidden = !p.hidden;
   if (!p.hidden) drawPanel();
 });
-// Un clic hors du panneau le ferme. Un clic dans le panneau peut le redessiner : l'élément cliqué n'est
-// alors plus dans la page (isConnected), ce n'est pas un clic à l'extérieur.
+// A click outside the panel closes it. A click in the panel can redraw it: the clicked element is
+// then no longer in the page (isConnected), this is not a click outside.
 document.addEventListener("click", ev => {
   const p = $("#panel");
   if (p.hidden || !ev.target.isConnected || ev.target.closest("#panel, #open-settings, #choice-icon")) return;
   p.hidden = true;
 });
-// Même chose pour la fenêtre flottante des réglages d'un module (sa roue l'ouvre sans passer par ici).
+// Same thing for the floating settings window of a module (its gear opens it without going through here).
 document.addEventListener("click", ev => {
   const p = $("#popup-module");
   if (p.hidden || !ev.target.isConnected || ev.target.closest("#popup-module, .gear-module, #choice-icon")) return;
@@ -1303,14 +1303,14 @@ document.addEventListener("keydown", ev => {
   if (ev.key === "Escape") for (const s of ["#panel", "#choice-icon", "#win-exclusions", "#popup-module"]) $(s).hidden = true;
 });
 
-// --- Démarrage ------------------------------------------------------------------------------------
+// --- Startup ------------------------------------------------------------------------------------
 
-// Fichiers page.js et page.css des modules actifs ; un fichier qui ne se charge pas n'empêche pas la page de s'afficher.
+// page.js and page.css files of the active modules; a file that does not load does not prevent the page from showing.
 async function loadModulesPage() {
   const pages = await fetch("/api/tab/pages").then(r => r.json());
   const load = (el, parent) => new Promise(ok => { el.onload = el.onerror = ok; parent(el); });
   await Promise.all(pages.filter(p => p.css).map(p => load(Object.assign(document.createElement("link"), { rel: "stylesheet", href: p.css }),
-                                                              el => $("#custom-css").before(el))));     // le CSS personnalisé reste le dernier
+                                                              el => $("#custom-css").before(el))));     // the custom CSS stays last
   for (const p of pages.filter(p => p.js)) {
     await load(Object.assign(document.createElement("script"), { src: p.js }), el => document.head.append(el));
   }

@@ -1,4 +1,4 @@
-"""Liens : module de la page Nouvel onglet, sans partie serveur."""
+"""Links: module of the new tab page, without server part."""
 
 
 def create(_ctx):

@@ -1,12 +1,12 @@
-"""Syncthing par son API REST : état de chaque dossier, dernière connexion de chaque appareil.
+"""Syncthing through its REST API: state of each folder, last connection of each device.
 
-Paramètres :
-  url          https://adresse-du-nas:8384
-  cle_api      nom du secret contenant la clé d'API (défaut SYNCTHING_CLE_API ; Syncthing : Actions →
-               Configuration → Général), voir jetons.py
-  empreinte    SHA-256 du certificat de l'interface (facultatif, voir reseau.py)
-  appareil_j   [orange, rouge] : jours sans connexion d'un appareil (défaut [2, 7])
-  appareils_ignores  noms d'appareils à ne pas suivre (ex. un téléphone rarement allumé)
+Parameters:
+  url          https://address-of-the-nas:8384
+  api_key      name of the secret holding the API key (default SYNCTHING_CLE_API; Syncthing: Actions →
+               Settings → General), see tokens.py
+  fingerprint  SHA-256 of the certificate of the interface (optional, see network.py)
+  device_d     [orange, red]: days without connection of a device (default [2, 7])
+  ignored_devices  names of devices not to follow (for example a phone that is rarely on)
 """
 import re
 from datetime import datetime
@@ -16,7 +16,7 @@ from statusdots.network import json_api
 
 
 def _date(text):
-    """Date de Syncthing (fractions de seconde en nanosecondes, que Python 3.11 refuse)."""
+    """Syncthing date (fractions of seconds in nanoseconds, which Python 3.11 refuses)."""
     return datetime.fromisoformat(re.sub(r"(\.\d{6})\d+", r"\1", text.replace("Z", "+00:00")))
 
 
@@ -75,13 +75,13 @@ def check(p, ctx):
             continue
         seen = (stats_app.get(a["deviceID"]) or {}).get("lastSeen")
         date = _date(seen) if seen else None
-        if not date or date.year < 2000:  # Syncthing renvoie 1970 pour « jamais »
+        if not date or date.year < 2000:  # Syncthing returns 1970 for "never"
             res.append(Result(key, f"Appareil {name}", "critical", "jamais connecté"))
             continue
         age_d = (now() - date).total_seconds() / 86400
         res.append(Result(key, f"Appareil {name}", by_thresholds(age_d, orange, red), f"vu {since(date)}",
                             f"Déconnecté. Seuils {orange} / {red} jours.", {"age_d": age_d}))
-    for r in res:  # affichage : un bloc par sorte, une icône à la place du mot répété
+    for r in res:  # display: one block per kind, an icon instead of the repeated word
         for prefix, block, icon in (("Dossier ", "Dossiers partagés", "folder"), ("Appareil ", "Appareils", "device")):
             if r.title.startswith(prefix):
                 r.title, r.block, r.icon = r.title.removeprefix(prefix), block, icon

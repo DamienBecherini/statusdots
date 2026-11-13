@@ -1,6 +1,6 @@
 "use strict";
-// Connexion : le service teste l'accès à Internet (résultat gardé 5 s, donc une requête quel que soit
-// le nombre d'onglets) ; la page le demande toutes les 15 s, seulement quand elle est visible.
+// Connection: the service tests the Internet access (result kept 5 s, so one request whatever the
+// number of tabs); the page asks for it every 15 s, only while it is visible.
 const STATES_CONNECTION = { ok: "En ligne", slow: "Connexion lente", offline: "Hors ligne" };
 let lastConnection = null;
 
@@ -29,5 +29,5 @@ Tab.module({
     el.innerHTML = '<i class="dot"></i><span>…</span>';
     updateConnection(el);
   },
-  ready() { if (!document.querySelector(".mod-connection")) updateConnection(null); },   // la photo se recharge au retour du réseau
+  ready() { if (!document.querySelector(".mod-connection")) updateConnection(null); },   // the photo reloads when the network comes back
 });

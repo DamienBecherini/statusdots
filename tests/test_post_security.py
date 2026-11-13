@@ -1,5 +1,5 @@
-"""POST sans en-tête Origin (un programme, pas un navigateur) : accepté depuis ce poste ou avec le jeton partagé ;
-le PC envoie ce jeton quand il relaie une relance ou une action au serveur."""
+"""POST without Origin header (a program, not a browser): accepted from this machine or with the shared token;
+the PC sends this token when it relays a rerun or an action to the server."""
 import unittest
 from unittest import mock
 
@@ -39,7 +39,7 @@ class TestRule(unittest.TestCase):
 
 
 class TestServerSeenOfNetwork(CaseTrial):
-    """Le service écoute sur 127.0.0.1 pendant les essais : on lui fait croire que la requête vient du réseau."""
+    """The service listens on 127.0.0.1 during the tests: it is made to believe that the request comes from the network."""
 
     def setUp(self):
         super().setUp()
@@ -63,7 +63,7 @@ class TestServerSeenOfNetwork(CaseTrial):
         self.assertEqual(code, 202)
 
     def test_read_requires_identification(self):
-        # Section [auth] : sans session ni jeton, un navigateur du réseau ne lit plus l'état (voir test_authentification).
+        # [auth] section: without session nor token, a browser of the network no longer reads the state (see test_authentication).
         self.assertEqual(call(self.port, "GET", "/api/state")[0], 401)
         self.assertEqual(call(self.port, "GET", "/api/state", headers={"Authorization": f"Bearer {TOKEN}"})[0], 200)
 

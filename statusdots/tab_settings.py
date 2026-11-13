@@ -1,29 +1,28 @@
-"""Réglages de la page « Nouvel onglet », modifiés depuis son panneau (roue crantée).
+"""Settings of the new tab page, changed from its panel (gear wheel).
 
-Enregistrés par le service dans onglet.json (dossier de données), donc communs à tous les
-navigateurs et indépendants du nettoyage de Firefox. Au premier lancement, ils sont construits
-depuis la section [onglet] de config.toml (valeurs de départ).
+Saved by the service in tab.json (data folder), so shared by all browsers and independent of the cleaning of
+Firefox. On the first start, they are built from the [tab] section of config.toml (initial values).
 
-Forme :
-  {"modules": [{"id", "type", "actif", "position", "alignement", "taille", "fond", "reglages": {...}}, ...],
-   "fond": {"source" (unsplash | bing | locales | aucun), "mode" (distant | local : bascule de la page),
-            "collection", "assombrir", "flou", "changer_minutes"},
+Shape:
+  {"modules": [{"id", "type", "active", "position", "alignment", "size", "background", "settings": {...}}, ...],
+   "background": {"source" (unsplash | bing | local | none), "mode" (remote | local: switch of the page),
+                  "collection", "darken", "blur", "change_minutes"},
    "css": "..."}
-Positions (zone, un tiers de la fenêtre) et alignements (point d'ancrage dans la zone) : haut|milieu|bas
-+ -gauche|-centre|-droite. Ordre de la liste « modules » : ordre d'empilement des modules de même zone et
-alignement (le premier contre le bord d'ancrage), et priorité de placement (en cas de manque de place,
-le plus bas dans la liste cède : il rétrécit et défile).
+Positions (zone, a third of the window) and alignments (anchor point in the zone): top|middle|bottom
++ -left|-center|-right. Order of the "modules" list: stacking order of the modules of the same zone and alignment
+(the first one against the anchoring edge), and placement priority (when space is missing, the lowest in the list
+gives way: it shrinks and scrolls).
 """
 import copy
 import json
 import threading
 
 POSITIONS = tuple(f"{v}-{h}" for v in ("top", "middle", "bottom") for h in ("left", "center", "right"))
-SIZE_MAX = 200_000  # octets ; le CSS personnalisé et les liens tiennent largement
+SIZE_MAX = 200_000  # bytes; the custom CSS and the links fit easily
 
 
 def defaults(tab):
-    """Réglages de départ, tirés de [onglet] dans config.toml."""
+    """Initial settings, taken from [tab] in config.toml."""
     o = tab or {}
     weather = o.get("weather", {})
     return {
@@ -53,11 +52,11 @@ def defaults(tab):
 
 
 def _validate(r):
-    """Contrôle léger : la page est la seule à écrire ici, mais un import JSON peut être faux."""
+    """Light check: the page is the only one writing here, but an imported JSON can be wrong."""
     if not isinstance(r, dict) or not isinstance(r.get("modules"), list) or not isinstance(r.get("background"), dict):
         raise ValueError("réglages invalides : objet avec « modules » (liste) et « fond » attendu")
     for m in r["modules"]:
-        # Type non vérifié : celui d'un module absent garde sa place et ses réglages, il n'est simplement pas affiché.
+        # Type not checked: the one of a missing module keeps its place and its settings, it is simply not shown.
         if not isinstance(m, dict) or not isinstance(m.get("type"), str) or m.get("position") not in POSITIONS:
             raise ValueError(f"module invalide : {m!r:.120}")
     if not isinstance(r.get("css", ""), str):

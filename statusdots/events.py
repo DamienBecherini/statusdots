@@ -1,17 +1,18 @@
-"""Flux d'événements du service (SSE, GET /api/flux?sujets=etat,onglet,…) : les pages reçoivent les changements
-au lieu d'interroger le service en boucle.
+"""Event stream of the service (SSE, GET /api/events?topics=state,tab,…): the pages receive the changes instead
+of polling the service.
 
-Chaque sujet a une fonction qui fournit son état complet (ex. « etat » : celui de /api/etat). Un abonné reçoit
-l'état de chaque sujet demandé à la connexion, puis chaque fois que ce contenu change. Le contenu est comparé
-(empreinte, sans les champs volatils comme l'heure de génération) : un signal sans vrai changement n'envoie rien,
-et un changement qui ne passe par aucun signal (pastille qui vieillit et devient grise) part au plus tard au
-réveil suivant (25 s, comme le ping). Pas de file d'attente : un abonné lent ou reconnecté reçoit l'état actuel.
+Each topic has a function that provides its complete state (for example "state": the one of /api/state). A
+subscriber receives the state of each requested topic when it connects, then every time that content changes.
+The content is compared (fingerprint, without the volatile fields such as the generation time): a signal without
+a real change sends nothing, and a change that goes through no signal (dot that ages and turns grey) leaves at
+the latest at the next wake-up (25 s, like the ping). No queue: a slow or reconnected subscriber receives the
+current state.
 
-Qui signale : le moteur après chaque mesure et chaque action (« etat »), le service à l'enregistrement des
-réglages (« onglet »), les modules pour leurs propres sujets (ex. « ia »).
+Who signals: the engine after each measurement and each action ("state"), the service when the settings are
+saved ("tab"), the modules for their own topics (for example "ai").
 
-Conventions communes des flux SSE du projet : messages nommés (`event:` = sujet), `id:` croissant, `retry:`
-donné à la connexion, commentaire `: ping` après 25 s de silence, état complet à chaque connexion.
+Shared conventions of the SSE streams of the project: named messages (`event:` = topic), increasing `id:`,
+`retry:` given on connection, `: ping` comment after 25 s of silence, complete state on each connection.
 """
 import hashlib
 import json
@@ -19,28 +20,28 @@ import logging
 import threading
 
 log = logging.getLogger(__name__)
-PING = 25           # secondes de silence avant un ping (et réévaluation de tous les sujets)
-MAX_SUBSCRIBERS = 20    # au-delà, refus (503) : chaque abonné occupe un fil du service
+PING = 25           # seconds of silence before a ping (and re-evaluation of all topics)
+MAX_SUBSCRIBERS = 20    # beyond this, refused (503): each subscriber holds a thread of the service
 
 
 class EventBus:
     def __init__(self):
         self.cond = threading.Condition()
-        self.sources = {}           # sujet -> (fournir, champs ignorés pour la comparaison)
-        self.number = 0             # augmente à chaque signal
+        self.sources = {}           # topic -> (provide, fields ignored in the comparison)
+        self.number = 0             # increases with each signal
         self.subscribers = 0
 
     def topic(self, name, provide, ignore=()):
         self.sources[name] = (provide, tuple(ignore))
 
     def signal(self, name=None):
-        """Le contenu d'un sujet a (peut-être) changé : réveille les abonnés, qui comparent avant d'envoyer."""
+        """The content of a topic has (maybe) changed: wakes up the subscribers, which compare before sending."""
         with self.cond:
             self.number += 1
             self.cond.notify_all()
 
     def wait(self, number, delay=PING):
-        """Attend un signal postérieur à `numero` (au plus `delai` s). -> (nouveau numéro, signalé ?)"""
+        """Waits for a signal later than `number` (at most `delay` s). -> (new number, signalled?)"""
         with self.cond:
             self.cond.wait_for(lambda: self.number != number, delay)
             return self.number, self.number != number
@@ -71,8 +72,8 @@ def message(event, data, number):
 
 
 def broadcast(events, topics, write, halt=None, ping=PING):
-    """Boucle d'un abonné : `ecrire(texte)` envoie au client (lève OSError quand il est parti).
-    `arret` (threading.Event, facultatif) et `ping` : pour les essais."""
+    """Loop of a subscriber: `write(text)` sends to the client (raises OSError when it has left).
+    `halt` (threading.Event, optional) and `ping`: for the tests."""
     sent, id_ = {}, 0
     number = events.number
     write("retry: 5000\n\n")
@@ -81,7 +82,7 @@ def broadcast(events, topics, write, halt=None, ping=PING):
         for s in topics:
             try:
                 d, fingerprint = events.provide(s)
-            except Exception:                            # un sujet en panne ne coupe pas les autres
+            except Exception:                            # a topic that fails does not cut the others
                 log.exception("Flux : sujet %s indisponible", s)
                 continue
             if sent.get(s) != fingerprint:
@@ -96,8 +97,8 @@ def broadcast(events, topics, write, halt=None, ping=PING):
 
 
 def read_sse(response, receive):
-    """Côté client : lit un flux SSE ligne à ligne (réponse HTTP itérable) ; recevoir(evenement, donnees JSON)
-    à chaque message, recevoir("ping", None) à chaque commentaire. Renvoie le `retry` conseillé (s) ou None."""
+    """Client side: reads an SSE stream line by line (iterable HTTP response); receive(event, JSON data) for each
+    message, receive("ping", None) for each comment. Returns the advised `retry` (s) or None."""
     event, data, retry = "message", [], None
     for raw in response:
         row = raw.decode("utf-8").rstrip("\r\n")

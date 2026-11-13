@@ -1,12 +1,12 @@
-"""Données collectées avec des droits administrateur (admin/collecte-admin.ps1, tâche planifiée SYSTEM).
+"""Data collected with administrator rights (admin/collect-admin.ps1, SYSTEM scheduled task).
 
-Deux types de contrôle lisent le même fichier JSON :
-  smart      un résultat par disque : santé, température, usure, erreurs (comme CrystalDiskInfo)
-  bitlocker  protection des volumes
+Two check types read the same JSON file:
+  smart      one result per drive: health, temperature, wear, errors (like CrystalDiskInfo)
+  bitlocker  protection of the volumes
 
-Paramètres communs : fichier (défaut C:\\ProgramData\\supervision\\admin.json),
-age_collecte_min (90) : au-delà, la collecte est considérée comme arrêtée.
-smart : temp_c [60, 70], usure_pct [80, 95].   bitlocker : proteges ["C:"].
+Common parameters: file (default C:\\ProgramData\\supervision\\admin.json),
+collect_age_min (90): beyond this, the collection is considered stopped.
+smart: temp_c [60, 70], wear_pct [80, 95].   bitlocker: protected ["C:"].
 """
 import json
 import re
@@ -19,7 +19,7 @@ from statusdots.model import Result, since, local_time, now, worst, by_threshold
 FILE = r"C:\ProgramData\supervision\admin.json"
 INSTALL = r"admin\install-collect-admin.ps1 (PowerShell administrateur)"
 
-# Journal SMART/santé NVMe : (champ smartctl, ID affiché par CrystalDiskInfo, libellé)
+# SMART/health log of NVMe: (smartctl field, ID shown by CrystalDiskInfo, label)
 ATTRIBUTES_NVME = [
     ("critical_warning", 0x01, "Avertissement critique"),
     ("temperature", 0x02, "Température composite (°C)"),
@@ -37,7 +37,7 @@ ATTRIBUTES_NVME = [
     ("media_errors", 0x0E, "Erreurs d'intégrité des données"),
     ("num_err_log_entries", 0x0F, "Entrées du journal d'erreurs"),
 ]
-# Attributs ATA (SATA) qui annoncent une panne : réallouées, en attente, irrécupérables.
+# ATA (SATA) attributes that announce a failure: reallocated, pending, uncorrectable.
 ATA_WATCHED = {5, 187, 197, 198}
 
 
@@ -94,7 +94,7 @@ def _num(n):
 
 
 def _drive(d, p):
-    """Un résultat pour la sortie smartctl -j d'un disque."""
+    """One result for the smartctl -j output of a drive."""
     model = d.get("model_name") or d.get("model_family") or d.get("device", {}).get("name", "?")
     series = d.get("serial_number", "")
     key = f"smart/{series or model}"
@@ -144,7 +144,7 @@ def _drive(d, p):
             elif a["id"] in ATA_WATCHED and raw:
                 states.append("warning")
                 alerts.append(f"{a['name']} = {raw}")
-            if a["id"] in (177, 231, 233) and wear is None:  # indicateurs d'usure courants des SSD SATA
+            if a["id"] in (177, 231, 233) and wear is None:  # usual wear indicators of SATA SSDs
                 wear = 100 - a.get("value", 100)
             rows_attr.append(f" {a['id']:02X}  {a['name']:<42} {a.get('raw', {}).get('string', raw):>16}")
     if wear is not None:
@@ -188,11 +188,10 @@ _NVME_BY_ID = {ident: field for field, ident, _ in ATTRIBUTES_NVME}
 
 
 def read_crystaldiskinfo(text):
-    """Rapport DiskInfo.txt de CrystalDiskInfo (/CopyExit) → disques au format de smartctl -j.
+    """DiskInfo.txt report of CrystalDiskInfo (/CopyExit) → drives in the format of smartctl -j.
 
-    Format : un bloc par disque, ouvert par « (n) Modèle » entre deux lignes de tirets, puis des
-    lignes « Clé : valeur » et une table « -- S.M.A.R.T. » (NVMe : « ID Valeur_brute Nom » ;
-    ATA : « ID Cur Wor Thr Valeur_brute Nom »).
+    Format: one block per drive, opened by "(n) Model" between two lines of dashes, then "Key : value" lines
+    and a "-- S.M.A.R.T." table (NVMe: "ID Raw_value Name"; ATA: "ID Cur Wor Thr Raw_value Name").
     """
     rows = text.replace("\r", "").split("\n")
     starts = [i for i, l in enumerate(rows[:-1])
@@ -239,7 +238,7 @@ def read_crystaldiskinfo(text):
                 {"id": a["id"], "name": a["name"], "value": a.get("value", 100),
                  "when_failed": "now" if a.get("thresh") and a.get("value", 255) <= a["thresh"] else "",
                  "raw": {"value": a["raw"], "string": str(a["raw"])}} for a in attrs]}
-        # État global de CrystalDiskInfo, dans la langue de son interface (« Good » ou « Bon »…).
+        # Overall state of CrystalDiskInfo, in the language of its interface ("Good" or "Bon"…).
         health = keys.get("Health Status", "")
         if health.startswith(("Caution", "Prudence", "Bad", "Mauvais")):
             d["cdi_health"] = health
@@ -251,10 +250,10 @@ def check_smart(p, _ctx):
     c = _Collect(p)
     if c.problem:
         return [c.result_missing("smart/collect", "SMART des disques")]
-    # Les disques que smartctl a réellement lus (attributs complets), puis ceux que seul CrystalDiskInfo
-    # donne (il passe les contrôleurs Intel RST/VMD, que smartctl ne sait pas lire sous Windows).
+    # The drives that smartctl really read (complete attributes), then those that only CrystalDiskInfo
+    # gives (it gets through the Intel RST/VMD controllers, which smartctl cannot read on Windows).
     cdi = c.data.get("crystaldiskinfo") or ""
-    if isinstance(cdi, dict):  # anciennes collectes : Get-Content -Raw sérialisé avec ses propriétés PS
+    if isinstance(cdi, dict):  # old collections: Get-Content -Raw serialized with its PS properties
         cdi = cdi.get("value", "")
     drives = [d for d in c.data.get("drives", [])
                if d.get("nvme_smart_health_information_log") or d.get("ata_smart_attributes")]
@@ -301,6 +300,6 @@ def check_bitlocker(p, _ctx):
     return [Result("bitlocker", "BitLocker", state, value, detail)]
 
 
-# Deux types de contrôle dans un même module : chacun a son objet « controler ».
+# Two check types in the same module: each one has its object with "check".
 smart = SimpleNamespace(check=check_smart)
 bitlocker = SimpleNamespace(check=check_bitlocker)

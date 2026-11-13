@@ -1,4 +1,4 @@
-"""Système et réseau : contrôles espace, fichiers, fraicheur, http, ssh, git."""
+"""System and network: space, files, freshness, http, ssh, git checks."""
 from . import space, files, freshness, git, ssh, web
 
 

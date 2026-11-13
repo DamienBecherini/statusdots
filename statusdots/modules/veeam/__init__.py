@@ -1,4 +1,4 @@
-"""Veeam Agent : contrôles veeam."""
+"""Veeam Agent: veeam checks."""
 from . import check
 
 

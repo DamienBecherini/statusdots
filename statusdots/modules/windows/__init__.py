@@ -1,4 +1,4 @@
-"""Windows : contrôles windows, smart, bitlocker."""
+"""Windows: windows, smart, bitlocker checks."""
 from . import admin, health
 
 

@@ -1,24 +1,24 @@
-"""Actions lancées depuis la page : relancer une sauvegarde, sur le PC ou sur une machine du homelab.
+"""Actions started from the page: run a backup again, on the PC or on a machine of the homelab.
 
-Un contrôle déclare ses actions dans la configuration, par titre de résultat :
-    actions = { "Documents (restic)" = { tache = "Sauvegarde des documents", libelle = "Lancer la sauvegarde" } }
-ou `action = { … }` pour tous ses résultats. `confirmer` (facultatif) : avertissement affiché avant le
-lancement (ex. « WSL va être arrêté »). Plusieurs boutons : une liste, ex.
+A check declares its actions in the configuration, by result title:
+    actions = { "Documents (restic)" = { task = "Sauvegarde des documents", label = "Lancer la sauvegarde" } }
+or `action = { … }` for all its results. `confirm` (optional): warning shown before the start (for example
+« WSL va être arrêté »). Several buttons: a list, for example
     actions = { "Documents (restic)" = [
-        { tache = "Sauvegarde…", libelle = "Lancer la sauvegarde", sauf = "dépôt verrouillé" },
-        { tache = "Sauvegarde…", libelle = "Déverrouiller et relancer", si = "dépôt verrouillé" }] }
-`si`, `sauf` (facultatifs) : expressions régulières cherchées (sans tenir compte de la casse) dans la valeur et
-le détail du résultat ; le bouton n'est proposé que si `si` s'y trouve et que `sauf` ne s'y trouve pas. Une même
-tâche peut ainsi changer de libellé selon la situation.
+        { task = "Sauvegarde…", label = "Lancer la sauvegarde", unless = "dépôt verrouillé" },
+        { task = "Sauvegarde…", label = "Déverrouiller et relancer", when = "dépôt verrouillé" }] }
+`when`, `unless` (optional): regular expressions searched (case-insensitive) in the value and the detail of the
+result; the button is offered only when `when` is found and `unless` is not. The same task can thus change its
+label depending on the situation.
 
-Deux sortes d'actions, désignées par `tache` (leur nom, le seul que la page transmet) :
-- sans `hote` : `tache` est une tâche planifiée Windows, démarrée par Start-ScheduledTask (supervision du PC) ;
-- avec `hote` (alias de ~/.ssh/config) : la machine reçoit en SSH le mot « lancer », puis « en_cours »
-  toutes les 30 s jusqu'à ce qu'elle réponde « non ». La clé y est limitée par une commande imposée qui ne
-  connaît que ces mots : la page ne peut rien faire d'autre.
-Seules les actions ainsi déclarées peuvent être lancées (POST /api/action) : la page ne transmet qu'un nom,
-jamais une commande. Pendant l'exécution, le résultat porte « en_cours » ; à la fin, les contrôles qui
-déclarent l'action sont relancés, pour que la pastille reflète aussitôt le résultat.
+Two kinds of actions, named by `task` (their name, the only thing the page sends):
+- without `host`: `task` is a Windows scheduled task, started by Start-ScheduledTask (supervision of the PC);
+- with `host` (alias of ~/.ssh/config): the machine receives over SSH the word « lancer », then « en_cours »
+  every 30 s until it answers « non ». The key is restricted there by a forced command that only knows these
+  words: the page cannot do anything else.
+Only the actions declared this way can be started (POST /api/action): the page only sends a name, never a
+command. While it runs, the result carries « running »; at the end, the checks that declare the action run
+again, so that the dot reflects the outcome right away.
 """
 import logging
 import re
@@ -30,7 +30,7 @@ from .adapters import platforms
 from .system import _NO_WIN
 
 log = logging.getLogger(__name__)
-DURATION_MAX = 6 * 3600  # au-delà, on cesse de suivre l'action (elle continue de tourner)
+DURATION_MAX = 6 * 3600  # beyond this, the action is no longer followed (it keeps running)
 
 
 def _items(x):
@@ -38,8 +38,8 @@ def _items(x):
 
 
 def actions_of(check, title, result=None):
-    """Actions déclarées pour un résultat (par son titre), dans l'ordre ; avec `resultat`, seulement celles
-    dont les conditions `si` et `sauf` sont remplies."""
+    """Actions declared for a result (by its title), in order; with `result`, only those whose `when` and `unless`
+    conditions are met."""
     declared = _items((check.get("actions") or {}).get(title) or check.get("action"))
     if result is None:
         return declared
@@ -50,7 +50,7 @@ def actions_of(check, title, result=None):
 
 
 def action_of(check, title, result=None):
-    """Première action applicable à un résultat, ou None."""
+    """First action that applies to a result, or None."""
     return next(iter(actions_of(check, title, result)), None)
 
 
@@ -59,7 +59,7 @@ def _declared(check):
 
 
 def _ssh(host, word):
-    """Envoie un mot à la commande imposée de `hote` ; renvoie sa réponse (ValueError si refus ou erreur)."""
+    """Sends a word to the forced command of `host`; returns its answer (ValueError on refusal or error)."""
     try:
         r = subprocess.run(["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", host, word],
                            capture_output=True, timeout=60, creationflags=_NO_WIN)
@@ -107,7 +107,7 @@ class Actions:
 
     def _follow(self, task, a):
         start = time.time()
-        time.sleep(5)  # la tâche passe à « Running » après un court délai
+        time.sleep(5)  # the task becomes "Running" after a short delay
         end = "suivi abandonné"
         while time.time() - start < DURATION_MAX:
             try:

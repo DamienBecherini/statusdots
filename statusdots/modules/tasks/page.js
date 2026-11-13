@@ -1,8 +1,8 @@
 "use strict";
-// --- Tâches (comme le widget de Tabliss) --------------------------------------------------------
-// ○ à faire / ✓ faite (un clic bascule) ; texte modifiable au clic, l'icône devient une corbeille pendant
-// la saisie ; texte vidé = tâche supprimée ; tâches faites masquées, le bouton rond du bas les affiche.
-// Données côté serveur (taches.json), communes à tous les onglets.
+// --- Tasks (like the Tabliss widget) --------------------------------------------------------
+// ○ to do / ✓ done (a click toggles); text editable on click, the icon becomes a trash can while
+// typing; emptied text = task deleted; done tasks hidden, the round button at the bottom shows them.
+// Data on the server side (tasks.json), shared by all tabs.
 
 let itemsTasks = [];
 let seeDone = false;
@@ -26,7 +26,7 @@ function rowTask(t, container) {
   text.textContent = t.text;
   text.contentEditable = "true";
   text.spellcheck = false;
-  // mousedown + preventDefault : le clic sur la corbeille passe avant la perte du focus du texte.
+  // mousedown + preventDefault: the click on the trash can happens before the text loses the focus.
   button.addEventListener("mousedown", ev => {
     ev.preventDefault();
     if (document.activeElement === text) {
@@ -77,7 +77,7 @@ function wireTasks(el) {
   displayTasks(el);
 }
 
-// Raccourci « T » (comme Tabliss), sauf pendant une saisie.
+// "T" shortcut (like Tabliss), except while typing.
 document.addEventListener("keydown", ev => {
   const a = document.activeElement;
   const input = a.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(a.tagName);

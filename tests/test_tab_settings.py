@@ -1,4 +1,4 @@
-"""Réglages de la page Nouvel onglet : valeurs de départ, enregistrement, fichier abîmé."""
+"""Settings of the new tab page: initial values, saving, damaged file."""
 import json
 
 from statusdots.tab_settings import TabSettings, defaults

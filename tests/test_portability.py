@@ -1,4 +1,4 @@
-"""Domaine pur, secrets par référence, plateforme réelle, et absence de données propres à une installation."""
+"""Pure domain, secrets by reference, real platform, and no data specific to an installation."""
 import os
 import re
 import subprocess
@@ -126,7 +126,7 @@ class Usage(CaseTrial):
 
 
 class PlatformReal(CaseTrial):
-    """Sur le système où tournent les tests : Windows, ou POSIX dans le conteneur et WSL."""
+    """On the system where the tests run: Windows, or POSIX in the container and WSL."""
 
     def server(self, code):
         port = free_port()

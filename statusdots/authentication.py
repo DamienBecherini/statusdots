@@ -1,23 +1,23 @@
-"""Identification des navigateurs. Section [auth] de la configuration, réglage `mode` :
+"""Identification of the browsers. [auth] section of the configuration, setting `mode`:
 
-  integre (défaut)  connexion propre à statusdots : un compte, mot de passe vérifié sur son empreinte scrypt
-                    (python -m statusdots --hacher-mot-de-passe), puis cookie de session signé.
-  proxy             derrière un mandataire qui identifie (Caddy, nginx, Traefik + Authelia, Authentik…) :
-                    l'utilisateur est lu dans un en-tête (Remote-User), accepté seulement s'il vient d'une adresse
-                    de mandataire déclarée ; sinon la requête est refusée.
-  aucune            pas d'identification (avertissement au démarrage si le service écoute sur le réseau).
+  builtin (default) sign-in of statusdots itself: one account, password checked against its scrypt hash
+                    (python -m statusdots --hash-password), then a signed session cookie.
+  proxy             behind a proxy that identifies (Caddy, nginx, Traefik + Authelia, Authentik…): the user is read
+                    from a header (Remote-User), accepted only when it comes from a declared proxy address;
+                    otherwise the request is refused.
+  none              no identification (warning at startup when the service listens on the network).
 
-Toujours acceptés, quel que soit le mode : ce poste même (127.0.0.1, ::1) et les programmes qui présentent le
-jeton partagé (« Authorization: Bearer », voir serveur.ecriture_sans_origine_permise).
+Always accepted, whatever the mode: this machine itself (127.0.0.1, ::1) and the programs that present the
+shared token ("Authorization: Bearer", see server.write_no_origin_allowed).
 
   [auth]
-  mode = "integre"
-  utilisateur = "admin"                       # integre : nom du compte
-  mot_de_passe = "file:/etc/statusdots/mdp"   # integre : référence vers l'EMPREINTE (jamais le mot de passe)
-  duree_session = 168                         # integre : heures (7 jours)
-  cookie_securise = false                     # integre : true si le service n'est joint qu'en HTTPS
-  entete = "Remote-User"                      # proxy
-  mandataires = ["192.0.2.10"]                # proxy : adresses ou réseaux (CIDR) des mandataires de confiance
+  mode = "builtin"
+  user = "admin"                              # builtin: account name
+  password = "file:/etc/statusdots/pwd"       # builtin: reference to the HASH (never the password)
+  duration_session = 168                      # builtin: hours (7 days)
+  secure_cookie = false                       # builtin: true when the service is only reached over HTTPS
+  header = "Remote-User"                      # proxy
+  proxies = ["192.0.2.10"]                    # proxy: addresses or networks (CIDR) of the trusted proxies
 """
 import hashlib
 import hmac
@@ -36,14 +36,14 @@ from . import tokens
 MODES = ("builtin", "proxy", "none")
 COOKIE = "statusdots_session"
 NAME_VALID = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
-ATTEMPTS_MAX, WIN, BLOCKING = 5, 600, 900      # 5 échecs en 10 min : adresse bloquée 15 min
+ATTEMPTS_MAX, WIN, BLOCKING = 5, 600, 900      # 5 failures in 10 min: address blocked for 15 min
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
 MEMORY_MAX = 64 * 1024 * 1024
 log = logging.getLogger(__name__)
 
 
 def make_hash(password):
-    """Empreinte scrypt « scrypt$n$r$p$sel$empreinte » (hex) à mettre dans le secret désigné par mot_de_passe."""
+    """scrypt hash "scrypt$n$r$p$salt$hash" (hex) to put in the secret named by password."""
     selection = secrets.token_bytes(16)
     e = hashlib.scrypt(password.encode("utf-8"), salt=selection, maxmem=MEMORY_MAX, dklen=32, **SCRYPT)
     return f"scrypt${SCRYPT['n']}${SCRYPT['r']}${SCRYPT['p']}${selection.hex()}${e.hex()}"
@@ -67,7 +67,7 @@ def is_local(address):
 
 
 def next_safe(following):
-    """Page où revenir après la connexion : chemin de ce service seulement (pas de redirection vers un autre site)."""
+    """Page to return to after signing in: a path of this service only (no redirection to another site)."""
     if isinstance(following, str) and following.startswith("/") and not following.startswith("//") and "\\" not in following:
         return following
     return "/"
@@ -94,9 +94,9 @@ class Authentication:
         self._key = None
         self._failures, self._lock = {}, threading.Lock()
 
-    # --- démarrage -------------------------------------------------------------------------------------------
+    # --- startup ---------------------------------------------------------------------------------------------
     def warnings(self, listen):
-        """Messages à journaliser au démarrage (configuration risquée ou incomplète)."""
+        """Messages to log at startup (risky or incomplete configuration)."""
         network = not is_local(listen) and listen != "localhost"
         if self.mode == "none" and network:
             return [f"[auth] mode « aucune » et écoute sur {listen} : tout appareil du réseau peut consulter et agir"]
@@ -105,9 +105,9 @@ class Authentication:
                     "(python -m statusdots --hacher-mot-de-passe)"]
         return []
 
-    # --- identification d'une requête ------------------------------------------------------------------------
+    # --- identification of a request ------------------------------------------------------------------------
     def identifier(self, address, headers):
-        """Utilisateur reconnu pour cette requête (navigateur), ou None."""
+        """User recognized for this request (browser), or None."""
         if self.mode == "none":
             return "anonymous"
         if self.mode == "proxy":
@@ -124,7 +124,7 @@ class Authentication:
             return False
         return any(ip in network for network in self.proxies)
 
-    # --- mode integre : mot de passe et sessions ---------------------------------------------------------------
+    # --- builtin mode: password and sessions -----------------------------------------------------------------
     def _fingerprint(self):
         if not self.password_ref:
             return None
@@ -136,7 +136,7 @@ class Authentication:
         return value
 
     def _session_key(self):
-        """Clé de signature des cookies, créée une fois dans le dossier des données (droits restreints)."""
+        """Signing key of the cookies, created once in the data folder (restricted rights)."""
         if self._key is None:
             if self._folder is None:
                 self._key = secrets.token_bytes(32)
@@ -154,7 +154,7 @@ class Authentication:
         return self._key
 
     def _signature(self, user, expire, fingerprint):
-        # L'empreinte entre dans la signature : changer le mot de passe ferme toutes les sessions.
+        # The hash is part of the signature: changing the password closes all sessions.
         return hmac.new(self._session_key(), f"{user}.{expire}.{fingerprint}".encode(), hashlib.sha256).hexdigest()
 
     def _session(self, cookies):
@@ -176,7 +176,7 @@ class Authentication:
         return attributes + ("; Secure" if self.secure else "")
 
     def connect(self, address, user, password):
-        """(code HTTP, message, en-tête Set-Cookie ou None). Échecs répétés : adresse bloquée un moment."""
+        """(HTTP code, message, Set-Cookie header or None). Repeated failures: address blocked for a while."""
         now = time.time()
         with self._lock:
             failures = [t for t in self._failures.get(address, []) if now - t < WIN + BLOCKING]
@@ -188,7 +188,7 @@ class Authentication:
         if fingerprint is None:
             return 503, "Aucun mot de passe configuré ([auth] mot_de_passe).", None
         good_name = hmac.compare_digest(str(user).encode(), self.user.encode())
-        good_password = verify(str(password), fingerprint)    # calculé même si le nom est faux (même durée)
+        good_password = verify(str(password), fingerprint)    # computed even when the name is wrong (same duration)
         if not (good_name and good_password):
             with self._lock:
                 self._failures.setdefault(address, []).append(now)

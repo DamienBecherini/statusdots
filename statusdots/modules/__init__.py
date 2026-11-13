@@ -1,1 +1,1 @@
-"""Modules fournis avec le cœur : un dossier par module (module.toml, __init__.py avec creer(ctx))."""
+"""Modules shipped with the core: one folder per module (module.toml, __init__.py with create(ctx))."""

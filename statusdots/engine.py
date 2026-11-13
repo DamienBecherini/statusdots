@@ -1,4 +1,4 @@
-"""Moteur : lance les contrôles à leur rythme, garde les résultats, détecte les changements d'état."""
+"""Engine: runs the checks at their own pace, keeps the results, detects the changes of state."""
 import json
 import logging
 import socket
@@ -25,8 +25,8 @@ def _iso(ts):
 class Engine:
     def __init__(self, config, folder, registry=None):
         self.service = config.get("service", {})
-        # actif = false : contrôle prévu mais pas encore pertinent (ex. BitLocker avant Windows Pro) :
-        # ni lancé ni affiché.
+        # active = false: check planned but not relevant yet (for example BitLocker before Windows Pro):
+        # neither run nor shown.
         self.checks = [c for c in config["check"] if c.get("active", True)]
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True)
@@ -34,15 +34,15 @@ class Engine:
         self.file_history = self.folder / "history.jsonl"
         self.lock = threading.Lock()
         self.wake = threading.Event()
-        self.listeners = []           # fonctions (cle, ancien, nouveau, controle) appelées à chaque changement
+        self.listeners = []           # functions (key, old, new, check) called on each change
         self.upcoming = {i: 0.0 for i in range(len(self.checks))}
         self.running = set()
-        self.results = {}           # cle → dict ; « source » = indice du contrôle dans la configuration
-        self.last_states = {}      # cle → état effectif, pour détecter les changements
-        self.actions_running = {}    # tâche planifiée lancée depuis la page → horodatage (actions.py)
-        self.on_rerun_complete = []  # fonctions sans argument appelées quand tous les contrôles sont relancés
-        self.events = EventBus()            # flux d'événements des pages (flux.py) : signalé après chaque mesure
-        self.relay_actions = []      # fonctions(tache) pour une action déclarée ailleurs : réponse, ou None si elle n'est pas la leur
+        self.results = {}           # key → dict; "source" = index of the check in the configuration
+        self.last_states = {}      # key → effective state, to detect the changes
+        self.actions_running = {}    # scheduled task started from the page → timestamp (actions.py)
+        self.on_rerun_complete = []  # functions without argument called when all the checks run again
+        self.events = EventBus()            # event stream of the pages (events.py): signalled after each measurement
+        self.relay_actions = []      # functions(task) for an action declared elsewhere: answer, or None when it is not theirs
         self._load()
         self.registry = registry or Registry(config, self)
 
@@ -55,14 +55,14 @@ class Engine:
             self.last_states = d.get("last_states", {})
         except (OSError, ValueError):
             pass
-        # Une configuration modifiée peut décaler les indices : on ne garde que ce qui correspond encore.
+        # A changed configuration can shift the indices: only what still matches is kept.
         self.results = {k: r for k, r in self.results.items()
                           if 0 <= r.get("source", -1) < len(self.checks)
                           and r.get("type") == self.checks[r["source"]]["type"]}
 
     def save_now(self):
-        """Écrit l'état puis cesse d'écrire : appelé juste avant un déplacement des données (le service
-        redémarre ensuite sur le nouvel emplacement ; rien ne doit réapparaître dans l'ancien)."""
+        """Writes the state then stops writing: called just before the data is moved (the service then restarts on
+        the new location; nothing must appear again in the old one)."""
         with self.lock:
             self._save()
             self.frozen = True
@@ -75,7 +75,7 @@ class Engine:
                                   ensure_ascii=False, indent=1), encoding="utf-8")
         tmp.replace(self.file_state)
 
-    # --- exécution ---------------------------------------------------------
+    # --- running ------------------------------------------------------------
 
     def rerun(self, filter=None):
         with self.lock:
@@ -110,7 +110,7 @@ class Engine:
             fresh = check.check(c, ctx)
         except Unavailable as e:
             note = str(e)
-        except Exception as e:  # un contrôle cassé ne doit pas arrêter les autres
+        except Exception as e:  # a broken check must not stop the others
             log.exception("Contrôle %s (n° %d) en échec", type_, i)
             note = f"le contrôle a échoué : {type(e).__name__}: {e}"
         duration = time.time() - start
@@ -124,7 +124,7 @@ class Engine:
                     self.results[r.key] = {**asdict(r), "source": i, "rank": rank, "type": type_,
                                              "measured": start, "duration": round(duration, 1)}
             elif previous:
-                # On garde les dernières valeurs connues ; elles deviendront grises en vieillissant.
+                # The last known values are kept; they will turn grey as they age.
                 for r in previous.values():
                     r["note"] = note
             else:
@@ -141,7 +141,7 @@ class Engine:
     # --- lecture -----------------------------------------------------------
 
     def _relays(self, type_):
-        """Ce type de contrôle reprend-il les pastilles d'un autre service ?"""
+        """Does this check type take over the dots of another service?"""
         try:
             return getattr(self.registry.check(type_)[0], "RELAYS", False)
         except Unavailable:
@@ -168,7 +168,7 @@ class Engine:
             groups.setdefault(name, []).append({
                 "key": r["key"], "title": r["title"], "state": r["state"], "value": r["value"],
                 "detail": r.get("detail", ""), "note": r.get("note"), "stale": r["stale"],
-                # Pastille relayée du serveur : sa propre fiche ou aucune (pas celle du contrôle qui relaie).
+                # Dot relayed from the server: its own runbook or none (not the one of the relaying check).
                 "measured": _iso(r["measured"]), "duration": r.get("duration"),
                 "runbook": r.get("runbook") or (None if self._relays(r["type"]) else self._url_runbook(c)),
                 "link": r.get("link") or None,
@@ -187,28 +187,29 @@ class Engine:
                 "updated": _iso(now), "groups": items}
 
     def buttons_of(self, c, r):
-        """Boutons d'un résultat : « actions » (toutes celles dont la condition est remplie, dans l'ordre) et
-        « action » (la première : relais vers le PC, vue schéma). Pastille relayée du serveur : son bouton, en
-        cours chez lui ou relayé d'ici à l'instant."""
+        """Buttons of a result: "actions" (all those whose condition is met, in order) and "action" (the first one:
+        relay to the PC, schema view). Dot relayed from the server: its button, running over there or relayed
+        from here a moment ago."""
         items = [{**a, "running": a["task"] in self.actions_running} for a in actions_of(c, r["title"], r)]
         if not items and (a := (r.get("data") or {}).get("action_server")):
             items = [{**a, "running": bool(a.get("running")) or a["task"] in self.actions_running}]
         return {"action": items[0], "actions": items} if items else {}
 
     def alert(self, r):
-        """Le contrôle de ce résultat prévient-il (notification, e-mail, état envoyé au serveur) ?
-        `alerte = false` dans la configuration : pastille seulement."""
+        """Does the check of this result notify (notification, e-mail, state sent to the server)?
+        `alert = false` in the configuration: dot only."""
         return self.checks[r["source"]].get("alert", True)
 
     def summary_local(self):
-        """État des contrôles propres à ce service (sans les résultats relayés d'un autre), envoyé au
-        serveur avec chaque signe de vie : le serveur peut ainsi prévenir quand le PC a un problème.
-        Sans les contrôles `alerte = false` (ex. la connexion du PC : coupée, elle se voit sur le PC même)."""
+        """State of the checks of this service (without the results relayed from another one), sent to the server
+        with each heartbeat: the server can thus notify when the PC has a problem.
+        Without the checks with `alert = false` (for example the connection of the PC: when it is down, it shows
+        on the PC itself)."""
         now = time.time()
         with self.lock:
             own = [self._effective(r, now) for r in self.results.values()
                        if not self._relays(r["type"]) and self.alert(r)]
-        # detail : de quoi savoir quoi faire depuis le serveur (ex. quels dépôts git), tronqué pour le signe de vie
+        # detail: enough to know what to do from the server (for example which git repositories), cut for the heartbeat
         problems = [{"title": r["title"], "state": r["state"], "value": r["value"],
                       "group": r.get("group") or self.checks[r["source"]].get("group", "Divers"),
                       "detail": (r.get("detail") or "")[:1200]}
@@ -225,7 +226,7 @@ class Engine:
             events = [e for e in events if e["key"] == key]
         return events[-limit:][::-1]
 
-    # --- changements d'état ------------------------------------------------
+    # --- changes of state ------------------------------------------------
 
     def _detect_changes(self):
         now = time.time()

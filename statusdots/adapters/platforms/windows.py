@@ -1,4 +1,4 @@
-"""Windows : PowerShell, taskkill, tâches planifiées, Corbeille."""
+"""Windows: PowerShell, taskkill, scheduled tasks, Recycle Bin."""
 import ctypes
 import os
 import subprocess
@@ -8,7 +8,7 @@ from ...system import _NO_WIN, powershell_json
 
 
 def _quote(name):
-    """Chaîne PowerShell entre apostrophes (les noms viennent de la configuration, pas de la page)."""
+    """PowerShell string between single quotes (the names come from the configuration, not from the page)."""
     return "'" + str(name).replace("'", "''") + "'"
 
 
@@ -20,13 +20,13 @@ class _SHFILEOPSTRUCTW(ctypes.Structure):
 
 class Windows:
     def listeners(self, port):
-        # exit 0 : un port libre laisse sinon un code d'erreur à Get-NetTCPConnection
+        # exit 0: otherwise a free port leaves an error code from Get-NetTCPConnection
         r = powershell_json(f"@(Get-NetTCPConnection -LocalPort {int(port)} -State Listen -ErrorAction SilentlyContinue) | ForEach-Object {{\n"
                             "  $p = Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue\n"
                             "  @{pid = [int]$_.OwningProcess; address = [string]$_.LocalAddress; name = [string]$p.ProcessName}\n"
                             "} | ConvertTo-Json\nexit 0", timeout=30)
         items = r if isinstance(r, list) else [r] if r else []
-        return [e for e in items if int(e["pid"]) > 4]         # 0 et 4 : processus du système
+        return [e for e in items if int(e["pid"]) > 4]         # 0 and 4: system processes
 
     def finish_tree(self, pid):
         subprocess.run(["taskkill", "/PID", str(pid), "/T", "/F"], capture_output=True, timeout=30,

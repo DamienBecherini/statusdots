@@ -9,7 +9,7 @@ Windows, ~/.local/state/supervision on Linux). The demo points that folder to a 
 statusdots already running on this machine and its data are left alone. The host name shown under the title
 is replaced by a neutral one.
 
---private-modules: the README screenshot of the new tab page also shows a « IA locale » module (start a local
+--private-modules: the README screenshot of the new tab page also shows a "local AI" module (start a local
 LLM, GPU temperature) that is not published yet. With this option, the modules of that folder are loaded, and
 the module is given a port where nothing runs, so it cannot drive a real server.
 """

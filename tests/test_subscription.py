@@ -1,5 +1,5 @@
-"""PC abonné au flux du serveur : état reçu en direct, contrôles « distant » relancés, pas de requête entre deux
-signes de vie, retour au signe de vie quand le flux est coupé."""
+"""PC subscribed to the event stream of the server: state received live, "remote" checks run again, no request between
+two heartbeats, back to the heartbeat when the stream is cut."""
 import io
 import threading
 import time
@@ -23,7 +23,7 @@ class TestRead(unittest.TestCase):
 
 
 class TestSubscriptionReal(CaseTrial):
-    """Un vrai service local joue le serveur ; l'abonnement doit recevoir son état puis ses changements."""
+    """A real local service plays the server; the subscription must receive its state then its changes."""
 
     def test_state_received_then_change(self):
         self.check.results = [result("ok")]
@@ -66,14 +66,14 @@ class TestRemote(unittest.TestCase):
         ab = SimpleNamespace(fresh=lambda: True, state=self.STATE, connected=True, error=None)
         ctx = self.ctx(ab)
         with mock.patch.object(remote, "json_api", return_value=self.STATE) as api:
-            remote.check(self.P, ctx)          # premier passage : signe de vie dû
+            remote.check(self.P, ctx)          # first run: heartbeat due
             self.assertEqual(api.call_count, 1)
-            res = remote.check(self.P, ctx)    # relancé par le flux : rien à envoyer
+            res = remote.check(self.P, ctx)    # run again by the stream: nothing to send
             self.assertEqual(api.call_count, 1)
             self.assertIn("en direct", res[0].detail)
             self.assertEqual([r.key for r in res], ["remote/server", "remote/pve/cpu"])
             ctx.engine.heartbeats_sent[self.P["url"]] = time.time() - 200
-            remote.check(self.P, ctx)          # intervalle passé : signe de vie
+            remote.check(self.P, ctx)          # interval over: heartbeat
             self.assertEqual(api.call_count, 2)
 
     def test_flow_cut_heartbeat_a_each_pass(self):

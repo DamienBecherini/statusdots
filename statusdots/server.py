@@ -1,32 +1,34 @@
-"""Serveur web local : page complète et API JSON.
+"""Local web server: complete page and JSON API.
 
-  GET  /                  page complète (web/index.html)
-  GET  /static/<fichier>  fichiers de web/
-  GET  /api/etat          état de tous les contrôles, regroupés
-  GET  /api/historique    changements d'état récents (?cle=… pour un seul contrôle)
-  GET  /api/flux?sujets=etat,onglet,…  flux d'événements (SSE, voir flux.py) : état complet de chaque sujet
-                          à la connexion, puis à chaque changement ; sujets des modules (ex. ia) compris
-  POST /api/relancer      relance tous les contrôles maintenant
-Les modules ajoutent leurs routes (registre.Route) : /api/battement (relais), /api/ia (ia_locale), /api/services (service_local), /api/taches, /api/connexion.
-Service du serveur (sans section [onglet]) : seules les routes ci-dessus existent.
-  GET  /onglet            page « Nouvel onglet » (web/onglet.html)
-  GET  /api/onglet        réglages de cette page ([onglet] de la configuration) + photo de fond
-  POST /api/fond/<action> photo de fond : precedente, suivante, pause (bascule)
-  GET  /api/fond/prochaine  photo du prochain onglet, pour la précharger
-  POST /api/fond/favori|exclure|supprimer  ({"id"}) favori (bascule), « ne plus voir », image locale à la Corbeille
-  GET  /api/exclusions    photos exclues ; POST /api/exclusions/<id>/retirer : ne plus l'exclure
-  GET  /api/images        dossier des images locales et nombre d'images ; /api/images/fichier?nom=… : une image
-  POST /api/images/ouvrir ouvre ce dossier dans l'Explorateur
-  GET  /api/donnees       dossiers actuels des données et des images
-  POST /api/donnees/choisir|analyser|appliquer   changement d'emplacement ({"quoi", "chemin", "action"}),
-                          suivi d'un redémarrage du service
-  POST /api/onglet/reglages  enregistre les réglages de la page (JSON complet) ; /api/onglet/reinitialiser
-  POST /api/action        lance l'action d'un contrôle ({"tache"} : seulement une action déclarée dans la
-                          configuration, tâche planifiée Windows ou commande SSH, voir actions.py) ; PC et serveur
-  GET  /api/onglet/pages  fichiers page.js et page.css des modules actifs ; /modules/<id>/page.js|page.css : ces fichiers
-Identification des navigateurs (section [auth], voir authentification.py) ; mode « integre » seulement :
-  GET  /auth/connexion    page de connexion (?suite=/chemin : page où revenir)
-  POST /auth/connexion    {"utilisateur", "mot_de_passe", "suite"} → cookie de session ; /auth/logout : le retire
+  GET  /                  complete page (web/index.html)
+  GET  /static/<file>     files of web/
+  GET  /api/state         state of all the checks, grouped
+  GET  /api/history       recent changes of state (?key=… for a single check)
+  GET  /api/events?topics=state,tab,…  event stream (SSE, see events.py): complete state of each topic on
+                          connection, then on each change; topics of the modules (for example ai) included
+  POST /api/rerun         runs all the checks again now
+The modules add their routes (registry.Route): /api/heartbeat (relay), /api/ai (local_ai), /api/services
+(local_service), /api/tasks, /api/connection.
+Service of the server (without [tab] section): only the routes above exist.
+  GET  /tab               new tab page (web/tab.html); also /onglet during the transition
+  GET  /api/tab           settings of this page ([tab] of the configuration) + background photo
+  POST /api/background/<action>  background photo: previous, next, pause (toggle)
+  GET  /api/background/next  photo of the next tab, to preload it
+  POST /api/background/favorite|exclude|delete  ({"id"}) favourite (toggle), "do not show again", local image to
+                          the Recycle Bin
+  GET  /api/exclusions    excluded photos; POST /api/exclusions/<id>/remove: no longer exclude it
+  GET  /api/images        local images folder and number of images; /api/images/file?name=…: one image
+  POST /api/images/open   opens this folder in the Explorer
+  GET  /api/data          current folders of the data and of the images
+  POST /api/data/choose|analyze|apply   change of location ({"what", "path", "action"}), followed by a restart of
+                          the service
+  POST /api/tab/settings  saves the settings of the page (complete JSON); /api/tab/reset
+  POST /api/action        runs the action of a check ({"task"}: only an action declared in the configuration,
+                          Windows scheduled task or SSH command, see actions.py); PC and server
+  GET  /api/tab/pages     page.js and page.css files of the active modules; /modules/<id>/page.js|page.css: these files
+Identification of the browsers ([auth] section, see authentication.py); "builtin" mode only:
+  GET  /auth/login        sign-in page (?next=/path: page to return to)
+  POST /auth/login        {"user", "password", "next"} → session cookie; /auth/logout: removes it
 """
 import hmac
 import io
@@ -51,11 +53,11 @@ log = logging.getLogger(__name__)
 
 
 def write_no_origin_allowed(address, authorization, token):
-    """POST sans en-tête Origin : tout navigateur l'envoie, donc c'est un programme. Accepté depuis ce poste
-    même (PC : lien des notifications, outils locaux), ou avec le jeton partagé (« Authorization: Bearer »,
-    ex. le PC qui relaie une action ou une relance au serveur). Sinon, n'importe quel appareil du réseau
-    pourrait lancer les actions déclarées du serveur. `jeton` : fonction qui le lit, appelée seulement
-    s'il sert (sops : une ou deux secondes la première fois)."""
+    """POST without Origin header: every browser sends one, so this is a program. Accepted from this machine itself
+    (PC: link of the notifications, local tools), or with the shared token ("Authorization: Bearer", for example the
+    PC that relays an action or a rerun to the server). Otherwise, any device of the network could run the declared
+    actions of the server. `token`: function that reads it, called only when needed (sops: one or two seconds the
+    first time)."""
     if is_local(address):
         return True
     provided = authorization[7:].strip() if authorization[:7].lower() == "bearer " else ""
@@ -66,16 +68,16 @@ def write_no_origin_allowed(address, authorization, token):
 
 
 class _Server(ThreadingHTTPServer):
-    # Sous Windows, cette option laisserait un second programme écouter sur le même port : il ne verrait pas qu'il est déjà lancé.
+    # On Windows, this option would let a second program listen on the same port: it would not see that it already runs.
     allow_reuse_address = os.name != "nt"
 
 
 def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1", hosts=(), page=None,
           auth=None):
-    """onglet : section [onglet] de la configuration ; absente (service du serveur), pas de page « Nouvel
-    onglet ». ecoute : adresse d'écoute ; hotes : noms ou adresses par lesquels on joint le service
-    (en plus de 127.0.0.1 et localhost). auth : Authentification (section [auth]) ; absente : mode « integre »
-    sans mot de passe, donc seuls ce poste et les porteurs du jeton sont acceptés."""
+    """tab: [tab] section of the configuration; absent (service of the server), no new tab page. listen: listening
+    address; hosts: names or addresses through which the service is reached (besides 127.0.0.1 and localhost).
+    auth: Authentication ([auth] section); absent: "builtin" mode without password, so only this machine and the
+    holders of the token are accepted."""
     auth = auth or Authentication()
     complete = tab is not None
     routes = engine.registry.routes()
@@ -89,14 +91,14 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
         exclusions = Exclusions(engine.folder / "exclusions.json")
         backgrounds = Backgrounds(tab, prefs, settings.background, local, exclusions)
     from .actions import Actions
-    launcher = Actions(engine)  # aussi sur le serveur : actions déclarées par sa configuration
-    # Sujets du flux d'événements : l'état (le même que /api/etat ; « maj », l'heure de génération, ne compte
-    # pas comme un changement) et, avec la page Nouvel onglet, ses réglages (onglets ouverts synchronisés).
+    launcher = Actions(engine)  # also on the server: actions declared by its configuration
+    # Topics of the event stream: the state (the same as /api/state; "updated", the generation time, does not count
+    # as a change) and, with the new tab page, its settings (open tabs kept in sync).
     engine.events.topic("state", lambda: {**engine.state(), "page": page or {}}, ignore=("updated",))
     if complete:
         engine.events.topic("tab", lambda: {"settings": settings.read()})
     names = {"127.0.0.1", "localhost", *hosts}
-    # Avec le port (accès direct) ou sans (derrière un mandataire HTTPS, ex. Caddy : Host « supervision.exemple »).
+    # With the port (direct access) or without (behind an HTTPS proxy, for example Caddy: Host "supervision.example").
     hosts_ok = {f"{h}:{port}" for h in names} | set(hosts)
     origins = {f"{schema}://{h}" for h in hosts_ok for schema in ("http", "https")}
     svc = engine.service
@@ -104,7 +106,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
 
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
-            pass  # pas de journal par requête
+            pass  # no log per request
 
         def _send(self, code, body, type_="application/json; charset=utf-8", cache="no-store", headers=()):
             if isinstance(body, (dict, list)):
@@ -119,8 +121,8 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             self.wfile.write(body)
 
         def _access_refused(self):
-            """Identification (section [auth]) : ce poste, le jeton partagé, puis le mode choisi. Refus : une page
-            redirige vers la connexion (mode integre), l'API répond 401 (les pages se rechargent, voir flux.js)."""
+            """Identification ([auth] section): this machine, the shared token, then the chosen mode. Refusal: a page
+            redirects to the sign-in (builtin mode), the API answers 401 (the pages reload, see events.js)."""
             address = self.client_address[0]
             if write_no_origin_allowed(address, self.headers.get("Authorization", ""), service_token):
                 return False
@@ -137,7 +139,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             return True
 
         def _auth_handled(self):
-            """Routes /auth/* (mode integre) ; ailleurs, refus si l'identification manque. True : réponse envoyée."""
+            """/auth/* routes (builtin mode); elsewhere, refusal when the identification is missing. True: response sent."""
             url = urllib.parse.urlsplit(self.path)
             if not url.path.startswith("/auth/"):
                 return self._access_refused()
@@ -164,11 +166,11 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             return True
 
         def _host_refused(self):
-            # Pas d'en-tête CORS : seules nos propres pages lisent l'API. Le contrôle de l'en-tête
-            # Host bloque en plus le « DNS rebinding » (un site qui se ferait passer pour 127.0.0.1).
-            # Pour les écritures (POST), l'en-tête Origin doit être le nôtre : un autre site ouvert dans
-            # le navigateur ne peut pas ajouter ou supprimer des tâches à notre place. Sans Origin (un
-            # programme) : ce poste même, ou le jeton partagé (ecriture_sans_origine_permise).
+            # No CORS header: only our own pages read the API. The check of the Host header
+            # also blocks "DNS rebinding" (a site pretending to be 127.0.0.1).
+            # For writes (POST), the Origin header must be ours: another site open in the
+            # browser cannot add or delete tasks in our place. Without Origin (a
+            # program): this machine itself, or the shared token (write_no_origin_allowed).
             origin = self.headers.get("Origin")
             if self.headers.get("Host") in hosts_ok and (
                     self.command == "GET" or origin in origins
@@ -186,7 +188,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             return body
 
         def _data(self, action):
-            """Emplacement des données et des images : choisir (sélecteur Windows), analyser, appliquer."""
+            """Location of the data and of the images: choose (Windows picker), analyze, apply."""
             try:
                 c = self._body()
                 what = c.get("what")
@@ -204,7 +206,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                     if what == "data":
                         if c["action"] not in ("move", "use", "replace"):
                             raise ValueError("action inconnue")
-                        engine.save_now()  # derniers résultats écrits avant la copie
+                        engine.save_now()  # last results written before the copy
                         message = location.move_data(current, c["path"], c["action"])
                     else:
                         if c["action"] not in ("merge", "use"):
@@ -213,7 +215,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                     log.info("Emplacement (%s) : %s", what, message)
                     self._send(200, {"message": message, "restarting": bool(restart)})
                     if restart:
-                        threading.Timer(0.5, restart).start()  # après l'envoi de la réponse
+                        threading.Timer(0.5, restart).start()  # after the response is sent
                     return
             except (KeyError, ValueError, OSError, subprocess.SubprocessError) as e:
                 return self._send(400, {"error": str(e)})
@@ -236,7 +238,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             self._send(code, body)
 
         def _route_handled(self):
-            """Route d'un module : traitée (ou refusée) ici ; sinon False, le cœur continue, contrôle d'hôte fait."""
+            """Route of a module: handled (or refused) here; otherwise False, the core goes on, host check done."""
             route = self._route()
             if route and route.public:
                 self._handle(route)
@@ -249,7 +251,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             return False
 
         def _flow(self, topics):
-            """Flux SSE : tient la connexion (un fil du service) jusqu'au départ du client."""
+            """SSE stream: holds the connection (a thread of the service) until the client leaves."""
             known = [s for s in dict.fromkeys(topics) if s in engine.events.sources]
             if not known:
                 return self._send(400, {"error": "sujets possibles : " + ", ".join(engine.events.sources)})
@@ -266,7 +268,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                     self.wfile.write(text.encode("utf-8"))
                     self.wfile.flush()
                 broadcast(engine.events, known, write)
-            except OSError:          # client parti (onglet fermé ou masqué, veille) : fin normale
+            except OSError:          # client gone (tab closed or hidden, sleep): normal end
                 pass
             finally:
                 engine.events.exit()
@@ -322,7 +324,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             self._send(200, file.read_bytes(), type_)
 
         def do_POST(self):
-            # Corps lu d'avance : une réponse envoyée sans l'avoir lu (refus, /api/relancer) fait couper la connexion par Windows.
+            # Body read beforehand: a response sent without reading it (refusal, /api/rerun) makes Windows cut the connection.
             length = int(self.headers.get("Content-Length") or 0)
             if length <= 1_000_000:
                 self.rfile = io.BytesIO(self.rfile.read(length))
@@ -331,7 +333,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             if self.path == "/api/rerun":
                 engine.rerun()
                 return self._send(202, {"ok": True})
-            if self.path == "/api/action":  # PC et serveur (ex. sauvegarde distante lancée en SSH)
+            if self.path == "/api/action":  # PC and server (for example a remote backup started over SSH)
                 try:
                     return self._send(202, launcher.launch(str(self._body().get("task", ""))))
                 except ValueError as e:
@@ -350,9 +352,9 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                     response = settings.write(json.loads(self.rfile.read(length)))
                 except ValueError as e:
                     return self._send(400, {"error": str(e)})
-                engine.events.signal("tab")      # les autres onglets ouverts se mettent à jour
+                engine.events.signal("tab")      # the other open tabs update themselves
                 return self._send(200, response)
-            # Photo affichée : favori (bascule), « ne plus voir », suppression d'une image locale.
+            # Photo shown: favourite (toggle), "do not show again", deletion of a local image.
             gestures = {"/api/background/favorite": backgrounds.toggle_favorite, "/api/background/exclude": backgrounds.exclude,
                       "/api/background/delete": backgrounds.delete_local}
             if self.path in gestures:
@@ -378,5 +380,5 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                 return self._send(200, response)
             self._send(404, {"error": "not_found"})
 
-    # PC : 127.0.0.1 seulement, rien n'est exposé sur le réseau. Serveur : `ecoute` de la configuration.
+    # PC: 127.0.0.1 only, nothing is exposed on the network. Server: `listen` of the configuration.
     return _Server((listen, port), Handler)

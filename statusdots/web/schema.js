@@ -1,15 +1,15 @@
 "use strict";
-// Vue « Schéma » : les machines (schema.toml, reçu dans etat.page.schema) rangées par rangs, reliées par
-// des traits ; dans chaque machine, des mini-blocs avec leur pastille. Un mini-bloc replié montre
-// l'essentiel (toutes ses pastilles s'il en a peu, sinon celles qui ne sont pas vertes et le nombre de
-// vertes) ; un clic sur son en-tête le déplie (plus large, avec tout le détail), et la page s'en
-// souvient. Option externe = true : le détail va dans un cadre sous la machine, relié par une flèche. Utilise les fonctions de app.js (el, ligne, icone, grandeIcone…),
-// appelées seulement après le chargement des deux fichiers.
+// "Schema" view: the machines (schema.toml, received in state.page.schema) arranged by ranks, linked by
+// lines; in each machine, mini-blocks with their dot. A collapsed mini-block shows
+// the essentials (all its dots when it has few, otherwise those that are not green and the number of
+// green ones); a click on its header expands it (wider, with the whole detail), and the page
+// remembers it. Option external = true: the detail goes in a frame under the machine, linked by an arrow. Uses the functions of app.js (el, row, icon, largeIcon…),
+// called only after both files are loaded.
 
 const MAX_INSIDE = 6;
 let choiceFrames = {};
 try { choiceFrames = JSON.parse(localStorage.getItem("supervision-frames") || "{}"); } catch { /* stockage indisponible */ }
-// Ordre des mini-blocs choisi par glisser-déposer, par grille (machine, ou machine#zone d'invités).
+// Order of the mini-blocks chosen by drag and drop, per grid (machine, or machine#zone of guests).
 let orders = {};
 try { orders = JSON.parse(localStorage.getItem("supervision-order") || "{}"); } catch { /* stockage indisponible */ }
 const sort = (grid, minis) => {
@@ -17,8 +17,8 @@ const sort = (grid, minis) => {
   const rank = m => { const i = o.indexOf(m.name); return i < 0 ? o.length + minis.indexOf(m) : i; };
   return [...minis].sort((a, b) => rank(a) - rank(b));
 };
-// Tailles choisies à la souris (poignée) ou par la roue d'une zone : { id du mini-bloc | "zone:<grille>" :
-// { l, h } } ; elles priment sur largeur / hauteur de schema.toml.
+// Sizes chosen with the mouse (handle) or with the gear of a zone: { id of the mini-block | "zone:<grid>":
+// { l, h } }; they prevail over width / height of schema.toml.
 let sizes = {};
 try { sizes = JSON.parse(localStorage.getItem("supervision-sizes") || "{}"); } catch { /* stockage indisponible */ }
 const save = () => {
@@ -27,17 +27,17 @@ const save = () => {
     localStorage.setItem("supervision-order", JSON.stringify(orders));
   } catch { /* idem */ }
 };
-let resize = false;  // poignée tirée : pas de rafraîchissement automatique
-// Disposition des machines choisie à la souris : [[ids de la rangée 1], [rangée 2], …] ; sinon schema.toml.
+let resize = false;  // handle being pulled: no automatic refresh
+// Layout of the machines chosen with the mouse: [[ids of row 1], [row 2], …]; otherwise schema.toml.
 let layout = null;
 try { layout = JSON.parse(localStorage.getItem("supervision-layout") || "null"); } catch { /* idem */ }
-let dragNode = null;  // machine en cours de déplacement
-// Largeur d'une machine choisie à la poignée de son bord droit : { id : % de la largeur de sa rangée (ou
-// de son côté, autour d'une machine centrée) } ; sinon partage automatique selon le nombre de blocs.
+let dragNode = null;  // machine being moved
+// Width of a machine chosen with the handle of its right edge: { id: % of the width of its row (or
+// of its side, around a centered machine) }; otherwise automatic share by the number of blocks.
 let widthsNodes = {};
 try { widthsNodes = JSON.parse(localStorage.getItem("supervision-widths") || "{}"); } catch { /* idem */ }
-// Machine à un seul bloc : bloc mis sous l'en-tête plutôt qu'à côté ({ id: true }), et, à côté, part de
-// la largeur prise par l'en-tête ({ id: % }) ; sinon l'en-tête prend la place de son texte.
+// Machine with a single block: block put under the header rather than beside it ({ id: true }), and, beside it,
+// share of the width taken by the header ({ id: % }); otherwise the header takes the room of its text.
 let blocksBelow = {}, shares = {};
 try {
   blocksBelow = JSON.parse(localStorage.getItem("supervision-below") || "{}");
@@ -50,7 +50,7 @@ const saveNodes = () => {
   } catch { /* idem */ }
 };
 
-// Bouton de l'en-tête : bloc à côté (⇨) ou en dessous (⇩) de l'en-tête.
+// Button of the header: block beside (⇨) or below (⇩) the header.
 function buttonBelow(id, online) {
   const b = el("button", "button-below", online ? "⇩" : "⇨");
   b.type = "button";
@@ -64,7 +64,7 @@ function buttonBelow(id, online) {
   return b;
 }
 
-// Poignée entre l'en-tête et le bloc d'une machine en ligne : part de l'en-tête, en % de la machine.
+// Handle between the header and the block of an inline machine: share of the header, in % of the machine.
 // Double-clic : automatique.
 function handleShare(card, head, id) {
   const p = el("span", "handle-share");
@@ -99,8 +99,8 @@ function handleShare(card, head, id) {
   return p;
 }
 
-// Rangées de machines : la disposition mémorisée (les machines nouvelles dans le fichier vont à leur rang
-// d'origine), sinon les rangs de schema.toml.
+// Rows of machines: the remembered layout (the machines new in the file go to their original rank),
+// otherwise the ranks of schema.toml.
 function tiers(nodes) {
   const byRank = [...new Set(nodes.map(n => n.rank || 1))].sort((a, b) => a - b)
     .map(r => nodes.filter(n => (n.rank || 1) === r));
@@ -114,8 +114,8 @@ function tiers(nodes) {
     }
   return rows.filter(l => l.length);
 }
-const forcedFrames = new Set();  // cadres ouverts le temps d'y conduire depuis un point à regarder
-const frameOf = new Map();        // clé d'une pastille → id du cadre qui la montre (pour allerA)
+const forcedFrames = new Set();  // frames opened while leading to them from an item to watch
+const frameOf = new Map();        // key of a dot → id of the frame that shows it (for goTo)
 
 const worstState = items => items.map(c => c.state).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] || "unknown";
 const frameOpened = (id, state) => forcedFrames.has(id) || (choiceFrames[id] ?? state !== "ok");
@@ -127,15 +127,15 @@ function toggleFrame(id, state) {
   display(last, true);
 }
 
-// Répartit les pastilles dans les noeuds : d'abord les rattachements aux invités, puis les blocs dans
-// l'ordre du fichier ; le reste va dans « Autres ».
+// Distributes the dots into the nodes: first the attachments to the guests, then the blocks in
+// the order of the file; the rest goes into « Autres ».
 function restart(state, schema) {
   const all = state.groups.flatMap(g => g.checks.map(c => ({ c, g: g.name })));
   const taken = new Set();
   const matches = (selection, x) => (!selection.group || x.g === selection.group) && (!selection.block || (x.c.block || "") === selection.block)
     && (!selection.title || x.c.title === selection.title);
-  // copie = true : le bloc montre aussi des pastilles déjà placées ailleurs, sans les retirer de leur place
-  // (ex. sauvegarde d'un site : avec le conteneur qui la fait, et dans la bulle du site qu'elle protège).
+  // copy = true: the block also shows dots already placed elsewhere, without removing them from their place
+  // (for example the backup of a site: with the container that makes it, and in the bubble of the site it protects).
   const take = selection => all.filter(x => (selection.copy || !taken.has(x.c.key)) && matches(selection, x))
     .map(x => { if (!selection.copy) taken.add(x.c.key); return x.c; });
 
@@ -154,7 +154,7 @@ function restart(state, schema) {
                                          width: b.width, height: b.height, link: b.link });
         continue;
       }
-      // Un mini-bloc par invité : ses fiches (état, sauvegarde, service) et ce qui lui est rattaché.
+      // One mini-block per guest: its sheets (state, backup, service) and what is attached to it.
       const byGuest = new Map();
       for (const c of items) {
         if (!byGuest.has(c.row)) byGuest.set(c.row, []);
@@ -195,7 +195,7 @@ function frame(id, title, ico, items, withGuests) {
   return s;
 }
 
-// Icône « lien externe » : ouvre l'interface d'administration dans un nouvel onglet.
+// "External link" icon: opens the administration interface in a new tab.
 function externalLink(url, name) {
   const a = el("a", "external-link");
   a.href = url;
@@ -203,20 +203,20 @@ function externalLink(url, name) {
   a.rel = "noopener";
   a.title = `Ouvrir ${name} (${url})`;
   a.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>';
-  a.addEventListener("click", e => e.stopPropagation());  // ne replie pas le bloc
+  a.addEventListener("click", e => e.stopPropagation());  // does not collapse the block
   return a;
 }
 
 const allOf = m => [...m.items, ...(m.attached || []).flatMap(r => r.items)];
 
-// Bouton d'action d'une pastille (ex. « Lancer la sauvegarde maintenant ») dans un mini-bloc : le même que
-// dans la vue Liste (boutonAction, app.js). Le mini-bloc se glisse à la souris : le bouton ne doit pas
-// démarrer de glisser-déposer ni replier le bloc.
+// Action button of a dot (for example « Lancer la sauvegarde maintenant ») in a mini-block: the same as
+// in the List view (actionButton, app.js). The mini-block can be dragged with the mouse: the button must not
+// start a drag and drop nor collapse the block.
 function buttonSchema(c) {
   const b = buttonAction(c);
   b.classList.add("action-mini");
   b.draggable = false;
-  // Le glisser-déposer part du mini-bloc entier : on le suspend tant que la souris est sur le bouton.
+  // The drag and drop starts from the whole mini-block: it is suspended while the mouse is over the button.
   b.addEventListener("pointerenter", () => { const m = b.closest(".mini"); if (m) m.draggable = false; });
   b.addEventListener("pointerleave", () => { const m = b.closest(".mini"); if (m) m.draggable = true; });
   b.addEventListener("pointerdown", ev => ev.stopPropagation());
@@ -225,7 +225,7 @@ function buttonSchema(c) {
   return p;
 }
 
-// Lignes d'un mini-bloc ; dans un invité, « 105 supervision : état » devient « État ».
+// Rows of a mini-block; in a guest, « 105 supervision : état » becomes « État ».
 function rowsMini(m, items) {
   const ul = el("ul", "compact");
   ul.append(...items.map(c => {
@@ -237,15 +237,15 @@ function rowsMini(m, items) {
   return ul;
 }
 
-// Mini-bloc dans une machine : pastille, icône, nom, puis ses pastilles (repliées : l'essentiel).
+// Mini-block in a machine: dot, icon, name, then its dots (collapsed: the essentials).
 function mini(n, m, frames) {
   const everything = allOf(m), state = worstState(everything), id = `${n.id}/${m.name}`;
   const d = el("div", "mini " + state);
   d.dataset.mini = id;
   d.dataset.name = m.name;
   d.draggable = true;
-  // Taille dans la grille de la machine, en colonnes et rangées : choix à la souris, sinon celui de la
-  // zone (invités), sinon schema.toml.
+  // Size in the grid of the machine, in columns and rows: choice with the mouse, otherwise the one of the
+  // zone (guests), otherwise schema.toml.
   const grid = m.zone ? `${n.id}#${m.zone}` : n.id;
   const t = sizes[id] || (m.zone && sizes[`zone:${grid}`]) || {};
   const width = t.l || m.width || 1, height = t.h || m.height || 1;
@@ -260,7 +260,7 @@ function mini(n, m, frames) {
   head.append(el("span", "name-mini", m.name));
   if (m.link) head.append(externalLink(m.link, m.name));
   d.append(head);
-  if (everything.length === 1 && !m.guest) {  // une seule pastille : sa valeur sous le nom
+  if (everything.length === 1 && !m.guest) {  // a single dot: its value under the name
     const c = everything[0], v = el("div", "value-mini " + c.state);
     if (c.gauges?.length) v.append(gauges(c.gauges)); else v.textContent = c.value;
     d.dataset.key = c.key;
@@ -271,13 +271,13 @@ function mini(n, m, frames) {
   }
   if (m.external) return miniExternal(n, m, d, everything, frames);
 
-  // Repliable si le détail est long (trop de pastilles, ou un contenu de disque à montrer).
+  // Collapsible when the detail is long (too many dots, or a disk content to show).
   const detailed = everything.some(c => c.content);
   const collapsible = everything.length > m.max || detailed || (m.attached || []).some(r => r.items.length > 2);
   const opened = collapsible && frameOpened(id, "ok");
   everything.forEach(c => frameOf.set(c.key, id));
   d.classList.toggle("expanded", opened);
-  // Déplié sans taille choisie : 2 colonnes ; avec une taille choisie (poignée, roue, fichier), on la garde.
+  // Expanded without chosen size: 2 columns; with a chosen size (handle, gear, file), it is kept.
   if (opened && !d.style.gridColumn && !d.dataset.size) { d.style.gridColumn = "span 2"; d.dataset.span = 2; }
   d.classList.toggle("collapsible", collapsible);
   if (collapsible) {
@@ -306,8 +306,8 @@ function mini(n, m, frames) {
   return d;
 }
 
-// Option externe : un résumé dans la machine, le détail dans un cadre dessous (flèche). Un clic sur
-// le mini-bloc amène le cadre à l'écran ; « ↑ » dans le cadre ramène au mini-bloc.
+// Option external: a summary in the machine, the detail in a frame below (arrow). A click on
+// the mini-block brings the frame on screen; "↑" in the frame brings back to the mini-block.
 function miniExternal(n, m, d, everything, frames) {
   const inside = everything.length <= m.max ? everything : m.guest ? m.items : [];
   const outside = everything.filter(c => !inside.includes(c));
@@ -374,9 +374,9 @@ function buildSchema(state) {
       if (n.subtitle) titles.append(el("small", "discret", n.subtitle));
       head.append(largeIcon(n.icon), titles);
       if (n.link) head.append(externalLink(n.link, n.name));
-      // Machine à un seul bloc (box, Internet) : en-tête et bloc côte à côte (large et bas), sauf
-      // en_ligne = false (ex. le PC sur la page du serveur, qui n'y a que son signe de vie) ou si on a
-      // choisi le bloc en dessous (bouton ⇩ / ⇨ de l'en-tête, mémorisé dans ce navigateur).
+      // Machine with a single block (box, Internet): header and block side by side (wide and low), except
+      // online = false (for example the PC on the page of the server, which only has its heartbeat there) or when
+      // the block below was chosen (⇩ / ⇨ button of the header, remembered in this browser).
       const aBlock = n.minis.length === 1 && n.online !== false;
       const online = aBlock && !blocksBelow[n.id];
       card.classList.toggle("online", online);
@@ -384,13 +384,13 @@ function buildSchema(state) {
       if (n.minis.length) head.prepend(el("span", "dot " + worstState(n.minis.flatMap(m => allOf(m)))));
       card.append(head);
       if (n.minis.length) {
-        // Mini-blocs de la machine, puis une sous-zone encadrée par groupe d'invités (conteneurs et VM).
+        // Mini-blocks of the machine, then a framed sub-zone per group of guests (containers and VMs).
         const own = n.minis.filter(m => !m.zone);
         if (own.length) {
           const minis = el("div", "minis");
           minis.dataset.grid = n.id;
           minis.append(...sort(n.id, own).map(m => mini(n, m, frames)));
-          // En ligne : poignée entre l'en-tête et le bloc, pour régler leur partage de la largeur.
+          // Inline: handle between the header and the block, to set how they share the width.
           if (online) {
             card.append(handleShare(card, head, n.id));
             if (shares[n.id]) { head.style.flex = `0 0 ${shares[n.id]}%`; head.classList.add("share-chosen"); }
@@ -414,7 +414,7 @@ function buildSchema(state) {
       if (n.minis.length > 1) col.style.flexGrow = n.minis.length;
       else col.classList.add("narrow");
       if (card.classList.contains("online")) col.classList.add("large");
-      // Largeur choisie : sans plafond (sinon une machine étroite retomberait à sa largeur maximale au relâcher).
+      // Chosen width: no cap (otherwise a narrow machine would fall back to its maximum width on release).
       if (widthsNodes[n.id]) { col.style.flex = `0 0 ${widthsNodes[n.id]}%`; col.style.maxWidth = "none"; col.classList.add("width-chosen"); }
       card.append(handleNode(col, n.id));
       col.append(card);
@@ -423,7 +423,7 @@ function buildSchema(state) {
       if (!sides || i === center) rank.append(col);
       else sides[i < center ? 0 : 1].append(col);
     }
-    if (sides) {  // [gauche][centre][droite] : le noeud centré tombe au milieu de la page
+    if (sides) {  // [left][center][right]: the centered node falls in the middle of the page
       rank.classList.add("with-center");
       const middle = rank.firstElementChild;
       rank.replaceChildren(sides[0], middle, sides[1]);
@@ -460,9 +460,9 @@ function buildSchema(state) {
   requestAnimationFrame(() => { adjustSpans(zone); placeFrames(zone); draw(schema); });
 }
 
-// Un mini-bloc plus large que sa grille (2 colonnes demandées, une seule possible) ferait créer à la
-// grille une colonne implicite, étroite, où les blocs suivants s'écrasent : sa largeur est ramenée au
-// nombre de colonnes réel, et retrouvée quand la machine s'élargit.
+// A mini-block wider than its grid (2 columns asked, only one possible) would make the grid
+// create an implicit, narrow column, where the next blocks get squashed: its width is brought back to the
+// real number of columns, and found again when the machine widens.
 function adjustSpans(root) {
   for (const grid of root.querySelectorAll(".minis")) {
     const large = [...grid.children].filter(d => +d.dataset.span > 1);
@@ -479,7 +479,7 @@ function adjustSpans(root) {
   markRecoveries();
 }
 
-// --- Poignée du bord droit d'une machine : sa largeur, en % de la rangée. Double-clic : automatique. ---
+// --- Handle of the right edge of a machine: its width, in % of the row. Double-click: automatic. ---
 function handleNode(col, id) {
   const p = el("span", "handle-node");
   p.title = "Tirer pour régler la largeur de la machine (double-clic : automatique)";
@@ -524,8 +524,8 @@ function handleNode(col, id) {
   return p;
 }
 
-// Chaque cadre va dans la colonne de son mini-bloc (mêmes colonnes que la grille des mini-blocs) :
-// la flèche descend tout droit. Deux cadres d'une même colonne s'empilent.
+// Each frame goes in the column of its mini-block (same columns as the grid of the mini-blocks):
+// the arrow goes straight down. Two frames of the same column stack up.
 function placeFrames(zone) {
   for (const col of zone.querySelectorAll(".column-node")) {
     const frames = col.querySelector(".frames");
@@ -536,7 +536,7 @@ function placeFrames(zone) {
     Object.assign(frames.style, { gridTemplateColumns: cs.gridTemplateColumns, columnGap: `${gap}px`,
                                   marginLeft: `${rm.left - rc.left}px`, width: `${rm.width}px` });
     const starts = widths.reduce((t, w, i) => (t.push(i ? t[i - 1] + widths[i - 1] + gap : 0), t), []);
-    // Colonne de chaque cadre ; il s'étend vers la droite jusqu'au cadre suivant (ou jusqu'au bord).
+    // Column of each frame; it extends to the right up to the next frame (or up to the edge).
     const spots = [...frames.children].map(c => {
       const m = minis.querySelector(`.mini[data-to="${CSS.escape(c.dataset.frame)}"]`);
       const x = m ? m.getBoundingClientRect().left - rm.left + 1 : 0;
@@ -549,7 +549,7 @@ function placeFrames(zone) {
   }
 }
 
-// Traits entre les machines (en coude) et flèches des cadres vers leur mini-bloc.
+// Lines between the machines (with an elbow) and arrows of the frames to their mini-block.
 function draw(schema) {
   const zone = document.getElementById("schema"), svg = zone.querySelector("svg.links");
   if (!svg || zone.hidden) return;
@@ -562,14 +562,14 @@ function draw(schema) {
     const ea = zone.querySelector(`[data-node="${a}"]`), eb = zone.querySelector(`[data-node="${b}"]`);
     if (!ea || !eb) continue;
     let A = box(ea), B = box(eb), eh = ea;
-    if (A.y > B.y + B.h) { [A, B] = [B, A]; eh = eb; }  // le trait part toujours de la machine du haut
+    if (A.y > B.y + B.h) { [A, B] = [B, A]; eh = eb; }  // the line always starts from the upper machine
     if (B.y > A.y + A.h) {  // en dessous : coude vertical
       const R = box(eh.closest(".rank")), x1 = A.x + A.w / 2, y1 = A.y + A.h, x2 = B.x + B.w / 2, y2 = B.y;
-      // Coude juste au-dessus de la machine du bas : s'il y a une rangée entre les deux, le trait
-      // horizontal ne la traverse pas.
+      // Elbow right above the lower machine: when there is a row between the two, the horizontal
+      // line does not cross it.
       const ym = Math.max(R.y + R.h + 12, y2 - 22);
-      // Une machine sur le chemin vertical (rangée intermédiaire) : on la contourne par le côté le plus
-      // proche, en passant d'abord juste sous la rangée du haut.
+      // A machine on the vertical path (intermediate row): go around it on the closest
+      // side, passing first right under the upper row.
       const others = [...zone.querySelectorAll(".node")].filter(n => n !== ea && n !== eb).map(box);
       const free = (x, ya, yb) => !others.some(o => x > o.x - 10 && x < o.x + o.w + 10 && o.y < yb && o.y + o.h > ya);
       if (free(x1, y1, ym)) lines += `<path class="network" d="M${x1} ${y1}V${ym}H${x2}V${y2}"/>`;
@@ -579,13 +579,13 @@ function draw(schema) {
           .sort((a, b) => Math.abs(a - x1) - Math.abs(b - x1))[0] ?? x1;
         lines += `<path class="network" d="M${x1} ${y1}V${yh}H${xc}V${ym}H${x2}V${y2}"/>`;
       }
-    } else {  // même rang : trait horizontal entre les bords
+    } else {  // same rank: horizontal line between the edges
       const [g, d] = A.x < B.x ? [A, B] : [B, A];
       const y = Math.min(g.y + g.h / 2, d.y + d.h / 2);
       lines += `<path class="network" d="M${g.x + g.w} ${y}H${d.x}"/>`;
     }
   }
-  // Coudes décalés d'une flèche à l'autre, sous la machine, pour qu'ils ne se superposent pas.
+  // Elbows shifted from one arrow to the next, under the machine, so that they do not overlap.
   const ranksArrows = new Map();
   for (const m of zone.querySelectorAll(".mini[data-to]")) {
     const c = zone.querySelector(`.frame[data-frame="${CSS.escape(m.dataset.to)}"]`);
@@ -596,7 +596,7 @@ function draw(schema) {
     const cls = `to ${c.classList.contains("ok") ? "" : "problem"}`, y2 = K.y + K.h, x2 = M.x + M.w / 2;
     if (i === 0 && x2 > C.x + 8 && x2 < C.x + C.w - 8)
       lines += `<path class="${cls}" d="M${x2} ${C.y}V${y2 + 1}" marker-end="url(#pointe)"/>`;
-    else {  // cadre empilé : part de son bord gauche, remonte dans l'écart entre colonnes
+    else {  // stacked frame: starts from its left edge, goes up in the gap between columns
       const xs = C.x - 8, yc = C.y + 17, xm = x2 - 8 * i;
       lines += `<path class="${cls}" d="M${C.x} ${yc}H${xs}V${y2 + 10 + 5 * i}H${xm}V${y2 + 1}" marker-end="url(#pointe)"/>`;
     }
@@ -613,7 +613,7 @@ addEventListener("resize", () => {
     });
 });
 
-// --- Glisser-déposer des mini-blocs (dans leur grille) ; l'ordre est mémorisé dans ce navigateur. ---
+// --- Drag and drop of the mini-blocks (in their grid); the order is remembered in this browser. ---
 let drag = null;
 const gridOf = e => e?.closest(".minis");
 document.addEventListener("dragstart", ev => {
@@ -629,7 +629,7 @@ function cleanDrag() {
     .forEach(e => e.classList.remove("moved", "target-before", "target-after"));
 }
 document.addEventListener("dragend", () => { cleanDrag(); drag = null; });
-// Position d'insertion : avant ou après la cible selon la moitié survolée (gauche / droite).
+// Insertion position: before or after the target depending on the hovered half (left / right).
 const before = (ev, target) => { const r = target.getBoundingClientRect(); return ev.clientX < r.left + r.width / 2; };
 document.addEventListener("dragover", ev => {
   const target = ev.target.closest?.(".mini");
@@ -651,8 +651,8 @@ document.addEventListener("drop", ev => {
   display(last, true);
 });
 
-// --- Poignée de redimensionnement (coin bas-droit) : la taille se cale sur la grille pendant le geste.
-// Double-clic : taille par défaut. ---
+// --- Resize handle (bottom-right corner): the size snaps to the grid during the gesture.
+// Double-click: default size. ---
 function handle(d, id, width, height) {
   const p = el("span", "handle");
   p.title = "Tirer pour changer la taille (double-clic : taille par défaut)";
@@ -663,7 +663,7 @@ function handle(d, id, width, height) {
     const grid = d.closest(".minis"), cs = getComputedStyle(grid);
     const columns = cs.gridTemplateColumns.split(" ").length, col = parseFloat(cs.gridTemplateColumns), gap = parseFloat(cs.columnGap) || 0;
     const r = d.getBoundingClientRect(), g = grid.getBoundingClientRect();
-    // Pistes de rangées réelles de la grille : début de chacune, et rangée où commence le bloc.
+    // Real row tracks of the grid: start of each one, and row where the block starts.
     const tracks = cs.gridTemplateRows.split(" ").map(parseFloat), gapR = parseFloat(cs.rowGap) || 0;
     const starts = tracks.reduce((t, h, i) => (t.push(i ? t[i - 1] + tracks[i - 1] + gapR : 0), t), []);
     const initial = starts.reduce((k, y, i) => (Math.abs(y - (r.top - g.top)) < Math.abs(starts[k] - (r.top - g.top)) ? i : k), 0);
@@ -675,7 +675,7 @@ function handle(d, id, width, height) {
     p.setPointerCapture(ev.pointerId);
     const move = e => {
       l = Math.max(1, Math.min(columns, Math.round((e.clientX - r.left + gap) / (col + gap))));
-      // Rangées couvertes par le pointeur (au-delà de la dernière : rangées moyennes en plus).
+      // Rows covered by the pointer (beyond the last one: average rows in addition).
       const y = e.clientY - g.top, end = starts[starts.length - 1] + tracks[tracks.length - 1];
       const inside = starts.filter((d0, i) => i >= initial && d0 + tracks[i] / 2 < y).length;
       const more = y > end ? Math.round((y - end) / (average + gapR)) : 0;
@@ -697,7 +697,7 @@ function handle(d, id, width, height) {
   return p;
 }
 
-// Menu ⚙ ouvert (gardé d'un rafraîchissement à l'autre) ; un clic ailleurs le ferme.
+// ⚙ menu open (kept from one refresh to the next); a click elsewhere closes it.
 let gearOpen = null;
 document.addEventListener("click", ev => {
   if (gearOpen && !ev.target.closest?.(".gear-zone")) {
@@ -706,7 +706,7 @@ document.addEventListener("click", ev => {
   }
 });
 
-// --- Roue ⚙ d'une zone d'invités : taille de chaque invité, remise à zéro des tailles et de l'ordre. ---
+// --- ⚙ gear of a zone of guests: size of each guest, reset of the sizes and of the order. ---
 function gearZone(grid, ids) {
   const container = el("span", "gear-zone"), b = el("button", "gear", "⚙");
   b.type = "button";
@@ -722,7 +722,7 @@ function gearZone(grid, ids) {
       c.type = "button";
       c.addEventListener("click", () => {
         sizes[`zone:${grid}`] = { ...current, [key]: v };
-        ids.forEach(id => delete sizes[id]);  // la taille de la zone s'applique à tous
+        ids.forEach(id => delete sizes[id]);  // the size of the zone applies to all
         save();
         display(last, true);
       });
@@ -749,10 +749,10 @@ function gearZone(grid, ids) {
   return container;
 }
 
-// --- Glisser-déposer des machines : par leur en-tête, sur une autre machine (avant / après dans sa
-// rangée) ou sur une barre « nouvelle rangée » qui apparaît pendant le geste. ---
-// Où poser la machine survolée : bord haut ou bas → nouvelle rangée au-dessus / en dessous ; milieu →
-// avant / après elle dans sa rangée.
+// --- Drag and drop of the machines: by their header, onto another machine (before / after in its
+// row) or onto a "new row" bar that appears during the gesture. ---
+// Where to drop the hovered machine: top or bottom edge → new row above / below; middle →
+// before / after it in its row.
 function position(ev, n) {
   const r = n.getBoundingClientRect(), edge = Math.min(60, r.height * 0.2);
   if (ev.clientY < r.top + edge) return "above";

@@ -1,4 +1,4 @@
-"""Alertes par e-mail : quand on prévient, et ce qui part (l'envoi SMTP lui-même est remplacé)."""
+"""E-mail alerts: when they are sent, and what leaves (the SMTP sending itself is replaced)."""
 from unittest import mock
 
 from statusdots.alerts import Alerts

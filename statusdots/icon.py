@@ -1,4 +1,4 @@
-"""Icône de barre des tâches (Windows) : couleur de l'état global, menu, notifications."""
+"""Taskbar icon (Windows): color of the overall state, menu, notifications."""
 import threading
 import webbrowser
 from datetime import datetime
@@ -22,8 +22,8 @@ def _image(state):
 
 
 def launch(engine, url, halt, restart=None):
-    """Bloque jusqu'à « Quitter » (la boucle de pystray doit tourner dans le fil principal).
-    redemarrer : demande l'arrêt puis la relance du programme (la boucle `actualiser` ferme alors l'icône)."""
+    """Blocks until "Quit" (the pystray loop must run in the main thread).
+    restart: asks for the stop then the restart of the program (the `refresh` loop then closes the icon)."""
     icon = pystray.Icon("supervision", _image("unknown"), "Supervision")
 
     def open(*_):
@@ -51,15 +51,15 @@ def launch(engine, url, halt, restart=None):
                 icon.icon, icon.title = _image(e["global"]), title
                 last = (e["global"], title)
             halt.wait(10)
-        # Arrêt demandé ailleurs (redémarrage après un changement d'emplacement) : on rend la main.
+        # Stop asked elsewhere (restart after a change of location): give control back.
         icon.stop()
 
-    # Pastille passée au rouge : notification ; revenue (vert ou orange) : une seconde, avec les heures
-    # de la panne. Les pastilles du serveur (distant/…) disent « serveur » : Internet coupé côté serveur
-    # se distingue ainsi de celui du PC (alerte = false, pas de notification).
-    # Pastille qui a des actions (relancer une sauvegarde…) et qui passe à l'orange ou au rouge : notification
-    # persistante, avec un bouton par action (sans `confirmer`), si le poste a un gestionnaire de liens
-    # (`protocole_actions` de [service], voir notification_windows.py) ; retirée quand elle revient au vert.
+    # Dot turned red: notification; back (green or orange): a second one, with the times
+    # of the outage. The dots of the server (remote/…) say "server": Internet down on the server side
+    # is thus told apart from the PC one (alert = false, no notification).
+    # Dot with actions (run a backup again…) that turns orange or red: persistent notification
+    # with one button per action (without `confirm`), when the machine has a link handler
+    # (`actions_protocol` of [service], see windows_notification.py); removed when it turns green again.
     outages, persistent = {}, set()
     protocol = engine.service.get("actions_protocol")
 

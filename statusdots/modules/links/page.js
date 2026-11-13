@@ -1,5 +1,5 @@
 "use strict";
-// Choix d'une icône parmi toutes les icônes Feather, avec recherche.
+// Choice of an icon among all the Feather icons, with a search.
 function openChoiceIcon(button, m, j) {
   const box = $("#choice-icon");
   const r = button.getBoundingClientRect();

@@ -1,6 +1,6 @@
-"""API du service web, en vrai HTTP : routes, sécurité, modes PC (page Nouvel onglet) et serveur.
+"""API of the web service, in real HTTP: routes, security, PC (new tab page) and server modes.
 
-Sert de référence au découpage en modules : ces réponses ne doivent pas changer.
+Reference for the split into modules: these responses must not change.
 """
 from unittest import mock
 
@@ -138,7 +138,7 @@ class AIMissing(CaseTrial):
         m = self.engine()
         port = self.serve(m, prefs=Preferences(self.folder / "p.json"),
                            tab={"background": "none", "images_folder": str(self.folder / "images")})
-        self.assertEqual(call(port, "GET", "/api/ai")[0], 404)   # le traducteur échoue tout de suite
+        self.assertEqual(call(port, "GET", "/api/ai")[0], 404)   # the translator fails right away
 
 
 class ModeServer(CaseTrial):

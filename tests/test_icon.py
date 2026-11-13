@@ -1,11 +1,11 @@
-"""Menu de l'icône de barre des tâches (ignoré si pystray n'est pas installé)."""
+"""Menu of the taskbar icon (skipped when pystray is not installed)."""
 import threading
 import unittest
 from unittest import mock
 
 try:
     import pystray
-except Exception:  # pystray absent, ou sans interface graphique (serveur)
+except Exception:  # pystray missing, or without graphical interface (server)
     pystray = None
 
 

@@ -1,4 +1,4 @@
-"""Tâches de la page Nouvel onglet (taches.json dans le dossier de données)."""
+"""Tasks of the new tab page (tasks.json in the data folder)."""
 from statusdots.registry import Route
 
 from .service import Tasks

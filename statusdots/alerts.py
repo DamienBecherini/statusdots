@@ -1,21 +1,20 @@
-"""Alertes par e-mail (section [alertes] de la configuration), surtout pour le service du serveur.
+"""E-mail alerts ([alerts] section of the configuration), mostly for the service of the server.
 
-Un e-mail quand une pastille passe dans un des `etats` (défaut : critique), et, si `retour = true`,
-quand elle en sort (vert, ou orange en chemin vers le vert). Un e-mail retardé (serveur SMTP
-injoignable) dit l'heure de chaque changement, et une panne déjà terminée y tient sur une ligne. Les changements survenus pendant `delai_s` secondes partent dans un même
-e-mail. Une seule fois par changement, jamais en boucle : une pastille qui reste rouge ne renvoie rien.
-La première mesure d'une pastille (ancien état inconnu du moteur) n'alerte pas.
+An e-mail when a dot enters one of the `states` (default: critical), and, when `recovery = true`, when it leaves
+it (green, or orange on the way to green). A delayed e-mail (SMTP server unreachable) gives the time of each
+change, and an outage already over fits on one line. The changes that happen within `timeout_s` seconds go in
+the same e-mail. Once per change, never in a loop: a dot that stays red sends nothing more.
+The first measurement of a dot (old state unknown to the engine) does not alert.
 
-Par contrôle : `alerter = [états]` remplace `etats` (ex. ["attention", "critique"] pour qu'une pastille orange
-prévienne aussi), `retour = false` coupe l'e-mail de retour à la normale.
+Per check: `alert_on = [states]` replaces `states` (for example ["warning", "critical"] so that an orange dot
+also notifies), `recovery = false` turns off the back-to-normal e-mail.
 
-Paramètres : smtp, port (465, SSL), utilisateur, expediteur, destinataires, mot_de_passe (nom du secret,
-défaut SMTP_MOT_DE_PASSE, voir jetons.py), adresse (lien vers le tableau de bord, dans l'e-mail),
-E-mail impossible à envoyer (Internet coupé, hébergeur injoignable…) : nouvel essai toutes les 2 minutes,
-jusqu'à ce que l'envoi refonctionne, même après un redémarrage du service (file gardée dans
-alertes-attente.json) ; alors un seul e-mail, avec l'heure de chaque changement. Une fois le serveur SMTP
-de nouveau joignable, 90 s d'attente encore : une coupure d'Internet tient ainsi dans un seul e-mail,
-« coupé du … au … (durée) ».
+Parameters: smtp, port (465, SSL), user, sender, recipients, password (name of the secret, default
+SMTP_MOT_DE_PASSE, see tokens.py), address (link to the dashboard, in the e-mail).
+E-mail that cannot be sent (Internet down, provider unreachable…): new attempt every 2 minutes, until sending
+works again, even after a restart of the service (queue kept in alerts-waiting.json); then a single e-mail, with
+the time of each change. Once the SMTP server is reachable again, 90 s more of waiting: an Internet outage thus
+fits in a single e-mail, « coupé du … au … (durée) ».
 """
 import logging
 import smtplib
@@ -32,7 +31,7 @@ DOT = {"ok": "🟢", "unknown": "⚪", "warning": "🟠", "critical": "🔴"}
 
 
 def _group(entries):
-    """Changements semblables d'un même groupe, réunis : une panne commune à 17 sites tient en une ligne."""
+    """Similar changes of the same group, put together: an outage shared by 17 sites fits on one line."""
     groups = {}
     for x in entries:
         key = {"alert": lambda: (x["state"], x["value"]), "transient": lambda: (x["outage_value"],), "recovery": tuple}[x["direction"]]()
@@ -41,7 +40,7 @@ def _group(entries):
 
 
 def _detail_common(similar):
-    """Le détail s'il est le même pour tous, une fois retiré le nom en tête (« site.fr : la box répond à sa place »)."""
+    """The detail when it is the same for all, once the leading name is removed (« site.fr : la box répond à sa place »)."""
     details = {(x["detail"] or "").split(" : ", 1)[-1].strip() for x in similar}
     return details.pop() if len(details) == 1 else ""
 
@@ -70,7 +69,7 @@ class Alerts:
         self.conf, self.engine = conf, engine
         self.states = set(conf.get("states", ["critical"]))
         self.waiting, self.lock, self.timer = [], threading.Lock(), None
-        # E-mails restés en attente avant un redémarrage : repris, et un essai dans 2 minutes.
+        # E-mails still waiting before a restart: taken back, and an attempt in 2 minutes.
         self.file = engine.folder / "alerts-waiting.json"
         try:
             self.waiting = [dict(x, t=datetime.fromisoformat(x["t"])) for x in json.loads(self.file.read_text(encoding="utf-8"))]
@@ -83,7 +82,7 @@ class Alerts:
             self.timer.start()
 
     def _keep(self):
-        """Écrit la file d'attente (à appeler sous self.verrou) ; vide : fichier supprimé."""
+        """Writes the queue (call with self.lock held); empty: file deleted."""
         try:
             if self.waiting:
                 self.file.write_text(json.dumps([dict(x, t=x["t"].isoformat()) for x in self.waiting],
@@ -97,7 +96,7 @@ class Alerts:
         if old is None or not self.engine.alert(e):
             return
         c = self.engine.checks[e["source"]]
-        # Un contrôle peut prévenir à d'autres états (`alerter = ["attention", "critique"]` : une veille à traiter)
+        # A check can notify at other states (`alert_on = ["warning", "critical"]`: a watch item to handle)
         states = set(c.get("alert_on", self.states))
         if e["state"] in states and old not in states:
             direction = "alert"
@@ -118,7 +117,7 @@ class Alerts:
                 self.timer.start()
 
     def _snooze(self, batch, delay):
-        """Remet le lot en file, avec ce qui s'y est ajouté entre-temps, et un essai dans `delai` s."""
+        """Puts the batch back in the queue, with what was added meanwhile, and an attempt in `delay` s."""
         with self.lock:
             self.waiting = batch + self.waiting
             self._keep()
@@ -132,9 +131,9 @@ class Alerts:
             batch, self.waiting, self.timer = self.waiting, [], None
         if not batch:
             return
-        # Envoi précédent impossible (Internet coupé) et serveur SMTP de nouveau joignable : encore 90 s
-        # d'attente, le temps que la pastille Internet repasse au vert (mesurée chaque minute). L'e-mail
-        # dit alors en une ligne l'heure de la coupure et celle du retour, au lieu de deux e-mails.
+        # Previous sending impossible (Internet down) and SMTP server reachable again: 90 s more
+        # of waiting, the time for the Internet dot to turn green again (measured every minute). The e-mail
+        # then gives on one line the time of the outage and of the recovery, instead of two e-mails.
         if self.failure:
             try:
                 socket.create_connection((self.conf["smtp"], self.conf.get("port", 465)), timeout=10).close()
@@ -142,7 +141,7 @@ class Alerts:
                 return self._snooze(batch, 120)
             self.failure = False
             return self._snooze(batch, 90)
-        # Une pastille passée au rouge puis revenue avant l'envoi (e-mail retardé) : une seule ligne,
+        # A dot that turned red then came back before the sending (delayed e-mail): a single line,
         # « panne passagère de … à … ».
         by_key = {}
         for x in batch:
@@ -199,7 +198,7 @@ class Alerts:
             with self.lock:
                 self._keep()
         except (OSError, smtplib.SMTPException) as e:
-            # Nouvel essai dans 2 minutes, avec ce qui se sera ajouté entre-temps.
+            # New attempt in 2 minutes, with what will have been added meanwhile.
             log.error("Envoi de l'alerte impossible (%s) : %s", e, topic)
             self.failure = True
             self._snooze(batch, 120)
@@ -217,5 +216,5 @@ class Alerts:
             s.send_message(m)
 
     def test(self):
-        """Envoi immédiat d'un e-mail d'essai (python -m statusdots --tester-alerte)."""
+        """Sends a test e-mail right away (python -m statusdots --test-alert)."""
         self._smtp("[Supervision] E-mail d'essai", f"Les alertes du service sur {socket.gethostname()} arrivent bien.")

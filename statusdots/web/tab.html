@@ -13,14 +13,14 @@
 <div id="veil"></div>
 <div id="loading" hidden><div class="gear"></div><p>Chargement de la photo…</p></div>
 
-<!-- Les 9 zones (tiers de la fenêtre) : cibles du glisser-déposer, visibles cadenas ouvert. -->
+<!-- The 9 zones (thirds of the window): drag and drop targets, visible with the lock open. -->
 <div id="grid">
   <div class="location" data-position="top-left"></div><div class="location" data-position="top-center"></div><div class="location" data-position="top-right"></div>
   <div class="location" data-position="middle-left"></div><div class="location" data-position="middle-center"></div><div class="location" data-position="middle-right"></div>
   <div class="location" data-position="bottom-left"></div><div class="location" data-position="bottom-center"></div><div class="location" data-position="bottom-right"></div>
 </div>
 <div id="marker" hidden></div>
-<!-- Les modules, regroupés par zone et alignement (.ancre), placés par le moteur de placement. -->
+<!-- The modules, grouped by zone and alignment (.anchor), placed by the placement engine. -->
 <div id="scene"></div>
 
 <div id="tools">
@@ -32,8 +32,8 @@
 <section id="popup-module" hidden aria-label="Réglages du module"></section>
 <div id="choice-icon" hidden></div>
 
-<!-- Éléments des modules « Photo : informations » et « Photo : commandes », qui les déplacent chez eux ;
-     ils attendent ici quand le module est masqué. -->
+<!-- Elements of the "Photo: information" and "Photo: commands" modules, which move them into their own;
+     they wait here when the module is hidden. -->
 <div id="reserved" hidden>
   <div id="toggle" role="group" aria-label="Source des photos">
     <button type="button" data-mode="remote">En ligne</button><button type="button" data-mode="local">Locales</button>

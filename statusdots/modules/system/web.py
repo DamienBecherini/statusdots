@@ -1,21 +1,22 @@
-"""Services web joignables (type « http ») : code de réponse, temps de réponse, texte attendu.
+"""Reachable web services ("http" type): response code, response time, expected text.
 
-Paramètres : elements = [{nom, url, attendu?, codes?, empreinte?, ligne?, colonne?}], lent_s (défaut 3) : plus
-lent → orange. ligne, colonne : place dans un tableau du groupe (ex. la colonne « Service » d'un invité).
-Une réponse autre que 2xx ou 3xx (ou un des `codes` de l'élément, ex. [401] pour un site protégé par mot
-de passe), ou sans le texte `attendu`, est rouge. Les redirections ne sont pas suivies : mettre l'adresse finale.
-secours : seconde adresse essayée si la première ne répond pas (ex. test d'Internet sur deux sites).
-depend : nom d'un élément précédent du même contrôle ; s'il n'est pas vert, celui-ci est gris (« non
-vérifiable ») au lieu de rouge : pas d'alerte pour un site quand c'est Internet qui est coupé.
-internet = [url, …] (contrôle) : même chose d'un contrôle à l'autre. Un élément injoignable est gris si aucune
-de ces adresses ne répond non plus (Internet coupé : une alerte, celle de la pastille Internet, pas une par site).
-Box qui répond à la place du site (contrôle parental de l'appareil, signes de la box dans [reseau] box) : « bloqué par la box ».
-certificat_j = [orange, rouge] : jours avant l'expiration du certificat HTTPS (ex. [14, 7]) ; sans, pas de test.
-essais (défaut 1), pause_s (défaut 20) : un élément rouge est remesuré après une pause avant d'être déclaré
-rouge (un raté isolé d'un site ne doit pas envoyer d'e-mail).
-liens = true : icône « lien externe » vers l'adresse testée, ou vers `lien` de l'élément s'il est donné.
-protege = true (élément) : site protégé par mot de passe (.htpasswd) ; attendu : 401 avec une demande
-d'identification (WWW-Authenticate). Une page servie sans mot de passe est rouge : protection perdue.
+Parameters: elements = [{name, url, expected?, codes?, fingerprint?, row?, column?}], slow_s (default 3): slower →
+orange. row, column: place in a table of the group (for example the « Service » column of a guest).
+A response other than 2xx or 3xx (or one of the `codes` of the element, for example [401] for a site protected by a
+password), or without the `expected` text, is red. Redirections are not followed: give the final address.
+fallback: second address tried when the first one does not answer (for example Internet test on two sites).
+depend: name of a previous element of the same check; when it is not green, this one is grey (« non vérifiable »)
+instead of red: no alert for a site when Internet is down.
+internet = [url, …] (check): same thing from one check to another. An unreachable element is grey when none of
+these addresses answers either (Internet down: one alert, the one of the Internet dot, not one per site).
+Router (box) answering instead of the site (parental control of the device, signs of the box in [network] box):
+« bloqué par la box ».
+certificate_d = [orange, red]: days before the HTTPS certificate expires (for example [14, 7]); without it, no test.
+attempts (default 1), pause_s (default 20): a red element is measured again after a pause before being declared red
+(a single miss of a site must not send an e-mail).
+links = true: "external link" icon to the tested address, or to the `link` of the element when given.
+protected = true (element): site protected by a password (.htpasswd); expected: 401 with an authentication request
+(WWW-Authenticate). A page served without password is red: protection lost.
 """
 import time
 
@@ -33,7 +34,7 @@ def _measure(e, p, key, name):
             if not e.get("fallback"):
                 raise
             code, body, duration = fetch(e["fallback"], timeout=p.get("timeout", 15), details=details)
-    except Blocked as x:  # la box répond à la place du site (contrôle parental de cet appareil)
+    except Blocked as x:  # the box answers instead of the site (parental control of this device)
         return Result(key, name, "critical", "bloqué par la box", str(x))
     except Unavailable as x:
         return Result(key, name, "critical", "injoignable" if not e.get("fallback") else "coupé", str(x))
@@ -65,7 +66,7 @@ def _measure(e, p, key, name):
 
 
 def _internet_cut(p, memo):
-    """Aucune des adresses `internet` ne répond ? Testé une seule fois par passage."""
+    """Does none of the `internet` addresses answer? Tested only once per run."""
     if "cut" not in memo:
         memo["cut"] = True
         for url in p["internet"]:
@@ -93,14 +94,14 @@ def check(p, ctx):
                     break
                 time.sleep(p.get("pause_s", 20))
                 r = _measure(e, p, key, name)
-            # Sites bloqués par la box alors qu'Internet l'est aussi : une seule alerte, celle de la pastille Internet.
+            # Sites blocked by the box while Internet is too: a single alert, the one of the Internet dot.
             if r.value in ("injoignable", "coupé", "bloqué par la box") and p.get("internet") and _internet_cut(p, memo):
                 r = Result(key, name, "unknown", "non vérifiable : Internet coupé",
                              f"Ni {e['url']} ni {', '.join(p['internet'])} ne répondent : Internet est coupé "
                              f"(voir la pastille Internet).\n{r.detail}")
         res.append(r)
         by_name[name] = r
-    for e, r in zip(p["elements"], res):  # un résultat par élément ; rangée d'un tableau (ligne, colonne)
+    for e, r in zip(p["elements"], res):  # one result per element; row of a table (row, column)
         r.row, r.column = e.get("row", ""), e.get("column", "")
         r.block, r.icon = e.get("block", ""), e.get("icon", "")
         if p.get("links"):

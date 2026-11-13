@@ -1,6 +1,6 @@
-"""Outils communs aux tests : contrôle programmable, moteur sur dossier temporaire, service web réel sur un port libre.
+"""Tools shared by the tests: programmable check, engine on a temporary folder, real web service on a free port.
 
-Bibliothèque standard seulement, pour tourner aussi bien sur le PC que dans le conteneur du serveur :
+Standard library only, to run on the PC as well as in the container of the server:
     python -m unittest discover -s tests -t .
 """
 import http.client
@@ -16,11 +16,11 @@ from statusdots import server
 from statusdots.model import Unavailable, Result
 from statusdots.engine import Engine
 
-logging.disable(logging.CRITICAL)  # les échecs provoqués exprès par les tests ne doivent pas encombrer la sortie
+logging.disable(logging.CRITICAL)  # the failures caused on purpose by the tests must not clutter the output
 
 
 class CheckTrial:
-    """Se comporte comme un module de contrôle ; le test choisit ce qu'il renvoie ou l'exception qu'il lève."""
+    """Behaves like a check module; the test chooses what it returns or the exception it raises."""
 
     def __init__(self):
         self.results, self.error = [], None
@@ -42,7 +42,7 @@ def free_port():
 
 
 def call(port, method, path, body=None, headers=None):
-    """Requête HTTP réelle ; renvoie (code, JSON décodé ou octets bruts)."""
+    """Real HTTP request; returns (code, decoded JSON or raw bytes)."""
     connection = http.client.HTTPConnection("127.0.0.1", port, timeout=15)
     data = None if body is None else json.dumps(body).encode("utf-8")
     connection.request(method, path, body=data, headers=headers or {})
@@ -56,7 +56,7 @@ def call(port, method, path, body=None, headers=None):
 
 
 class RegistryTrial:
-    """Remplace les modules réels par les contrôles programmables du test."""
+    """Replaces the real modules by the programmable checks of the test."""
 
     def __init__(self, types, routes):
         self.types, self._routes = types, routes
@@ -83,7 +83,7 @@ class CaseTrial(unittest.TestCase):
         self.folder = Path(temporary.name)
         self.check = CheckTrial()
         self.other_check = CheckTrial()
-        self.routes = []                # routes des modules, à compléter avant servir()
+        self.routes = []                # routes of the modules, to complete before serve()
 
     def engine(self, *checks, service=None):
         return Engine({"service": service or {}, "check": list(checks)}, self.folder,
@@ -93,7 +93,7 @@ class CaseTrial(unittest.TestCase):
         return {"type": "trial", "group": "Groupe", "interval": 10, **others}
 
     def serve(self, engine, **options):
-        """Lance le vrai service web sur un port libre ; renvoie le port."""
+        """Starts the real web service on a free port; returns the port."""
         port = free_port()
         httpd = server.create(engine, port, **options)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()

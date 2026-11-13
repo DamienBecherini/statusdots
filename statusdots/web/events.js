@@ -1,9 +1,9 @@
 "use strict";
-/* Flux d'événements du service (SSE, /api/flux, voir flux.py) : un seul EventSource par onglet, partagé par la page et
-   ses modules. Flux.abonner(sujet, recevoir, repli) : recevoir(donnees) à la connexion puis à chaque changement ;
-   repli : adresse lue toutes les 60 s tant que le flux ne passe pas (service ancien, coupure).
-   Onglet masqué : le flux est fermé (un navigateur n'ouvre que 6 connexions par serveur : avec plus de 6 onglets
-   ouverts, des flux permanents bloqueraient les pages). Retour sur l'onglet : réouverture, état complet reçu. */
+/* Event stream of the service (SSE, /api/events, see events.py): a single EventSource per tab, shared by the page and
+   its modules. Events.subscribe(topic, receive, fallback): receive(data) on connection then on each change;
+   fallback: address read every 60 s while the stream does not get through (old service, outage).
+   Hidden tab: the stream is closed (a browser only opens 6 connections per server: with more than 6 open tabs,
+   permanent streams would block the pages). Back on the tab: reopened, complete state received. */
 const Events = (() => {
   const subscribers = new Map();   // sujet -> { recevoirs: Set, repli }
   let source = null, opened = false, timerFallback = null, timerOpening = null;
@@ -12,7 +12,7 @@ const Events = (() => {
 
   function collapse() {                           // flux injoignable : lecture lente, sujet par sujet
     if (timerFallback || document.visibilityState !== "visible") return;
-    // 401 : session expirée (section [auth]) ; recharger mène à la page de connexion, qui ramène ici.
+    // 401: session expired ([auth] section); reloading leads to the sign-in page, which brings back here.
     const read = () => { for (const [topic, a] of subscribers) if (a.fallback) fetch(a.fallback).then(r => { if (r.status === 401) location.reload(); return r.ok ? r.json() : Promise.reject(r.status); }).then(d => broadcast(topic, d)).catch(() => broadcast(topic, null)); };
     read();
     timerFallback = setInterval(read, 60000);
@@ -29,7 +29,7 @@ const Events = (() => {
     source = new EventSource("/api/events?topics=" + [...subscribers.keys()].map(encodeURIComponent).join(","));
     for (const topic of subscribers.keys()) source.addEventListener(topic, ev => broadcast(topic, JSON.parse(ev.data)));
     source.onopen = () => { opened = true; clearTimeout(timerOpening); stopFallback(); };
-    // EventSource se reconnecte seul (retry: 5 s) ; s'il abandonne (CLOSED) ou tarde, repli.
+    // EventSource reconnects by itself (retry: 5 s); when it gives up (CLOSED) or is late, fallback.
     source.onerror = () => {
       opened = false;
       if (source.readyState === EventSource.CLOSED) { source = null; collapse(); setTimeout(open, 30000); }
@@ -45,8 +45,8 @@ const Events = (() => {
       const fresh = !subscribers.has(topic);
       if (fresh) subscribers.set(topic, { receivers: new Set(), fallback });
       subscribers.get(topic).receivers.add(receive);
-      if (fresh && source) close();           // nouveau sujet : rouvrir avec la liste complète
-      queueMicrotask(open);                    // plusieurs abonnements d'affilée : une seule connexion
+      if (fresh && source) close();           // new topic: reopen with the complete list
+      queueMicrotask(open);                    // several subscriptions in a row: a single connection
     },
     get opened() { return opened; },
   };

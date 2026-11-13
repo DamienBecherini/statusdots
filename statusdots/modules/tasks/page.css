@@ -1,4 +1,4 @@
-/* Tâches */
+/* Tasks */
 .mod-tasks { display: flex; flex-direction: column; align-items: center; }
 .mod-tasks ul { list-style: none; margin: 0; padding: 0; }
 .mod-tasks li { display: flex; align-items: center; justify-content: center; gap: .4em; padding: .1em 0; }

@@ -2,18 +2,18 @@
 
 const LABELS = { ok: "Tout va bien", unknown: "État unknown", warning: "À surveiller", critical: "À traiter" };
 const COLORS = { ok: "#2e9e5b", unknown: "#8a8f98", warning: "#e8a33d", critical: "#d64545" };
-const openedItems = new Set();  // contrôles dépliés, conservés d'une actualisation à l'autre
+const openedItems = new Set();  // expanded checks, kept from one refresh to the next
 
-// Groupes dépliés ou repliés par l'utilisateur (mémorisé dans ce navigateur) ; sans choix : un groupe
-// tout vert est replié, les autres dépliés.
+// Groups expanded or collapsed by the user (remembered in this browser); without a choice: an all-green
+// group is collapsed, the others expanded.
 let choiceGroups = {};
 try { choiceGroups = JSON.parse(localStorage.getItem("supervision-groups") || "{}"); } catch { /* stockage indisponible */ }
-// Vue choisie (Liste, Schéma ou Sauvegardes), mémorisée dans ce navigateur.
+// Chosen view (List, Schema or Backups), remembered in this browser.
 let view = "list";
 try { view = localStorage.getItem("supervision-view") || "list"; } catch { /* stockage indisponible */ }
 view = new URLSearchParams(location.search).get("view") || view;  // lien direct : /?vue=schema
-// Petit écran (téléphone) : pas de vue Schéma, illisible (bouton masqué par style.css) ; la liste à la place,
-// sans effacer le choix mémorisé (il revient sur un écran plus large).
+// Small screen (phone): no Schema view, unreadable (button hidden by style.css); the list instead,
+// without clearing the remembered choice (it comes back on a wider screen).
 const SMALL_SCREEN = matchMedia("(max-width: 700px)");
 const viewShown = () => (view === "schema" && SMALL_SCREEN.matches ? "list" : view);
 SMALL_SCREEN.addEventListener("change", () => { if (view === "schema" && last) display(last, true); });
@@ -23,7 +23,7 @@ document.querySelectorAll(".views button").forEach(b => b.addEventListener("clic
   display(last, true);
 }));
 
-// forces : groupes ouverts le temps d'y conduire depuis un point à regarder (non mémorisé).
+// forced: groups opened while leading to them from an item to watch (not remembered).
 const forced = new Set();
 const groupOpened = g => forced.has(g.name) || (choiceGroups[g.name] ?? g.state !== "ok");
 function toggleGroup(g) {
@@ -55,8 +55,8 @@ function favicon(state) {
   document.getElementById("favicon").href = "data:image/svg+xml," + encodeURIComponent(svg);
 }
 
-// Historique par contrôle, gardé en mémoire : une zone dépliée se redessine aussitôt avec la dernière
-// version connue, puis se met à jour en arrière-plan (pas de liste vide qui clignote).
+// History per check, kept in memory: an expanded zone is redrawn right away with the last known version,
+// then updated in the background (no empty list flashing).
 const histories = new Map();
 
 function fillHistory(items, events) {
@@ -73,10 +73,10 @@ async function loadHistory(key, items) {
   fillHistory(items, events);
 }
 
-// Action d'un contrôle (tâche planifiée Windows déclarée dans la configuration, ex. relancer une
-// sauvegarde). Avec « confirmer » : un 1er clic affiche l'avertissement, un 2e dans les 6 s lance.
-// « En cours » vient du service, jusqu'à la fin de la tâche ; la pastille est alors recalculée.
-// Un résultat peut en avoir plusieurs (c.actions, ex. « Lancer » et « Déverrouiller ») : un bouton chacune.
+// Action of a check (Windows scheduled task declared in the configuration, for example run a backup
+// again). With "confirm": a first click shows the warning, a second one within 6 s starts it.
+// "Running" comes from the service, until the end of the task; the dot is then computed again.
+// A result can have several (c.actions, for example « Lancer » and « Déverrouiller »): one button each.
 const actionsOf = c => c.actions || (c.action ? [c.action] : []);
 function buttonAction(c, a = c.action) {
   const repos = a.running ? "En cours…" : a.label || "Lancer";
@@ -107,8 +107,8 @@ function buttonAction(c, a = c.action) {
   return b;
 }
 
-// Parties repliables du détail (fiche matériel, changements d'état) : un choix vaut pour toutes les
-// pastilles, mémorisé dans ce navigateur.
+// Collapsible parts of the detail (hardware sheet, changes of state): one choice applies to all the
+// dots, remembered in this browser.
 let partsCollapsed = {};
 try { partsCollapsed = JSON.parse(localStorage.getItem("supervision-parts") || "{}"); } catch { /* stockage indisponible */ }
 function part(id, title, ...content) {
@@ -142,7 +142,7 @@ function detail(c) {
   return d;
 }
 
-// Icônes (Feather, licence MIT) devant les noms : champ « icone » des résultats.
+// Icons (Feather, MIT license) before the names: "icon" field of the results.
 const ICONS = {
   folder: '<path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>',
   device: TRACES.device,
@@ -160,12 +160,12 @@ const ICONS = {
   globe: '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
   share: '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/>',
 };
-// Petits logos (Simple Icons, CC0) : remplis de la couleur de la marque.
+// Small logos (Simple Icons, CC0): filled with the color of the brand.
 const MARKS = {
   duplicati: { c: "#5b8def", d: "M8.571 1.286A1.72 1.72 0 0 0 6.857 3v10.286c0 .634.353 1.183.868 1.48.251.144.538.234.846.234h13.715A1.72 1.72 0 0 0 24 13.286V3a1.72 1.72 0 0 0-1.714-1.714Zm.56 12.087zm3.166 0zm-10.583-.087A1.72 1.72 0 0 0 0 15v6a1.72 1.72 0 0 0 1.714 1.714h8.572a1.715 1.715 0 0 0 1.473-.857c.148-.253.241-.544.241-.857v-4.286H8.571c-.296 0-.582-.042-.857-.114a3.439 3.439 0 0 1-2.571-3.314Zm18 3.428h-6V21H18a1.72 1.72 0 0 0 1.714-1.714z" },
   keepass: { c: "#6CAC4D", d: "M12 0C5.378 0 0 5.378 0 12c0 6.623 5.378 12 12 12 6.623 0 12-5.377 12-12 0-6.622-5.377-12-12-12zm0 .791a11.203 11.203 0 0 1 11.209 11.21A11.202 11.202 0 0 1 12 23.208 11.203 11.203 0 0 1 .791 12 11.203 11.203 0 0 1 12.001.791zm0 1.871a9.356 9.356 0 0 0-1.705.162A1.746 1.746 0 0 0 12 4.95a1.746 1.746 0 0 0 1.706-2.126A9.342 9.342 0 0 0 12 2.662zM7.2 4a9.338 9.338 0 0 0-4.54 8 9.338 9.338 0 0 0 18.677 0 9.338 9.338 0 0 0-4.54-7.998 4.888 4.888 0 0 1-2.701 5.365l-.12 2.066 1.482 1.483-1.483 1.482.989.989-.989.988.12 1.857L12 20.328l-2.096-2.096V9.367A4.89 4.89 0 0 1 7.2 4zm3.4 6.543v6.99h.7v-6.99z" },
   ubuntu: { c: "#E95420", d: "M17.61.455a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zM12.92.8C8.923.777 5.137 2.941 3.148 6.451a4.5 4.5 0 0 1 .26-.007 4.92 4.92 0 0 1 2.585.737A8.316 8.316 0 0 1 12.688 3.6 4.944 4.944 0 0 1 13.723.834 11.008 11.008 0 0 0 12.92.8zm9.226 4.994a4.915 4.915 0 0 1-1.918 2.246 8.36 8.36 0 0 1-.273 8.303 4.89 4.89 0 0 1 1.632 2.54 11.156 11.156 0 0 0 .559-13.089zM3.41 7.932A3.41 3.41 0 0 0 0 11.342a3.41 3.41 0 0 0 3.41 3.409 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41zm2.027 7.866a4.908 4.908 0 0 1-2.915.358 11.1 11.1 0 0 0 7.991 6.698 11.234 11.234 0 0 0 2.422.249 4.879 4.879 0 0 1-.999-2.85 8.484 8.484 0 0 1-.836-.136 8.304 8.304 0 0 1-5.663-4.32zm11.405.928a3.41 3.41 0 0 0-3.41 3.41 3.41 3.41 0 0 0 3.41 3.41 3.41 3.41 0 0 0 3.41-3.41 3.41 3.41 0 0 0-3.41-3.41z" },
-  veeam: { svg: '<rect x="2" y="2" width="20" height="20" rx="5" fill="#00B336"/><path d="M6.5 7l5.5 10.5L17.5 7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' },  // le logo officiel est un logo-texte, illisible en petit
+  veeam: { svg: '<rect x="2" y="2" width="20" height="20" rx="5" fill="#00B336"/><path d="M6.5 7l5.5 10.5L17.5 7" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>' },  // the official logo is a text logo, unreadable when small
   invoiceninja: { c: "currentColor", d: "M16.247 10.326a1.164 1.164 0 11-2.328 0 1.164 1.164 0 012.328 0zm-6.288 0a1.164 1.164 0 11-2.329 0 1.164 1.164 0 012.329 0zm-.14 13.52c-4.712-.98-8.227-4.257-9.482-8.842-.421-1.537-.421-4.49 0-6.027C1.506 4.709 4.73 1.485 8.997.316c1.538-.421 4.49-.421 6.028 0 4.267 1.169 7.492 4.393 8.66 8.66.24.874.294 1.43.294 3.014 0 1.584-.054 2.14-.293 3.014-1.17 4.271-4.439 7.536-8.661 8.65-1.391.367-3.916.46-5.206.192zm6.64-9.315c-3.047-1.348-4.054-1.737-4.5-1.737-.446 0-1.433.38-4.38 1.684-2.091.926-3.828 1.76-3.86 1.79h16.663zm-9.873-.361c1.621-.729 3.06-1.387 3.196-1.464.258-.145.337-.09-5.285-3.682-.56-.358-1.023-.698-1.025-.65V15.564a790.1 790.1 0 003.114-1.394zm14.078-2.194V8.417c0-.11-1.676.993-3.496 2.12-3 1.854-3.281 2.06-3.004 2.185 1.345.611 6.42 2.862 6.5 2.872zm-8.169.11c.545.125.643.104 1.226-.263.349-.22.655-.419.681-.442.026-.024-.05-.181-.167-.35-.118-.168-.215-.5-.215-.739V9.86l-.569.21c-.726.267-2.28.27-3 .005l-.556-.205.013.452c.007.26-.088.563-.225.715-.232.256-.22.276.45.726.64.432.725.455 1.23.327a2.349 2.349 0 011.132-.002zm-4.23-2.65c-.105-.113-2.97-.954-3.033-.891-.03.03.504.414 1.186.854l1.24.8.34-.344c.186-.188.307-.377.268-.42zm9.76-.373c.473-.306.8-.555.728-.555-.155 0-2.877.804-3.027.894-.057.034.033.229.2.433l.304.37.47-.293c.257-.162.854-.544 1.326-.85zm-1.636-.555c2.11-.59 3.867-1.102 3.904-1.139H3.59c.187.187 7.779 2.195 8.323 2.202.41.005 2.014-.376 4.476-1.063z" },
 };
 function icon(name) {
@@ -187,7 +187,7 @@ function largeIcon(name) {
   return s;
 }
 
-// Barres de remplissage (champ « jauges ») : couleur selon les seuils, texte dans la barre.
+// Fill bars ("gauges" field): color by the thresholds, text in the bar.
 const size = o => o >= 1e12 ? `${(o / 1e12).toFixed(1).replace(".", ",")} To`
   : o >= 1e10 ? `${Math.round(o / 1e9)} Go` : `${(o / 1e9).toFixed(1).replace(".", ",")} Go`;
 function gauges(items) {
@@ -208,13 +208,13 @@ function gauges(items) {
 const toggle = key => { openedItems.has(key) ? openedItems.delete(key) : openedItems.add(key); display(last, true); };
 const nameCheck = c => c.row ? `${c.row} : ${c.column.toLowerCase()}` : c.title;
 
-// Une ligne : pastille, nom, résumé ; un clic déplie le détail. contexte : groupe (bloc « À traiter »).
-// Carte d'un point à regarder : un clic ouvre son groupe, fait défiler jusqu'à la pastille et la
-// met en évidence (ainsi que son cadre) quelques secondes.
-const kinds = new Map();  // ligne d'invité → "ct" ou "vm"
+// One row: dot, name, summary; a click expands the detail. context: group ("To handle" block).
+// Card of an item to watch: a click opens its group, scrolls to the dot and highlights it
+// (and its frame) for a few seconds.
+const kinds = new Map();  // guest row → "ct" or "vm"
 const NAMES_KINDS = { ct: "Conteneur LXC", vm: "Machine virtuelle" };
 function cardProblem(c, group) {
-  // Avec une action, la carte contient un bouton : elle ne peut pas en être un elle-même.
+  // With an action, the card contains a button: it cannot be one itself.
   const b = el(c.action ? "div" : "button", "card-issue " + c.state);
   if (c.action) {
     b.setAttribute("role", "button");
@@ -239,7 +239,7 @@ function cardProblem(c, group) {
 }
 
 function goA(key, group) {
-  if (view === "backups") view = "list";  // les pastilles n'y sont pas : retour à la liste (non mémorisé)
+  if (view === "backups") view = "list";  // the dots are not there: back to the list (not remembered)
   const inSchema = viewShown() === "schema";
   if (inSchema && frameOf.has(key)) forcedFrames.add(frameOf.get(key));
   else forced.add(group);
@@ -250,19 +250,19 @@ function goA(key, group) {
   target.scrollIntoView({ behavior: "smooth", block: "center" });
   for (const e of [target, frame]) {
     e.classList.remove("highlight");
-    void e.offsetWidth;  // relance l'animation si on clique deux fois
+    void e.offsetWidth;  // restarts the animation when clicked twice
     e.classList.add("highlight");
   }
   setTimeout(() => { target.classList.remove("highlight"); frame?.classList.remove("highlight"); }, 2600);
 }
 
-// Lignes dont la valeur est passée sous le nom (pas la place à droite) : alignée à gauche. À refaire
-// quand la largeur change (rendu, fenêtre, poignées) ; le changement d'alignement ne bouge rien d'autre.
+// Rows whose value went under the name (no room on the right): aligned left. To redo
+// when the width changes (rendering, window, handles); the change of alignment moves nothing else.
 function markRecoveries() {
   for (const b of document.querySelectorAll(".check > button.row")) {
     const t = b.querySelector(".title"), v = b.querySelector(".value");
-    // Sur la même ligne, la valeur (calée sur la ligne de base du nom) commence dans la hauteur de sa
-    // première ligne ; passée dessous, elle commence après.
+    // On the same line, the value (on the base line of the name) starts within the height of its
+    // first line; when it goes below, it starts after.
     if (!t || !v) continue;
     const cs = getComputedStyle(t), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
     b.classList.toggle("recovery", v.offsetTop >= t.offsetTop + lh * .8);
@@ -281,13 +281,13 @@ function row(c, context) {
   const name = el("span", "name-check");
   if (c.icon) name.append(icon(c.icon));
   name.append(nameCheck(c));
-  if (c.link) name.append(externalLink(c.link, c.title));  // ex. le site testé, dans un nouvel onglet
+  if (c.link) name.append(externalLink(c.link, c.title));  // for example the tested site, in a new tab
   title.append(name);
   if (c.content && !context) title.append(el("small", "content", c.content));
   const right = el("span", "value");
-  // Dans le bloc des points à regarder : toujours le texte ; ailleurs, les barres s'il y en a.
-  // Texte et barres (disques physiques) : le texte à droite du nom, les barres dessous, sur toute la
-  // largeur après la pastille.
+  // In the block of the items to watch: always the text; elsewhere, the bars when there are some.
+  // Text and bars (physical disks): the text right of the name, the bars below, over the whole
+  // width after the dot.
   let below = null;
   if (c.gauges?.length && !context) {
     if (c.with_value) {
@@ -305,9 +305,9 @@ function row(c, context) {
   return li;
 }
 
-// Résultats d'un groupe qui ont une « ligne » (ex. invités) : une fiche par ligne. En-tête : pastille,
-// nom, type (CT/VM), puis une puce par colonne sans barres (« sauvegarde il y a 9 h ») ; dessous, les
-// barres des colonnes qui en ont (RAM, disque), côte à côte. Un clic déplie le détail sous la fiche.
+// Results of a group that have a "row" (for example guests): one sheet per row. Header: dot,
+// name, type (CT/VM), then one bullet per column without bars (« sauvegarde il y a 9 h »); below, the
+// bars of the columns that have some (RAM, disk), side by side. A click expands the detail under the sheet.
 function table(checks) {
   const tiers = new Map();
   for (const c of checks) {
@@ -360,7 +360,7 @@ function summary(g) {
 let last = null;
 let lastFingerprint = null;
 
-// Thème : choix de ce navigateur (bouton ◐, gardé dans localStorage) ; « auto » (par défaut) suit le thème de l'appareil.
+// Theme: choice of this browser (◐ button, kept in localStorage); "auto" (default) follows the theme of the device.
 const THEMES = { auto: ["◐", "Thème automatique (celui de l'appareil)"], light: ["☀", "Thème clair"],
                  dark: ["☾", "Thème sombre"] };
 function themeChosen() { try { return localStorage.getItem("statusdots.theme"); } catch { return null; } }
@@ -374,13 +374,13 @@ function applyTheme() {
 document.getElementById("theme")?.addEventListener("click", () => {
   const order = Object.keys(THEMES);
   const current = THEMES[themeChosen()] ? themeChosen() : "auto";
-  try { localStorage.setItem("statusdots.theme", order[(order.indexOf(current) + 1) % order.length]); } catch { /* navigation privée */ }
+  try { localStorage.setItem("statusdots.theme", order[(order.indexOf(current) + 1) % order.length]); } catch { /* private browsing */ }
   applyTheme();
 });
 
-// Liens vers un service local (127.0.0.1, localhost : page Nouvel onglet et tableau de bord du PC) : ils ne mènent
-// quelque part que sur l'appareil qui fait tourner ce service. Vus d'ailleurs (téléphone, autre PC), on vérifie
-// qu'ils répondent (1,5 s au plus) et on les masque sinon. Réponse opaque (no-cors) : seule la joignabilité compte.
+// Links to a local service (127.0.0.1, localhost: new tab page and dashboard of the PC): they only lead
+// somewhere on the device that runs this service. Seen from elsewhere (phone, other PC), they are checked
+// (1.5 s at most) and hidden otherwise. Opaque response (no-cors): only reachability counts.
 const LOCAL = new Set(["127.0.0.1", "localhost", "[::1]"]);
 function hideLinksLocalUnreachable(nav) {
   if (LOCAL.has(location.hostname)) return;
@@ -388,25 +388,25 @@ function hideLinksLocalUnreachable(nav) {
     let url;
     try { url = new URL(a.href); } catch { continue; }
     if (!LOCAL.has(url.hostname)) continue;
-    a.hidden = true;                                   // visible seulement une fois la réponse obtenue
+    a.hidden = true;                                   // visible only once the response is received
     fetch(url.origin + "/", { mode: "no-cors", cache: "no-store", signal: AbortSignal.timeout(1500) })
-      .then(() => { a.hidden = false; }).catch(() => { /* service absent sur cet appareil : lien masqué */ });
+      .then(() => { a.hidden = false; }).catch(() => { /* service missing on this device: link hidden */ });
   }
 }
 
-// force : redessiner même si rien n'a changé (dépliage d'une zone).
+// force: redraw even when nothing changed (expansion of a zone).
 function display(state, force = false) {
   last = state;
-  if ((drag || resize || dragNode || dragGroup) && !force) return;  // glisser-déposer en cours (schema.js, vue Liste) : ne pas redessiner sous la souris
-  // Rien de changé (hors heure d'actualisation) : on ne touche pas à la page, donc pas de clignotement.
+  if ((drag || resize || dragNode || dragGroup) && !force) return;  // drag and drop running (schema.js, List view): do not redraw under the mouse
+  // Nothing changed (besides the refresh time): the page is not touched, so no flashing.
   const fingerprint = JSON.stringify([state.groups, [...openedItems]]);
   document.getElementById("global-subtitle").textContent = `${state.host} · actualisé ${clock(state.updated)}`;
   const page = state.page || {};
   document.getElementById("page-title").textContent = page.title || "Supervision";
   document.getElementById("page-description").textContent = page.description || "";
-  // Onglets vers les autres tableaux de bord (PC, serveur) ; celui de cette page en surbrillance.
+  // Tabs to the other dashboards (PC, server); the one of this page highlighted.
   const nav = document.getElementById("pages");
-  if (!nav.children.length && page.home) {  // ← : retour à la page Nouvel onglet, même fenêtre
+  if (!nav.children.length && page.home) {  // ←: back to the new tab page, same window
     const a = el("a", "home", "←");
     a.href = page.home;
     a.title = "Revenir à la page Nouvel onglet";
@@ -426,7 +426,7 @@ function display(state, force = false) {
   }
   lastFingerprint = fingerprint;
   applyTheme();
-  // Un compteur par gravité (rouge : à traiter, orange : à surveiller) plutôt qu'un total.
+  // One counter per severity (red: to handle, orange: to watch) rather than a total.
   const all = state.groups.flatMap(g => g.checks);
   const counts = [["critical", "à traiter"], ["warning", "à surveiller"]]
     .map(([e, label]) => [e, all.filter(c => c.state === e).length, label]).filter(([, n]) => n);
@@ -438,7 +438,7 @@ function display(state, force = false) {
   document.title = `${summaryTitle} · ${(state.page || {}).title || "Supervision"}`;
   favicon(state.global);
 
-  // En tête : tout ce qui n'est pas vert, du plus grave au moins grave.
+  // First: everything that is not green, from the most to the least severe.
   kinds.clear();
   state.groups.flatMap(g => g.checks).forEach(c => { if (c.row && ["ct", "vm"].includes(c.icon)) kinds.set(c.row, c.icon); });
   const problems = state.groups.flatMap(g => g.checks.filter(c => c.state !== "ok").map(c => [c, g.name]))
@@ -480,7 +480,7 @@ function display(state, force = false) {
     b.addEventListener("click", () => toggleGroup(g));
     s.classList.toggle("collapsed", !opened);
     if (opened) {
-      // Un sous-titre par bloc (dans l'ordre d'apparition) ; dans chaque bloc, tableau puis lignes.
+      // One subtitle per block (in order of appearance); in each block, table then rows.
       const ul = s.querySelector("ul");
       ul.remove();
       for (const block of [...new Set(g.checks.map(c => c.block || ""))]) {
@@ -501,19 +501,19 @@ function display(state, force = false) {
   }));
 }
 
-// Vue Liste : colonnes fixes. Chaque cadre garde sa colonne et sa place, choisies en le glissant par son
-// titre et mémorisées dans ce navigateur pour chaque nombre de colonnes (selon la largeur de la fenêtre) :
-// déplier ou replier un cadre ne déplace pas les autres. Cadre nouveau : dans la colonne la moins chargée.
+// List view: fixed columns. Each frame keeps its column and its place, chosen by dragging it by its
+// title and remembered in this browser for each number of columns (by the width of the window):
+// expanding or collapsing a frame does not move the others. New frame: in the least loaded column.
 const COLUMN_WIDTH = 400, GAP_COLUMNS = 16;
 let availableItems = {};
 try { availableItems = JSON.parse(localStorage.getItem("supervision-items") || "{}"); } catch { /* stockage indisponible */ }
-let dragGroup = null;  // cadre en cours de déplacement : pas de rafraîchissement automatique
+let dragGroup = null;  // frame being moved: no automatic refresh
 const numColumns = () => Math.max(1, Math.floor((document.getElementById("columns").clientWidth + GAP_COLUMNS) / (COLUMN_WIDTH + GAP_COLUMNS)));
 const saveItems = () => { try { localStorage.setItem("supervision-items", JSON.stringify(availableItems)); } catch { /* idem */ } };
 
 function columnsItems(groups) {
   const n = numColumns(), names = groups.map(g => g.name);
-  // Charge d'un cadre : à peu près son nombre de lignes s'il est déplié, une s'il est replié.
+  // Load of a frame: roughly its number of rows when expanded, one when collapsed.
   const weight = name => { const g = groups.find(x => x.name === name); return groupOpened(g) ? 3 + g.checks.length : 1.5; };
   const cols = Array.from({ length: n }, (_, i) => (availableItems[n]?.[i] || []).filter(name => names.includes(name)));
   for (const name of names)
@@ -527,7 +527,7 @@ function columnsItems(groups) {
   return cols;
 }
 
-// Repère du glisser-déposer : un trait à l'endroit où le cadre va être posé.
+// Drag and drop marker: a line where the frame is going to be dropped.
 const markerItems = el("div", "marker-items");
 const zoneGroups = document.getElementById("groups");
 zoneGroups.addEventListener("dragover", e => {
@@ -555,14 +555,14 @@ document.getElementById("layout-default").addEventListener("click", () => {
   saveItems();
   display(last, true);
 });
-// Fenêtre élargie ou rétrécie : redessiner seulement si le nombre de colonnes change.
+// Window widened or narrowed: redraw only when the number of columns changes.
 let columnsShown = 0;
 addEventListener("resize", () => {
   if (view !== "list" || !last || numColumns() === columnsShown) return;
   display(last, true);
 });
 
-// etat : celui poussé par le flux (flux.js) ; absent, il est lu ; null : service injoignable.
+// state: the one pushed by the stream (events.js); absent, it is read; null: service unreachable.
 async function refresh(state) {
   try {
     const e = state === undefined ? await (await fetch("/api/state")).json() : state;
@@ -576,21 +576,21 @@ async function refresh(state) {
         el("li", "", `${clock(e.t)} · ${e.title} : ${LABELS[e.from] ?? "—"} → ${LABELS[e.to]}`)));
     }
   } catch {
-    // Service arrêté : le dire clairement plutôt que de laisser un vieil état affiché.
+    // Service stopped: say it clearly rather than leaving an old state shown.
     document.getElementById("global-dot").className = "dot large critical";
     document.getElementById("global-title").textContent = "Service de supervision injoignable";
     favicon("critical");
   }
 }
 
-// Relance : on attend que tous les contrôles aient une mesure postérieure au clic (60 s au plus), en réaffichant
-// au fur et à mesure. Une source indisponible (note, ex. WSL arrêté) garde sa mesure ancienne : on ne l'attend pas.
+// Rerun: wait until all checks have a measurement later than the click (60 s at most), showing them again
+// as they come. An unavailable source (note, for example WSL stopped) keeps its old measurement: not waited for.
 async function rerunChecks() {
   const start = Date.now();
   await fetch("/api/rerun", { method: "POST" });
   while (Date.now() - start < 60000) {
     await new Promise(ok => setTimeout(ok, 1500));
-    if (!Events.opened) await refresh();    // avec le flux, les résultats arrivent seuls (dernier à jour)
+    if (!Events.opened) await refresh();    // with the stream, the results arrive by themselves (last one up to date)
     const checks = last ? last.groups.flatMap(g => g.checks) : [];
     if (checks.length && checks.every(c => c.note || new Date(c.measured) >= start - 1000)) break;
   }
@@ -604,6 +604,6 @@ document.getElementById("rerun").addEventListener("click", async e => {
   button.textContent = "Relancer les contrôles";
 });
 
-// État poussé par le service à la connexion puis à chaque changement (flux.js), au lieu d'une lecture toutes les 15 s.
+// State pushed by the service on connection then on each change (events.js), instead of a reading every 15 s.
 refresh();
 Events.subscribe("state", e => refresh(e), "/api/state");

@@ -1,12 +1,12 @@
-"""Secrets (jetons d'API, mots de passe) : jamais dans config.toml ni dans le dépôt. Adaptateur du port `Secrets`.
+"""Secrets (API tokens, passwords): never in config.toml nor in the repository. Adapter of the `Secrets` port.
 
-Un secret se désigne par une référence :
-  env:NOM                  variable d'environnement ;
-  file:chemin              fichier à droits restreints, dont le contenu est le secret ;
-  sops:fichier.env#NOM     valeur NOM d'un fichier chiffré par sops ;
-  NOM                      la variable d'environnement NOM (sur le serveur : fichier d'environnement chargé par systemd),
-                           sinon la valeur NOM du fichier chiffré `secrets` indiqué dans les paramètres.
-Le programme sops est celui du paramètre `sops`, sinon celui du PATH.
+A secret is designated by a reference:
+  env:NAME                 environment variable;
+  file:path                file with restricted rights, whose content is the secret;
+  sops:file.env#NAME       value NAME of a file encrypted by sops;
+  NAME                     the environment variable NAME (on the server: environment file loaded by systemd),
+                           otherwise the value NAME of the encrypted file `secrets` given in the parameters.
+The sops program is the one of the `sops` parameter, otherwise the one of the PATH.
 """
 import os
 import subprocess
@@ -15,7 +15,7 @@ import time
 from pathlib import Path
 
 _cache, _lock = {}, threading.Lock()
-DURATION_CACHE = 3600  # sops prend une seconde ou deux : on garde la valeur une heure
+DURATION_CACHE = 3600  # sops takes a second or two: the value is kept for an hour
 
 
 def _sops(file, name, p):
@@ -43,7 +43,7 @@ def _file(path):
 
 
 def read(name, p=None):
-    """Valeur du secret désigné par `nom`, ou None s'il est introuvable. `p` : paramètres avec `secrets` et `sops`."""
+    """Value of the secret designated by `name`, or None when not found. `p`: parameters with `secrets` and `sops`."""
     kind, two_points, remaining = name.partition(":")
     if two_points and kind == "env":
         return os.environ.get(remaining, "").strip() or None
