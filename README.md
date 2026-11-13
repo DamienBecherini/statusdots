@@ -19,7 +19,7 @@
 
 Green, orange, red or grey dots for your backups, disks, git repositories, servers and websites, with a modular browser new-tab page. A local service runs the checks and publishes a web page and a JSON API. Everything else only reads what it publishes.
 
-> The interface and the configuration keys are in French for now. The example configuration below is commented in English.
+> The interface is in French for now; the code, the API and the configuration keys are in English.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/dashboard-dark.png">
@@ -39,13 +39,13 @@ Available checks:
 
 | Type | What it looks at | Systems |
 |---|---|---|
-| `espace` | Free space of volumes and network shares | all |
-| `fichiers`, `fraicheur` | Size of files that grow, age of the latest file | all |
+| `space` | Free space of volumes and network shares | all |
+| `files`, `freshness` | Size of files that grow, age of the latest file | all |
 | `http` | Response code, time, expected text, certificate expiry | all |
 | `git` | Unpushed commits and uncommitted changes | all |
 | `ssh` | Disk and file measures on a remote machine | all |
 | `proxmox`, `syncthing` | Nodes, guests, disks; folders and devices | all |
-| `distant`, `battement` | Dots of another service; heartbeats of a machine | all |
+| `remote`, `heartbeat` | Dots of another service; heartbeats of a machine | all |
 | `duplicati` | Backup jobs (last run, result, service running) | all |
 | `veeam` | Backup jobs | Windows |
 | `windows`, `smart`, `bitlocker` | Disk state, Defender, pending reboot; SMART details; encryption | Windows |
@@ -74,7 +74,7 @@ its credit.
 | [![Diagram view](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Backups view](docs/images/backups-light.png)](docs/images/backups-light.png) | <img src="docs/images/phone-dark.png" alt="Dashboard on a phone" width="220"> |
 
 These come from a demo with made-up data, which you can run without any machine to check:
-`python docs/demo/lancer.py`, then open <http://127.0.0.1:8399/>. It uses a temporary folder and leaves a running
+`python docs/demo/launch.py`, then open <http://127.0.0.1:8399/>. It uses a temporary folder and leaves a running
 statusdots and its data alone. With `UNSPLASH_ACCESS_KEY` set, the new tab page shows an Unsplash photo; without
 it, a plain background. `python docs/demo/captures.py` retakes the screenshots with a headless Chrome or Edge.
 
@@ -104,24 +104,24 @@ cp config.example.toml config.toml            # Windows: copy config.example.tom
 .venv/bin/python -m statusdots                # Windows: .venv/Scripts/python -m statusdots
 ```
 
-Open <http://127.0.0.1:8300/> for the dashboard and <http://127.0.0.1:8300/onglet> for the new tab page. Add `--sans-icone` on Windows to run without the tray icon, and `--config path/to/file.toml` to use another configuration.
+Open <http://127.0.0.1:8300/> for the dashboard and <http://127.0.0.1:8300/tab> for the new tab page. Add `--no-icon` on Windows to run without the tray icon, and `--config path/to/file.toml` to use another configuration.
 
 The service listens on `127.0.0.1` only and checks the `Host` header. Requests from the machine itself are always accepted.
 
 ## Signing in from the network
 
-If you set `ecoute` to listen on the network, browsers must sign in. Choose how in the `[auth]` section:
+If you set `listen` to listen on the network, browsers must sign in. Choose how in the `[auth]` section:
 
 | `mode` | When to use it | What you need |
 |---|---|---|
-| `integre` (default) | Access by IP address or local name, no extra software | A password hash (below). The service shows its own sign-in page and keeps a signed session cookie. |
-| `proxy` | You already run a reverse proxy with single sign-on (Caddy, nginx or Traefik with Authelia, Authentik…) | The proxy's addresses in `mandataires`. The user name is read from `Remote-User`, and only when the request comes from one of those addresses. |
-| `aucune` | A network you fully trust | Nothing. A warning is logged when the service listens on the network. |
+| `builtin` (default) | Access by IP address or local name, no extra software | A password hash (below). The service shows its own sign-in page and keeps a signed session cookie. |
+| `proxy` | You already run a reverse proxy with single sign-on (Caddy, nginx or Traefik with Authelia, Authentik…) | The proxy's addresses in `proxies`. The user name is read from `Remote-User`, and only when the request comes from one of those addresses. |
+| `none` | A network you fully trust | Nothing. A warning is logged when the service listens on the network. |
 
 ```toml
 [auth]
-mode = "integre"
-mot_de_passe = "file:/etc/statusdots/password-hash"   # a reference to the HASH, never the password
+mode = "builtin"
+password = "file:/etc/statusdots/password-hash"   # a reference to the HASH, never the password
 # utilisateur = "admin"
 # duree_session = 168             # hours
 # cookie_securise = true          # when the service is only reached over HTTPS
@@ -132,13 +132,13 @@ Create the hash with `python -m statusdots --hacher-mot-de-passe` (the password 
 ```toml
 [auth]
 mode = "proxy"
-mandataires = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
+proxies = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
 # entete = "Remote-User"
 ```
 
-With `proxy`, make the service reachable only through the proxy (firewall, or `ecoute` on an address the proxy alone can reach): anything else is refused. Add the public name to `hotes` (for example `hotes = ["status.example.org"]`).
+With `proxy`, make the service reachable only through the proxy (firewall, or `listen` on an address the proxy alone can reach): anything else is refused. Add the public name to `hosts` (for example `hosts = ["status.example.org"]`).
 
-Programs that send the shared token (`Authorization: Bearer`, the `jeton` of `[service]`) are accepted in every mode: this is how a PC reports to a server.
+Programs that send the shared token (`Authorization: Bearer`, the `token` of `[service]`) are accepted in every mode: this is how a PC reports to a server.
 
 Which name and certificate to use is up to your installation, not to statusdots:
 
@@ -148,14 +148,14 @@ Which name and certificate to use is up to your installation, not to statusdots:
 
 ## Where things are stored
 
-The log and the pointer to the data folder are in `%LOCALAPPDATA%\supervision` on Windows and in `$STATE_DIRECTORY` or `~/.local/state/supervision` on Linux. Results, history and page settings are in the same place by default; `donnees` in `[service]` gives another folder, and on Windows the new tab page can move them.
+The log and the pointer to the data folder are in `%LOCALAPPDATA%\supervision` on Windows and in `$STATE_DIRECTORY` or `~/.local/state/supervision` on Linux. Results, history and page settings are in the same place by default; `data` in `[service]` gives another folder, and on Windows the new tab page can move them.
 
 ## Blocked by your router
 
 Some routers answer in place of a site when parental control or access hours block the device. List what identifies yours, and the dot says "bloqué par la box" instead of "unreachable":
 
 ```toml
-[reseau]
+[network]
 box = ["router.example", "192.0.2.1"]   # a name found in its certificate, or its IP address
 ```
 
@@ -173,7 +173,7 @@ Wherever a check or a section needs a secret, give a reference:
 
 ## New tab page
 
-The `/onglet` page has clock, weather, links, tasks, connection, status dots and background photos, arranged by drag and drop. Click the gear icon to change it. A `[[service_local]]` entry adds a block that starts, stops and opens a local application. The contract such an application can follow is in [docs/service-local.md](docs/service-local.md) (in French).
+The `/tab` page has clock, weather, links, tasks, connection, status dots and background photos, arranged by drag and drop. Click the gear icon to change it. A `[[local_service]]` entry adds a block that starts, stops and opens a local application. The contract such an application can follow is in [docs/local-service.md](docs/local-service.md) (in French; health contract 2, `GET /api/health`).
 
 To open it in each new Firefox tab with an empty address bar, use `firefox/extension/`. It is published as source only, and Firefox requires a signature, which is free with a [Mozilla add-ons](https://addons.mozilla.org/developers/) account:
 
@@ -186,17 +186,17 @@ Then drag the signed `.xpi` into Firefox. If the extension ID is rejected as alr
 
 ## Administrator data on Windows
 
-Windows gives disk health (SMART) and BitLocker state only to administrators. `admin/installer-collecte-admin.ps1` creates a scheduled task that writes them to `C:\ProgramData\supervision\admin.json`, which the service reads without special rights. It installs smartmontools with winget if needed. Read it first, then run it once from an administrator PowerShell:
+Windows gives disk health (SMART) and BitLocker state only to administrators. `admin/install-collect-admin.ps1` creates a scheduled task that writes them to `C:\ProgramData\supervision\admin.json`, which the service reads without special rights. It installs smartmontools with winget if needed. Read it first, then run it once from an administrator PowerShell:
 
 ```
-powershell -ExecutionPolicy Bypass -File .\admin\installer-collecte-admin.ps1
+powershell -ExecutionPolicy Bypass -File .\admin\install-collect-admin.ps1
 ```
 
-`admin/installer-tache-veeam.ps1` adds the scheduled task behind a "back up now" button for Veeam Agent.
+`admin/install-task-veeam.ps1` adds the scheduled task behind a "back up now" button for Veeam Agent.
 
 ## Writing a module
 
-A module is a folder with a `module.toml` and an `__init__.py`, and optionally a `page.js` and a `page.css` for the new tab page. List your folders in `[modules] chemins`. See [docs/modules.md](docs/modules.md) (in French).
+A module is a folder with a `module.toml` and an `__init__.py`, and optionally a `page.js` and a `page.css` for the new tab page. List your folders in `[modules] paths`. See [docs/modules.md](docs/modules.md) (in French).
 
 ## Tests
 

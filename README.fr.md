@@ -37,13 +37,13 @@ Contrôles disponibles :
 
 | Type | Ce qui est observé | Systèmes |
 |---|---|---|
-| `espace` | Espace libre des volumes et partages réseau | tous |
-| `fichiers`, `fraicheur` | Taille de fichiers qui grossissent, âge du plus récent | tous |
+| `space` | Espace libre des volumes et partages réseau | tous |
+| `files`, `freshness` | Taille de fichiers qui grossissent, âge du plus récent | tous |
 | `http` | Code de réponse, temps, texte attendu, expiration du certificat | tous |
 | `git` | Commits non poussés et modifications non commitées | tous |
 | `ssh` | Mesures de disques et de fichiers sur une machine distante | tous |
 | `proxmox`, `syncthing` | Nœuds, invités, disques ; dossiers et appareils | tous |
-| `distant`, `battement` | Pastilles d'un autre service ; signes de vie d'une machine | tous |
+| `remote`, `heartbeat` | Pastilles d'un autre service ; signes de vie d'une machine | tous |
 | `duplicati` | Travaux de sauvegarde (dernière exécution, résultat, service en marche) | tous |
 | `veeam` | Travaux de sauvegarde | Windows |
 | `windows`, `smart`, `bitlocker` | État des disques, Defender, redémarrage en attente ; détail SMART ; chiffrement | Windows |
@@ -73,7 +73,7 @@ Unsplash avec son crédit.
 | [![Vue Schéma](docs/images/schema-dark.png)](docs/images/schema-dark.png) | [![Vue Sauvegardes](docs/images/backups-light.png)](docs/images/backups-light.png) | <img src="docs/images/phone-dark.png" alt="Tableau de bord sur téléphone" width="220"> |
 
 Elles viennent d'une démonstration aux données inventées, à lancer sans aucune machine à surveiller :
-`python docs/demo/lancer.py`, puis <http://127.0.0.1:8399/>. Elle travaille dans un dossier temporaire et ne touche
+`python docs/demo/launch.py`, puis <http://127.0.0.1:8399/>. Elle travaille dans un dossier temporaire et ne touche
 ni à un statusdots en marche ni à ses données. Avec `UNSPLASH_ACCESS_KEY` défini, la page « Nouvel onglet » montre
 une photo Unsplash ; sans, un fond uni. `python docs/demo/captures.py` refait les captures avec un Chrome ou un Edge
 sans fenêtre.
@@ -106,24 +106,24 @@ cp config.example.toml config.toml            # Windows : copy config.example.to
 .venv/bin/python -m statusdots                # Windows : .venv/Scripts/python -m statusdots
 ```
 
-Ouvrez <http://127.0.0.1:8300/> pour le tableau de bord et <http://127.0.0.1:8300/onglet> pour la page « Nouvel onglet ». Ajoutez `--sans-icone` sous Windows pour ne pas avoir d'icône, et `--config chemin/fichier.toml` pour utiliser une autre configuration.
+Ouvrez <http://127.0.0.1:8300/> pour le tableau de bord et <http://127.0.0.1:8300/tab> pour la page « Nouvel onglet ». Ajoutez `--no-icon` sous Windows pour ne pas avoir d'icône, et `--config chemin/fichier.toml` pour utiliser une autre configuration.
 
 Le service écoute sur `127.0.0.1` seulement et vérifie l'en-tête `Host`. Les requêtes de la machine elle-même sont toujours acceptées.
 
 ## Se connecter depuis le réseau
 
-Si vous réglez `ecoute` pour écouter sur le réseau, les navigateurs doivent s'identifier. Choisissez comment dans la section `[auth]` :
+Si vous réglez `listen` pour écouter sur le réseau, les navigateurs doivent s'identifier. Choisissez comment dans la section `[auth]` :
 
 | `mode` | Quand l'utiliser | Ce qu'il faut |
 |---|---|---|
-| `integre` (par défaut) | Accès par adresse IP ou nom local, sans autre logiciel | Une empreinte de mot de passe (ci-dessous). Le service affiche sa propre page de connexion et garde un cookie de session signé. |
-| `proxy` | Vous avez déjà un mandataire avec connexion unique (Caddy, nginx ou Traefik avec Authelia, Authentik…) | Les adresses du mandataire dans `mandataires`. Le nom d'utilisateur est lu dans `Remote-User`, et seulement si la requête vient de l'une de ces adresses. |
-| `aucune` | Un réseau de confiance totale | Rien. Un avertissement est journalisé si le service écoute sur le réseau. |
+| `builtin` (par défaut) | Accès par adresse IP ou nom local, sans autre logiciel | Une empreinte de mot de passe (ci-dessous). Le service affiche sa propre page de connexion et garde un cookie de session signé. |
+| `proxy` | Vous avez déjà un mandataire avec connexion unique (Caddy, nginx ou Traefik avec Authelia, Authentik…) | Les adresses du mandataire dans `proxies`. Le nom d'utilisateur est lu dans `Remote-User`, et seulement si la requête vient de l'une de ces adresses. |
+| `none` | Un réseau de confiance totale | Rien. Un avertissement est journalisé si le service écoute sur le réseau. |
 
 ```toml
 [auth]
-mode = "integre"
-mot_de_passe = "file:/etc/statusdots/empreinte-mdp"   # référence vers l'EMPREINTE, jamais le mot de passe
+mode = "builtin"
+password = "file:/etc/statusdots/empreinte-mdp"   # référence vers l'EMPREINTE, jamais le mot de passe
 # utilisateur = "admin"
 # duree_session = 168             # heures
 # cookie_securise = true          # si le service n'est joint qu'en HTTPS
@@ -134,13 +134,13 @@ Créez l'empreinte avec `python -m statusdots --hacher-mot-de-passe` (mot de pas
 ```toml
 [auth]
 mode = "proxy"
-mandataires = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
+proxies = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
 # entete = "Remote-User"
 ```
 
-En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `ecoute` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hotes` (par exemple `hotes = ["etat.exemple.org"]`).
+En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `listen` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hosts` (par exemple `hosts = ["etat.exemple.org"]`).
 
-Les programmes qui envoient le jeton partagé (`Authorization: Bearer`, le `jeton` de `[service]`) sont acceptés dans tous les modes : c'est ainsi qu'un PC rend compte à un serveur.
+Les programmes qui envoient le jeton partagé (`Authorization: Bearer`, le `token` de `[service]`) sont acceptés dans tous les modes : c'est ainsi qu'un PC rend compte à un serveur.
 
 Le nom et le certificat relèvent de votre installation, pas de statusdots :
 
@@ -150,14 +150,14 @@ Le nom et le certificat relèvent de votre installation, pas de statusdots :
 
 ## Où sont les fichiers
 
-Le journal et l'indication du dossier de données sont dans `%LOCALAPPDATA%\supervision` sous Windows, et dans `$STATE_DIRECTORY` ou `~/.local/state/supervision` sous Linux. Les résultats, l'historique et les réglages de la page sont au même endroit par défaut ; `donnees` dans `[service]` donne un autre dossier, et sous Windows la page « Nouvel onglet » permet de les déplacer.
+Le journal et l'indication du dossier de données sont dans `%LOCALAPPDATA%\supervision` sous Windows, et dans `$STATE_DIRECTORY` ou `~/.local/state/supervision` sous Linux. Les résultats, l'historique et les réglages de la page sont au même endroit par défaut ; `data` dans `[service]` donne un autre dossier, et sous Windows la page « Nouvel onglet » permet de les déplacer.
 
 ## Bloqué par votre box
 
 Certaines box répondent à la place d'un site quand le contrôle parental ou les horaires d'accès bloquent l'appareil. Indiquez ce qui identifie la vôtre, et la pastille dira « bloqué par la box » au lieu d'« injoignable » :
 
 ```toml
-[reseau]
+[network]
 box = ["box.example", "192.0.2.1"]   # un nom présent dans son certificat, ou son adresse IP
 ```
 
@@ -175,7 +175,7 @@ Partout où un contrôle ou une section demande un secret, indiquez une référe
 
 ## Page « Nouvel onglet »
 
-La page `/onglet` propose heure, météo, liens, tâches, connexion, pastilles et photos de fond, disposés par glisser-déposer. La roue crantée donne accès aux réglages. Une entrée `[[service_local]]` ajoute un bloc qui lance, arrête et ouvre une application locale. Le contrat que cette application peut suivre est décrit dans [docs/service-local.md](docs/service-local.md).
+La page `/tab` propose heure, météo, liens, tâches, connexion, pastilles et photos de fond, disposés par glisser-déposer. La roue crantée donne accès aux réglages. Une entrée `[[local_service]]` ajoute un bloc qui lance, arrête et ouvre une application locale. Le contrat que cette application peut suivre est décrit dans [docs/local-service.md](docs/local-service.md) (contrat de santé 2, `GET /api/health`).
 
 Pour l'ouvrir à chaque nouvel onglet de Firefox avec une barre d'adresse vide, utilisez `firefox/extension/`. Elle est publiée en source seule, et Firefox exige une signature, gratuite avec un compte [Mozilla add-ons](https://addons.mozilla.org/developers/) :
 
@@ -188,17 +188,17 @@ Glissez ensuite le `.xpi` signé dans Firefox. Si l'identifiant de l'extension e
 
 ## Données administrateur sous Windows
 
-Windows ne donne la santé des disques (SMART) et l'état BitLocker qu'aux administrateurs. `admin/installer-collecte-admin.ps1` crée une tâche planifiée qui les écrit dans `C:\ProgramData\supervision\admin.json`, que le service lit sans droits particuliers. Il installe smartmontools par winget si besoin. Lisez-le d'abord, puis lancez-le une fois dans un PowerShell administrateur :
+Windows ne donne la santé des disques (SMART) et l'état BitLocker qu'aux administrateurs. `admin/install-collect-admin.ps1` crée une tâche planifiée qui les écrit dans `C:\ProgramData\supervision\admin.json`, que le service lit sans droits particuliers. Il installe smartmontools par winget si besoin. Lisez-le d'abord, puis lancez-le une fois dans un PowerShell administrateur :
 
 ```
-powershell -ExecutionPolicy Bypass -File .\admin\installer-collecte-admin.ps1
+powershell -ExecutionPolicy Bypass -File .\admin\install-collect-admin.ps1
 ```
 
-`admin/installer-tache-veeam.ps1` ajoute la tâche planifiée utilisée par un bouton « sauvegarder maintenant » pour Veeam Agent.
+`admin/install-task-veeam.ps1` ajoute la tâche planifiée utilisée par un bouton « sauvegarder maintenant » pour Veeam Agent.
 
 ## Écrire un module
 
-Un module est un dossier avec un `module.toml` et un `__init__.py`, et si besoin un `page.js` et un `page.css` pour la page « Nouvel onglet ». Listez vos dossiers dans `[modules] chemins`. Voir [docs/modules.md](docs/modules.md).
+Un module est un dossier avec un `module.toml` et un `__init__.py`, et si besoin un `page.js` et un `page.css` pour la page « Nouvel onglet ». Listez vos dossiers dans `[modules] paths`. Voir [docs/modules.md](docs/modules.md).
 
 ## Tests
 

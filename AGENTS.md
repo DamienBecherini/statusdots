@@ -15,8 +15,10 @@ the user in the loop: they know what matters to them, you know how to find it on
 - **Discovery is read-only.** List disks, folders and installed programs; do not change them, do not scan the
   network, do not install anything the user has not agreed to.
 - **Show the configuration before writing it**, and explain each check in one line.
-- **The interface, the configuration keys and the check documentation are in French.** Explain them in the
-  user's language.
+- **The interface (displayed texts) and the check documentation are in French**; the code, the API, the JSON fields
+  and the configuration keys are in English. Explain them in the user's language.
+- **Code and APIs are always entirely in English** (identifiers, routes, JSON fields, state values, configuration keys,
+  file names, options, comments, commit messages): keep it so when you write a module or change the configuration.
 
 ## 1. Find out where you are
 
@@ -27,7 +29,7 @@ the user in the loop: they know what matters to them, you know how to find it on
   NAT networking, `127.0.0.1:<port>` in Windows reaches the service in WSL only if no Windows program already uses
   that port, and you cannot see Windows ports from WSL: ask the user (with the questions of 3c), or pick
   another port (8301, say; check from WSL that nothing answers on it). The Windows drives are visible as
-  `/mnt/c`, `/mnt/d`…: worth an `espace` dot when no statusdots runs on Windows; `/usr/lib/wsl/drivers` is
+  `/mnt/c`, `/mnt/d`…: worth an `space` dot when no statusdots runs on Windows; `/usr/lib/wsl/drivers` is
   the C: drive again. There is no
   tray icon in WSL.
 - The port: 8300 by default. If something answers on `http://127.0.0.1:8300/` (another statusdots, another
@@ -66,12 +68,12 @@ network, do not open other programs' settings beyond reading where they keep the
 
 | What | How to look | Check type |
 |---|---|---|
-| Disks and mounted network shares, how full | `df -h` / `Get-Volume`, `Get-PSDrive` | `espace` |
+| Disks and mounted network shares, how full | `df -h` / `Get-Volume`, `Get-PSDrive` | `space` |
 | Git repositories | `.git` folders under the home and usual project folders (depth 3 at most) | `git` |
-| Backup tools (a tool installed but not scheduled here may run from another machine or, in WSL, from Windows: ask) | Duplicati (`%LOCALAPPDATA%\Duplicati`, `~/.config/Duplicati`, `/root/.config/Duplicati` for the Linux service), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
-| Where backups or dumps land | Folders those tools write to; external disks; `*.bak`, `*.sql.gz`, `*.tar.zst` newest dates | `fraicheur` |
+| Backup tools (a tool installed but not scheduled here may run from another machine or, in WSL, from Windows: ask) | Duplicati (`%LOCALAPPDATA%\Duplicati`, `~/.config/Duplicati`, `/root/.config/Duplicati` for the Linux service), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `freshness` |
+| Where backups or dumps land | Folders those tools write to; external disks; `*.bak`, `*.sql.gz`, `*.tar.zst` newest dates | `freshness` |
 | Sync tools (not backups) | Syncthing, OneDrive, Nextcloud, Dropbox clients | `syncthing` |
-| Containers and virtual machines | Docker, WSL distributions, Hyper-V, VirtualBox | `fichiers` (virtual disk size), `http` |
+| Containers and virtual machines | Docker, WSL distributions, Hyper-V, VirtualBox | `files` (virtual disk size), `http` |
 | Local web services | Ports listening on 127.0.0.1 (`ss -ltn`, `Get-NetTCPConnection -State Listen`) | `http` |
 | Other machines the user reaches | Host names in `~/.ssh/config` (names only, never keys) | `ssh` |
 | Windows health | Disk state, Defender, pending reboot (no rights needed) | `windows` |
@@ -83,9 +85,9 @@ Short, multiple choice when possible, one message:
 - Do you have a server at home (Proxmox, a NAS, a Raspberry Pi, another PC)? → `proxmox`, `ssh`, `http`, `syncthing`
 - Do you have web hosting or websites (yours, your clients')? → `http` (response, certificate expiry)
 - Are your important files backed up somewhere else (NAS, external disk, cloud)? Which ones matter most?
-- Other machines to follow (another PC, a family laptop)? → a statusdots there that reports here (`distant`, `battement`)
-- Would you like an e-mail when a dot turns red? → `[alertes]`
-- A browser new tab page with your links and the dots? → `[onglet]`
+- Other machines to follow (another PC, a family laptop)? → a statusdots there that reports here (`remote`, `heartbeat`)
+- Would you like an e-mail when a dot turns red? → `[alerts]`
+- A browser new tab page with your links and the dots? → `[tab]`
 
 ### 3d. When there is no backup
 
@@ -123,20 +125,20 @@ Say also, when it applies:
   Veeam Agent Free (free, not open source).
 - **Duplicati** is easy and statusdots watches it, but its local database can need a long repair after a crash
   or a full disk: test a restore now and then. It is a second choice after Kopia.
-- statusdots watches Duplicati and Veeam directly; for Kopia, restic or Borg, use `fraicheur` on the repository
+- statusdots watches Duplicati and Veeam directly; for Kopia, restic or Borg, use `freshness` on the repository
   (age of its newest file) until dedicated checks exist.
 
 Do not install or configure a backup tool in this session unless the user asks; it is their decision, and it may
 need administrator rights. Once a backup exists, add the check that watches it (`duplicati`, `veeam`, or
-`fraicheur` on its destination or repository), so that a backup that silently stops turns the dot orange, then red. The
-dashboard's « Sauvegardes » view (`sauvegardes.toml`) can then show where each piece of data is copied and how
+`freshness` on its destination or repository), so that a backup that silently stops turns the dot orange, then red. The
+dashboard's « Sauvegardes » view (`backups.toml`) can then show where each piece of data is copied and how
 far it is from 3-2-1.
 
 ### 3e. Propose, then let the user choose
 
 List what you found and what you propose, one line each: the check, what it watches, why it matters. The user
 keeps what they want. Start small (a handful of checks they care about), it is easy to add more later. Group
-them in a way that reads well on the dashboard (`groupe`: « This PC », « Backups », « Websites »…). Two paths on
+them in a way that reads well on the dashboard (`group`: « This PC », « Backups », « Websites »…). Two paths on
 the same volume (for example `/` and the home) give two identical dots: say so, and keep one unless the user
 wants both.
 
@@ -144,30 +146,30 @@ Where each check type is documented (parameters at the top of the file):
 
 | Type | File |
 |---|---|
-| `espace`, `fichiers`, `fraicheur`, `git`, `ssh` | `statusdots/modules/systeme/<type>.py` |
-| `http` | `statusdots/modules/systeme/web.py` |
-| `duplicati`, `proxmox`, `syncthing`, `veeam` | `statusdots/modules/<type>/controle.py` |
+| `space`, `files`, `freshness`, `git`, `ssh` | `statusdots/modules/system/<type>.py` |
+| `http` | `statusdots/modules/system/web.py` |
+| `duplicati`, `proxmox`, `syncthing`, `veeam` | `statusdots/modules/<type>/check.py` |
 | `windows`, `smart`, `bitlocker` | `statusdots/modules/windows/` |
-| `distant`, `battement` (dots of another statusdots, heartbeats) | `statusdots/modules/relais/` |
+| `remote`, `heartbeat` (dots of another statusdots, heartbeats) | `statusdots/modules/relay/` |
 
 Paths accept `~` and environment variables. For `git`, each root is `path:depth` (`"~/projects:2"`: repositories
-up to two levels down; the search does not go inside a repository, so nested ones are not seen), `nom` names the
-dot, shown as « Dépôts <nom> », and `ignorer = ["statusdots"]` leaves out the install folder, itself a clone.
+up to two levels down; the search does not go inside a repository, so nested ones are not seen), `name` names the
+dot, shown as « Dépôts <nom> », and `ignore = ["statusdots"]` leaves out the install folder, itself a clone.
 
 ## 4. Write `config.toml`
 
 Copy `config.example.toml` to `config.toml` and fill it in. `config.toml` is ignored by git; keep it that way.
 
-- One `[[controle]]` block per check, with `type`, `groupe`, `intervalle` (seconds) and the parameters from the
+- One `[[check]]` block per check, with `type`, `group`, `interval` (seconds) and the parameters from the
   check's documentation.
-- The example enables `[onglet]` (the new tab page, at `/onglet`): remove that section unless the user wants it.
+- The example enables `[tab]` (the new tab page, at `/tab`): remove that section unless the user wants it.
 - Secrets as references only (see the ground rules). For a token the user must create (Proxmox, Syncthing,
   Duplicati), give them the steps and the name of the environment variable or file you reference.
-- Leave `[service] ecoute` at its default (`127.0.0.1`) unless the user wants to open the dashboard from other
+- Leave `[service] listen` at its default (`127.0.0.1`) unless the user wants to open the dashboard from other
   devices. If they do, read « Signing in from the network » in the README and set up `[auth]` with them: the
   password hash comes from `python -m statusdots --hacher-mot-de-passe`, typed by the user.
-- Optional sections, only if the user asks: `[alertes]` (e-mail when a dot turns red; the SMTP password is a
-  reference), `[onglet]`, `[[service_local]]` (local apps the new tab page can start), `[reseau] box` (router that
+- Optional sections, only if the user asks: `[alerts]` (e-mail when a dot turns red; the SMTP password is a
+  reference), `[tab]`, `[[local_service]]` (local apps the new tab page can start), `[network] box` (router that
   blocks devices at night).
 
 ## 5. Start it and check every dot
@@ -175,22 +177,22 @@ Copy `config.example.toml` to `config.toml` and fill it in. `config.toml` is ign
 Where things are written: the log and the pointer to the data are in a fixed folder, `%LOCALAPPDATA%\supervision`
 on Windows and `~/.local/state/supervision` on Linux, or `$STATE_DIRECTORY` when it is set (systemd sets it; set
 it by hand, for example to `$PWD/state`, to keep a trial run inside the install folder). The results and history
-go to the same place, unless `[service] donnees` gives another folder.
+go to the same place, unless `[service] data` gives another folder.
 
 Start it in the background, from the install folder:
 
 ```
-nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --sans-icone > statusdots.out 2>&1 &
+nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --no-icon > statusdots.out 2>&1 &
 # trial run with everything inside the install folder:
-#   mkdir -p state && STATE_DIRECTORY="$PWD/state" nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --sans-icone > statusdots.out 2>&1 &
-# Windows (PowerShell): Start-Process .venv\Scripts\python.exe -ArgumentList '-m','statusdots','--config',"$PWD\config.toml",'--sans-icone' -WindowStyle Hidden
+#   mkdir -p state && STATE_DIRECTORY="$PWD/state" nohup .venv/bin/python -m statusdots --config "$PWD/config.toml" --no-icon > statusdots.out 2>&1 &
+# Windows (PowerShell): Start-Process .venv\Scripts\python.exe -ArgumentList '-m','statusdots','--config',"$PWD\config.toml",'--no-icon' -WindowStyle Hidden
 ```
 
-Then read `http://127.0.0.1:<port>/api/etat` (JSON: groups, then checks with `etat`, `valeur` and `detail`), for
-example with `.venv/bin/python -c "import json, urllib.request as u; [print(g['nom'], '|', c['titre'], '|',
-c['etat'], '|', c['valeur']) for g in json.load(u.urlopen('http://127.0.0.1:<port>/api/etat'))['groupes'] for c in
-g['controles']]"`.
-States: `ok` green, `attention` orange, `critique` red, `inconnu` grey.
+Then read `http://127.0.0.1:<port>/api/state` (JSON: groups, then checks with `state`, `value` and `detail`), for
+example with `.venv/bin/python -c "import json, urllib.request as u; [print(g['name'], '|', c['title'], '|',
+c['state'], '|', c['value']) for g in json.load(u.urlopen('http://127.0.0.1:<port>/api/state'))['groups'] for c in
+g['checks']]"`.
+States: `ok` green, `warning` orange, `critical` red, `unknown` grey.
 
 - A red or grey dot right after the first start is often a configuration mistake (wrong path, missing secret,
   unreachable address): read its `detail` and the log (`supervision.log` in the folder above), fix, restart.
@@ -214,7 +216,7 @@ States: `ok` green, `attention` orange, `critique` red, `inconnu` grey.
 
 ## 7. Optional extras (ask, and explain what each one needs)
 
-- **Disk health and BitLocker on Windows**: `admin/installer-collecte-admin.ps1`, run once by the user from an
+- **Disk health and BitLocker on Windows**: `admin/install-collect-admin.ps1`, run once by the user from an
   administrator PowerShell (it creates a scheduled task and may install smartmontools). Read it to them first.
 - **New tab page in Firefox**: `firefox/extension/`, which must be signed with the user's own free Mozilla
   add-ons account (README, « New tab page »).
