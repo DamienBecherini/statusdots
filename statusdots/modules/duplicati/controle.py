@@ -4,8 +4,10 @@ Lecture seule de la base du serveur (`Duplicati-server.sqlite`) pour les dates
 et erreurs, et de la base locale de chaque tâche pour le résultat détaillé
 (Success / Warning / Error) de la dernière sauvegarde.
 
-Paramètres : dossier (défaut %LOCALAPPDATA%\\Duplicati), orange_h (26), rouge_h (50),
-taches (liste de noms ; défaut toutes).
+Paramètres : dossier (défaut : le premier qui contient Duplicati-server.sqlite parmi %LOCALAPPDATA%\\Duplicati
+sous Windows ; ~/.config/Duplicati, ~/Library/Application Support/Duplicati, /root/.config/Duplicati,
+/var/lib/duplicati ailleurs ; le service Linux tourne souvent en root : sa base n'est alors lisible qu'en root),
+orange_h (26), rouge_h (50), taches (liste de noms ; défaut toutes).
 """
 import json
 import os
@@ -38,8 +40,26 @@ def _dernier_resultat(db_locale):
         return None
 
 
+CANDIDATS = ("~/.config/Duplicati", "~/Library/Application Support/Duplicati", "/root/.config/Duplicati",
+             "/var/lib/duplicati")
+
+
+def dossier_par_defaut():
+    if os.name == "nt":
+        return Path(os.path.expandvars(r"%LOCALAPPDATA%\Duplicati"))
+    chemins = [Path(c).expanduser() for c in CANDIDATS]
+    for c in chemins:
+        try:
+            if (c / "Duplicati-server.sqlite").exists():
+                return c
+        except OSError:                 # dossier d'un autre utilisateur (root) : illisible
+            continue
+    return chemins[0]
+
+
 def controler(p, ctx):
-    dossier = Path(os.path.expandvars(p.get("dossier", r"%LOCALAPPDATA%\Duplicati")))
+    dossier = (Path(os.path.expanduser(os.path.expandvars(p["dossier"]))) if p.get("dossier")
+               else dossier_par_defaut())
     orange_h, rouge_h = p.get("orange_h", 26), p.get("rouge_h", 50)
     voulues = set(p.get("taches", []))
     resultats = []

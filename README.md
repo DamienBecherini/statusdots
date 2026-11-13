@@ -46,7 +46,8 @@ Available checks:
 | `ssh` | Disk and file measures on a remote machine | all |
 | `proxmox`, `syncthing` | Nodes, guests, disks; folders and devices | all |
 | `distant`, `battement` | Dots of another service; heartbeats of a machine | all |
-| `duplicati`, `veeam` | Backup jobs | Windows |
+| `duplicati` | Backup jobs (last run, result, service running) | all |
+| `veeam` | Backup jobs | Windows |
 | `windows`, `smart`, `bitlocker` | Disk state, Defender, pending reboot; SMART details; encryption | Windows |
 
 The parameters of each check are described at the top of its source file, in `statusdots/modules/`.

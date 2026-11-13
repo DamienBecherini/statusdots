@@ -34,6 +34,16 @@ def wsl_actives():
 
 
 def processus_actif(motif):
-    """Vrai si un processus dont le nom commence par `motif` tourne."""
-    code, out, _ = lancer(["tasklist", "/FI", f"IMAGENAME eq {motif}*", "/FO", "CSV", "/NH"], timeout=20)
-    return motif.lower() in out.decode("cp850", "replace").lower()
+    """Vrai si un processus dont le nom commence par `motif` tourne (casse ignorée).
+
+    Windows : nom de l'image (tasklist). Linux et macOS : nom du programme, ou d'un fichier lancé par un
+    interpréteur (`mono Duplicati.Server.exe`), d'après `ps`."""
+    if sys.platform == "win32":
+        code, out, _ = lancer(["tasklist", "/FI", f"IMAGENAME eq {motif}*", "/FO", "CSV", "/NH"], timeout=20)
+        return motif.lower() in out.decode("cp850", "replace").lower()
+    code, out, _ = lancer(["ps", "-A", "-o", "args="], timeout=20)
+    m = motif.lower()
+    for ligne in out.decode("utf-8", "replace").lower().splitlines():
+        if any(mot.rsplit("/", 1)[-1].startswith(m) for mot in ligne.split()[:2]):
+            return True
+    return False

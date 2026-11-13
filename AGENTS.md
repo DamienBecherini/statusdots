@@ -68,7 +68,7 @@ network, do not open other programs' settings beyond reading where they keep the
 |---|---|---|
 | Disks and mounted network shares, how full | `df -h` / `Get-Volume`, `Get-PSDrive` | `espace` |
 | Git repositories | `.git` folders under the home and usual project folders (depth 3 at most) | `git` |
-| Backup tools (a tool installed but not scheduled here may run from another machine or, in WSL, from Windows: ask) | Duplicati (`%LOCALAPPDATA%\Duplicati`), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
+| Backup tools (a tool installed but not scheduled here may run from another machine or, in WSL, from Windows: ask) | Duplicati (`%LOCALAPPDATA%\Duplicati`, `~/.config/Duplicati`, `/root/.config/Duplicati` for the Linux service), Veeam Agent, Windows File History, Time Machine (`tmutil latestbackup`), restic, Borg, Déjà Dup, `rsync` or backup scripts in cron, systemd timers or the Task Scheduler | `duplicati`, `veeam`, `fraicheur` |
 | Where backups or dumps land | Folders those tools write to; external disks; `*.bak`, `*.sql.gz`, `*.tar.zst` newest dates | `fraicheur` |
 | Sync tools (not backups) | Syncthing, OneDrive, Nextcloud, Dropbox clients | `syncthing` |
 | Containers and virtual machines | Docker, WSL distributions, Hyper-V, VirtualBox | `fichiers` (virtual disk size), `http` |

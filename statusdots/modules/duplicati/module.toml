@@ -2,4 +2,3 @@ id = "duplicati"
 nom = "Duplicati"
 api = 1
 controles = ["duplicati"]
-plateformes = ["windows"]

@@ -44,7 +44,8 @@ Contrôles disponibles :
 | `ssh` | Mesures de disques et de fichiers sur une machine distante | tous |
 | `proxmox`, `syncthing` | Nœuds, invités, disques ; dossiers et appareils | tous |
 | `distant`, `battement` | Pastilles d'un autre service ; signes de vie d'une machine | tous |
-| `duplicati`, `veeam` | Travaux de sauvegarde | Windows |
+| `duplicati` | Travaux de sauvegarde (dernière exécution, résultat, service en marche) | tous |
+| `veeam` | Travaux de sauvegarde | Windows |
 | `windows`, `smart`, `bitlocker` | État des disques, Defender, redémarrage en attente ; détail SMART ; chiffrement | Windows |
 
 Les paramètres de chaque contrôle sont décrits en tête de son fichier source, dans `statusdots/modules/`.
