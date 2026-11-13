@@ -1008,7 +1008,7 @@ function drawPanel() {
     <div class="card">
       <textarea data-css spellcheck="false" placeholder=".mod-heure { font-weight: 300; }">${escape(R.css || "")}</textarea>
       <p class="hint">Appliqué tel quel à la page. Classes utiles : <code>.mod-liens</code>, <code>.mod-heure</code>, <code>.mod-meteo</code>,
-        <code>.mod-taches</code>, <code>.mod-supervision</code>, <code>.mod-connexion</code>, <code>.mod-photo-infos</code>, <code>#credit</code>, <code>.mod-photo-commands</code>.</p>
+        <code>.mod-tasks</code>, <code>.mod-supervision</code>, <code>.mod-connection</code>, <code>.mod-photo-details</code>, <code>#credit</code>, <code>.mod-photo-commands</code>.</p>
     </div>
 
     <h2>Emplacements</h2>

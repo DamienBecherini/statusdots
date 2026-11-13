@@ -79,7 +79,7 @@ def _conflicts(e, name, key, path):
     sensitive = tuple(x.lower() for x in e.get("sensitive", [".kdbx"]))
     severe = [f for f in files if f.lower().endswith(sensitive)]
     state = "critical" if severe else "warning" if files else "ok"
-    value = "none" if not files else f"{len(files)} fichier{'s' if len(files) > 1 else ''} en conflit"
+    value = "aucun" if not files else f"{len(files)} fichier{'s' if len(files) > 1 else ''} en conflit"
     return Result(key, name, state, value, "\n".join(severe + [f for f in files if f not in severe]),
                     {"count": len(files), "sensitive": len(severe)}, icon="alert")
 
