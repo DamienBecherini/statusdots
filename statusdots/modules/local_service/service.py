@@ -138,7 +138,9 @@ class LocalService:
         command = list(self.p["command"])
         program = shutil.which(command[0])
         if not program:
-            raise ValueError(f"« {command[0]} » introuvable dans le PATH")
+            # A path (folder renamed or moved) is not looked up in the PATH: say only that it is missing.
+            where = "introuvable" if Path(command[0]).parent != Path(".") else "introuvable dans le PATH"
+            raise ValueError(f"« {command[0]} » {where}")
         self.log.parent.mkdir(parents=True, exist_ok=True)
         with open(self.log, "ab") as output:
             output.write(f"\n===== {time.strftime('%d/%m/%Y %H:%M:%S')} démarrage =====\n".encode())

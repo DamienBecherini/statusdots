@@ -118,6 +118,15 @@ class States(CaseTrial):
     def test_program_not_found_refused(self):
         with self.assertRaisesRegex(ValueError, "introuvable"):
             self.service(["program-that-does-not-exist-at-all"]).start()
+        with self.assertRaisesRegex(ValueError, "PATH"):
+            self.service(["program-that-does-not-exist-at-all"]).start()
+
+    def test_missing_path_not_said_looked_up_in_the_path(self):
+        # A folder renamed under a configured path: the message names the path, without « dans le PATH ».
+        with self.assertRaises(ValueError) as e:
+            self.service([str(self.folder / "renamed" / "python.exe")]).start()
+        self.assertIn("introuvable", str(e.exception))
+        self.assertNotIn("PATH", str(e.exception))
 
     def test_double_startup_refused(self):
         s = self.service([sys.executable, "-c", "import time; time.sleep(60)"])

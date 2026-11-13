@@ -88,7 +88,9 @@ function displayService(el, s, items) {
   launch.disabled = !s || !!waiting;
   el.querySelector(".open").disabled = !s || s.state !== "ready" || waiting === "stop";
   el.querySelector(".open").title = s ? s.url : "";
-  if (!waiting) displayErrorModule(el, s && s.state === "error" ? `${s.message}\n${s.log}` : "");
+  // A refused start (program missing…) leaves the service stopped, not in error: its message stays until the next click.
+  if (s && s.state !== "stopped") delete el.dataset.launchError;
+  if (!waiting) displayErrorModule(el, s && s.state === "error" ? `${s.message}\n${s.log}` : el.dataset.launchError || "");
 }
 
 
@@ -109,11 +111,12 @@ Tab.module({
       if (action === "stop" && s.busy && !confirm(`${s.name} travaille${s.activity ? ` (${s.activity})` : ""}. L'arrêter quand même ?`)) return;
       el.dataset.waiting = action;
       el.dataset.waitingEnd = String(Date.now() + 90000);
+      delete el.dataset.launchError;
       displayErrorModule(el, "");
       displayService(el, s, true);
       try {
         await post(`/api/services/${encodeURIComponent(s.id)}/${action}`);
-      } catch (e) { displayErrorModule(el, e.message); delete el.dataset.waiting; }
+      } catch (e) { el.dataset.launchError = e.message; displayErrorModule(el, e.message); delete el.dataset.waiting; }
       upcomingService = 0;
       updateServices();
     });
