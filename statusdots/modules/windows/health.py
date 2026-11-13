@@ -11,12 +11,12 @@ from statusdots.system import powershell_json
 
 SCRIPT = r"""
 $r = [ordered]@{}
-$r.disques = @(Get-PhysicalDisk | ForEach-Object { @{ nom = $_.FriendlyName; sante = "$($_.HealthStatus)"; op = "$($_.OperationalStatus)" } })
-try { $m = Get-MpComputerStatus -ErrorAction Stop; $r.defender = @{ actif = $m.AntivirusEnabled; temps_reel = $m.RealTimeProtectionEnabled; age = $m.AntivirusSignatureAge } } catch { $r.defender = $null }
-$cles = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired',
+$r.drives = @(Get-PhysicalDisk | ForEach-Object { @{ name = $_.FriendlyName; health = "$($_.HealthStatus)"; op = "$($_.OperationalStatus)" } })
+try { $m = Get-MpComputerStatus -ErrorAction Stop; $r.defender = @{ active = $m.AntivirusEnabled; time_real = $m.RealTimeProtectionEnabled; age = $m.AntivirusSignatureAge } } catch { $r.defender = $null }
+$keys = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired',
         'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Component Based Servicing\RebootPending'
-$r.redemarrage = [bool](@($cles | Where-Object { Test-Path $_ }).Count)
-$r.uptime_j = [math]::Round(((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalDays, 1)
+$r.restarting = [bool](@($keys | Where-Object { Test-Path $_ }).Count)
+$r.uptime_d = [math]::Round(((Get-Date) - (Get-CimInstance Win32_OperatingSystem).LastBootUpTime).TotalDays, 1)
 $r | ConvertTo-Json -Depth 4 -Compress
 """
 
