@@ -100,17 +100,35 @@ plainly, without alarm, and offer a short explanation before going on. Keep it t
   storage (the computer's disk and an external disk or a NAS), 1 of them outside the home (cloud, another place).
   At least one backup should keep history (versions), and be tested by restoring a file once in a while.
 
-Then propose something proportionate, starting with what the system already offers, and let the user choose:
+Then propose something proportionate, starting with what the system already offers, and let the user choose.
+Point out which folders matter most (documents, photos, password database, projects), from what the audit saw.
 
-- **Simplest**: an external disk with the built-in tool (Windows File History, macOS Time Machine, Déjà Dup on
-  Linux desktops).
-- **Off-site**: an encrypted backup to a cloud storage or a NAS elsewhere, with Duplicati (graphical) or restic
-  (command line).
-- Point out which folders matter most (documents, photos, password database, projects), from what the audit saw.
+Recommended tools (open source unless noted). By default, suggest **Kopia**: free, on Windows, macOS and Linux,
+with a graphical interface (KopiaUI) and a command line, encryption, deduplication, versions, and destinations
+from an external disk to a NAS (SFTP, SMB) or cloud storage (S3, Backblaze B2, Hetzner Storage Box…). Its
+repository is self-contained: restoring needs only the repository and the password, from any machine.
+
+| System | To start simply | Off-site copy | Advanced user |
+|---|---|---|---|
+| Windows | File History to an external disk (built in, not open source), or KopiaUI | KopiaUI, or Duplicati, to cloud storage or a remote NAS | restic |
+| macOS | Time Machine (built in, not open source) | KopiaUI, or Vorta (a Borg interface) | restic, Borg |
+| Linux desktop | Déjà Dup (GNOME) or Pika Backup (Borg) | Pika Backup or Vorta to a storage box or a remote NAS | restic, Borg with borgmatic |
+| Linux server | — | restic, or Borg with borgmatic, run by a timer | same |
+| Proxmox | Built-in vzdump backups | Proxmox Backup Server | same |
+
+Say also, when it applies:
+
+- **Timeshift is not a data backup**: it restores the Linux system, not the user's documents.
+- **A full system image** (to reinstall everything at once) is a different need: Rescuezilla (open source), or
+  Veeam Agent Free (free, not open source).
+- **Duplicati** is easy and statusdots watches it, but its local database can need a long repair after a crash
+  or a full disk: test a restore now and then. It is a second choice after Kopia.
+- statusdots watches Duplicati and Veeam directly; for Kopia, restic or Borg, use `fraicheur` on the repository
+  (age of its newest file) until dedicated checks exist.
 
 Do not install or configure a backup tool in this session unless the user asks; it is their decision, and it may
-need administrator rights. Once a backup exists, add the check that watches it (`duplicati`, `veeam` or
-`fraicheur` on its destination), so that a backup that silently stops turns the dot orange, then red. The
+need administrator rights. Once a backup exists, add the check that watches it (`duplicati`, `veeam`, or
+`fraicheur` on its destination or repository), so that a backup that silently stops turns the dot orange, then red. The
 dashboard's « Sauvegardes » view (`sauvegardes.toml`) can then show where each piece of data is copied and how
 far it is from 3-2-1.
 
