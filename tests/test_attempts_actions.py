@@ -42,18 +42,6 @@ class TestFreshnessAttempt(unittest.TestCase):
         self.assertEqual(r.state, "ok")
         self.assertNotIn("Dernière tentative", r.detail)
 
-    def test_french_attempt_file_still_read(self):
-        # TRANSITION(english-v1): remove in wave 3 (attempt files written in French by the backup scripts)
-        self.age(1)
-        date = datetime.now(timezone.utc).astimezone().isoformat(timespec="seconds")
-        (self.folder / "attempt.json").write_text(json.dumps(
-            {"date": date, "statut": "echec", "verrou": True, "raisons": ["dépôt verrouillé"]}, ensure_ascii=False),
-            encoding="utf-8")
-        r = self.check()
-        self.assertEqual(r.state, "warning")
-        self.assertIn("dépôt verrouillé", r.value)
-        self.assertEqual((r.data["attempt"]["status"], r.data["attempt"]["lock"]), ("failure", True))
-
     def test_attempt_succeeded(self):
         self.attempt("ok", [])
         r = self.check()

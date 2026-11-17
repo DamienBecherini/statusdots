@@ -129,19 +129,9 @@ def _import(d):
     return package
 
 
-# TRANSITION(english-v1): remove in wave 3 (old French name of a module section, still read)
-OLD_SECTIONS = {"local_service": "service_local"}
-
-
 def _section(config, ident):
-    """Configuration section of a module (None when absent), including its old name during the transition."""
-    section = config.get(ident)
-    old = config.get(OLD_SECTIONS.get(ident, ""))
-    if old is None:
-        return section
-    if section is None:
-        return old
-    return [*section, *old] if isinstance(section, list) and isinstance(old, list) else section
+    """Configuration section of a module (None when absent)."""
+    return config.get(ident)
 
 
 class Registry:

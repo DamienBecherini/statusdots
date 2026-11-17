@@ -12,7 +12,6 @@ import time
 import urllib.error
 import urllib.request
 
-from . import health_contract
 from .health_contract import CONTRACT, STATES
 
 
@@ -32,13 +31,7 @@ def is_count(v):
 
 def verify_format(d):
     """List of (compliant, message) for a health response."""
-    v1 = health_contract.is_v1(d)
-    d = health_contract.normalize(d)
-    if v1:
-        # TRANSITION(english-v1): remove in wave 3
-        r = [(d.get("contract") == 1, "« contrat » vaut 1 (contrat 1, déprécié : passer au contrat 2)")]
-    else:
-        r = [(d.get("contract") == CONTRACT, f"« contract » vaut {CONTRACT}")]
+    r = [(d.get("contract") == CONTRACT, f"« contract » vaut {CONTRACT}")]
     r += [(d.get("state") in STATES, f"« state » parmi {', '.join(STATES)}"),
           (isinstance(d.get("service"), str) and bool(d.get("service")), "« service » est un nom"),
           (isinstance(d.get("busy"), bool), "« busy » est un booléen"),
@@ -57,7 +50,6 @@ def verify_format(d):
 
 def verify_countdown(before, after, waiting):
     """The health check must not restart the idle delay: the remaining time went down between two readings."""
-    before, after = health_contract.normalize(before), health_contract.normalize(after)
     a, b = before["idle"]["remaining_s"], after["idle"]["remaining_s"]
     return b <= a - waiting / 2, f"le contrôle de santé ne relance pas le délai ({a:.0f} s puis {b:.0f} s)"
 
@@ -74,11 +66,11 @@ def main():
         print(f"NON  la santé ne répond pas en JSON : {e}")
         return 1
     results = verify_format(raw)
-    d = health_contract.normalize(raw)
+    d = raw
     i = d.get("idle")
     if all(ok for ok, _ in results) and not d["busy"] and is_count(i.get("remaining_s")):
         time.sleep(a.waiting)
-        after = health_contract.normalize(read(a.url))
+        after = read(a.url)
         if not after["busy"] and is_count(after["idle"].get("remaining_s")):
             results.append(verify_countdown(d, after, a.waiting))
     for ok, message in results:

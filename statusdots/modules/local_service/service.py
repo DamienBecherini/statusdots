@@ -64,17 +64,10 @@ def _default_health(url, path):
 
 def declaration(p):
     """Declaration of one service with the English keys and its health address filled in."""
-    if "health" in p or "name" in p or "command" in p:
-        d = dict(p)
-        d.setdefault("health", _default_health(d["url"], health_contract.HEALTH_PATH))
-        return d
-    # TRANSITION(english-v1): remove in wave 3 (old [[service_local]] entry: nom, commande, dossier, sante)
-    d = {"id": p["id"], "name": p.get("nom", p["id"]), "command": p.get("commande", []), "url": p["url"]}
-    if "dossier" in p:
-        d["cwd"] = p["dossier"]
-    if "port" in p:
-        d["port"] = p["port"]
-    d["health"] = p.get("sante") or _default_health(p["url"], health_contract.V1_HEALTH_PATH)
+    d = dict(p)
+    d.setdefault("name", d["id"])
+    d.setdefault("command", [])
+    d.setdefault("health", _default_health(d["url"], health_contract.HEALTH_PATH))
     return d
 
 
@@ -101,7 +94,7 @@ class LocalService:
                     d = json.loads(r.read(65536))
                 except ValueError:
                     return {}
-                return health_contract.normalize(d) if isinstance(d, dict) else {}
+                return d if isinstance(d, dict) else {}
         except (OSError, http.client.HTTPException):
             return None
 
@@ -180,8 +173,5 @@ def states(services) -> list[dict]:
 
 
 def create(config, folder) -> dict[str, ServiceManaged]:
-    """{id: LocalService} for the [[local_service]] tables of the configuration (and the old [[service_local]]
-    tables during the transition)."""
-    entries = list(config.get("local_service", []))
-    entries += config.get("service_local", [])   # TRANSITION(english-v1): remove in wave 3
-    return {p["id"]: LocalService(p, folder) for p in entries}
+    """{id: LocalService} for the [[local_service]] tables of the configuration."""
+    return {p["id"]: LocalService(p, folder) for p in config.get("local_service", [])}

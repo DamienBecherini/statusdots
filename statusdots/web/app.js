@@ -78,11 +78,15 @@ async function loadHistory(key, items) {
 // "Running" comes from the service, until the end of the task; the dot is then computed again.
 // A result can have several (c.actions, for example « Lancer » and « Déverrouiller »): one button each.
 const actionsOf = c => c.actions || (c.action ? [c.action] : []);
+// Tasks whose start request has not answered yet (a remote start takes a few seconds): the page can be drawn again
+// meanwhile, and the new button must not accept a second click.
+const actionsLaunching = new Set();
 function buttonAction(c, a = c.action) {
+  const launching = actionsLaunching.has(a.task) && !a.running;
   const repos = a.running ? "En cours…" : a.label || "Lancer";
-  const b = el("button", "action" + (a.running ? " en-cours" : ""), repos);
+  const b = el("button", "action" + (a.running || launching ? " en-cours" : ""), launching ? "Lancement…" : repos);
   b.type = "button";
-  b.disabled = a.running;
+  b.disabled = a.running || launching;
   b.title = a.confirm || (a.host ? `Lance « ${a.task} » sur ${a.host}` : `Lance la tâche planifiée « ${a.task} »`);
   b.addEventListener("click", async ev => {
     ev.stopPropagation();
@@ -93,12 +97,20 @@ function buttonAction(c, a = c.action) {
       setTimeout(() => { delete b.dataset.armed; b.classList.remove("armed"); b.textContent = repos; }, 6000);
       return;
     }
+    if (actionsLaunching.has(a.task)) return;
+    actionsLaunching.add(a.task);
     b.disabled = true;
+    b.classList.add("en-cours");
     b.textContent = "Lancement…";
-    const r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
-                                           body: JSON.stringify({ task: a.task }) });
-    if (!r.ok) {
-      b.textContent = "Échec : " + ((await r.json().catch(() => ({}))).error || r.status);
+    let r = null;
+    try {
+      r = await fetch("/api/action", { method: "POST", headers: { "Content-Type": "application/json" },
+                                       body: JSON.stringify({ task: a.task }) });
+    } catch { /* service unreachable: shown below */ }
+    actionsLaunching.delete(a.task);
+    if (!r || !r.ok) {
+      b.textContent = "Échec : " + (r ? (await r.json().catch(() => ({}))).error || r.status : "service injoignable");
+      b.classList.remove("en-cours");
       b.disabled = false;
       return;
     }

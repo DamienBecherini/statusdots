@@ -131,6 +131,6 @@ Tab.module({
     return field("Service", orderServices.length
       ? `<select data-setting="service">${orderServices.map(id => `<option value="${escape(id)}"${(r.service || orderServices[0]) === id ? " selected" : ""}>${escape((itemsServices || []).find(s => s.id === id)?.name || id)}</option>`).join("")}</select>`
       : '<p class="hint">Aucun service : ajouter une section [[local_service]] à config.toml.</p>',
-      "Services déclarés dans config.toml ([[service_local]]) : seuls eux peuvent être lancés.");
+      "Services déclarés dans config.toml ([[local_service]]) : seuls eux peuvent être lancés.");
   },
 });

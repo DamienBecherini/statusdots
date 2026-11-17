@@ -26,8 +26,6 @@ def main():
     p = argparse.ArgumentParser(prog="statusdots")
     p.add_argument("--config", default=os.environ.get("STATUSDOTS_CONFIG", "config.toml"))
     p.add_argument("--no-icon", action="store_true", help="service web seul, sans icône")
-    # TRANSITION(english-v1): remove in wave 3 (old option, still used by deployed service units and shortcuts)
-    p.add_argument("--sans-icone", dest="no_icon", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--wait-port", action="store_true", help=argparse.SUPPRESS)  # restart by the service itself
     p.add_argument("--test-alert", action="store_true", help="envoie un e-mail d'essai ([alerts]) et s'arrête")
     p.add_argument("--hash-password", action="store_true",

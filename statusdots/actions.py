@@ -88,6 +88,7 @@ class Actions:
             if task in self.engine.actions_running:
                 return {"ok": True, "already": True}
             self.engine.actions_running[task] = time.time()
+        self.engine.events.signal("state")   # every open page shows it running at once (a remote start takes seconds)
         try:
             if a.get("host"):
                 response = _ssh(a["host"], "start")   # words of the remote forced command

@@ -28,9 +28,7 @@ class Responds200(BaseHTTPRequestHandler):
 
 CONTRACT = {"state": "ready", "contract": 2, "service": "s", "busy": True, "activity": "lot 3/22", "remaining_work_s": 720,
             "idle": {"timeout_s": 3600, "remaining_s": None}}
-# TRANSITION(english-v1): remove in wave 3 (contract version 1, French fields)
-CONTRACT_V1 = {"etat": "pret", "contrat": 1, "service": "s", "occupe": True, "activite": "lot 3/22",
-               "reste_travail_s": 720, "inactivite": {"delai_s": 3600, "restant_s": None}}
+
 
 
 class States(CaseTrial):
@@ -52,14 +50,6 @@ class States(CaseTrial):
 
     def test_loading_seen_as_starting(self):
         e = self.service_responding(json.dumps({**CONTRACT, "state": "loading"}).encode()).state()
-        self.assertEqual(e["state"], "starting")
-
-    def test_contract_v1_still_read(self):
-        # TRANSITION(english-v1): remove in wave 3
-        e = self.service_responding(json.dumps(CONTRACT_V1).encode()).state()
-        self.assertEqual((e["state"], e["busy"], e["activity"], e["remaining_work_s"]), ("ready", True, "lot 3/22", 720))
-        self.assertEqual(e["idle"], {"timeout_s": 3600, "remaining_s": None})
-        e = self.service_responding(json.dumps({**CONTRACT_V1, "etat": "chargement"}).encode()).state()
         self.assertEqual(e["state"], "starting")
 
     def test_service_no_contract_remaining_ready(self):
@@ -142,28 +132,6 @@ class States(CaseTrial):
     def test_default_health_address(self):
         s = create({"local_service": [{"id": "a", "url": "http://127.0.0.1:4500/app/", "command": ["x"]}]}, self.folder)
         self.assertEqual(s["a"].p["health"], "http://127.0.0.1:4500/api/health")
-
-    def test_old_table_still_read(self):
-        # TRANSITION(english-v1): remove in wave 3 (old [[service_local]] table with French keys)
-        old = {"id": "b", "nom": "B", "commande": ["x", "serve"], "dossier": "/tmp", "port": 4501,
-               "url": "http://127.0.0.1:4501/"}
-        s = create({"service_local": [old]}, self.folder)["b"]
-        self.assertEqual(s.p, {"id": "b", "name": "B", "command": ["x", "serve"], "cwd": "/tmp", "port": 4501,
-                               "url": "http://127.0.0.1:4501/", "health": "http://127.0.0.1:4501/api/sante"})
-        explicit = create({"service_local": [{**old, "sante": "http://127.0.0.1:4501/health"}]}, self.folder)["b"]
-        self.assertEqual(explicit.p["health"], "http://127.0.0.1:4501/health")
-
-    def test_old_table_reaches_the_module(self):
-        # TRANSITION(english-v1): remove in wave 3
-        from statusdots.engine import Engine
-        old = {"id": "b", "nom": "B", "commande": ["x"], "url": "http://127.0.0.1:4501/"}
-        new = {"id": "c", "name": "C", "command": ["x"], "url": "http://127.0.0.1:4502/"}
-        engine = Engine({"check": [], "service_local": [old], "local_service": [new]}, self.folder)
-        self.assertIn(("GET", "/api/services"), {(r.method, r.path) for r in engine.registry.routes()})
-        services = {r.path: r.function for r in engine.registry.routes() if r.method == "GET"}
-        listed = services["/api/services"](Request("GET", "/api/services", {"state": ["0"]}, {}, None))
-        self.assertEqual([x["id"] for x in listed], ["c", "b"])
-
 
 class Speed(CaseTrial):
     """A stopped service must not keep the page waiting (Windows takes ~2 s to refuse a local connection)."""

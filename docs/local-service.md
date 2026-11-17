@@ -2,7 +2,7 @@
 
 Un service local est un programme à part (dans le langage de son choix) que la page Nouvel onglet lance, arrête et ouvre. C'est lui qui sait s'il travaille. Il ne dépend pas de la supervision, et fonctionne sans elle.
 
-Version actuelle : **contrat 2** (`GET /api/health`, champs en anglais). Le contrat 1 (`GET /api/sante`, champs en français) est déprécié : statusdots le lit encore, le temps que chaque service passe au contrat 2 ; il sera retiré ensuite (voir la fin de ce document).
+Version actuelle : **contrat 2** (`GET /api/health`, champs en anglais). Le contrat 1 (`GET /api/sante`, champs en français) n'est plus lu.
 
 ## Côté supervision
 
@@ -97,21 +97,3 @@ python -m statusdots.check_service http://127.0.0.1:4500/api/health
 ```
 
 Le programme contrôle la forme de la réponse, puis vérifie que le contrôle de santé ne relance pas le délai.
-
-## Contrat 1 (déprécié)
-
-Jusqu'à la fin de la transition, statusdots accepte encore :
-
-- la table `[[service_local]]` avec `nom`, `commande`, `dossier`, `sante` (adresse de santé par défaut : `/api/sante`) ;
-- la réponse du contrat 1, reconnue à son champ `etat` (ou `contrat`) et traduite champ par champ :
-
-| Contrat 1 | Contrat 2 |
-|---|---|
-| `etat` : `pret` / `chargement` | `state` : `ready` / `loading` |
-| `contrat` : 1 | `contract` : 2 |
-| `occupe` | `busy` |
-| `activite` | `activity` |
-| `reste_travail_s` | `remaining_work_s` |
-| `inactivite.delai_s` / `.restant_s` | `idle.timeout_s` / `.remaining_s` |
-
-Un service qui passe au contrat 2 change en même temps sa ligne `health` (`/api/health`) dans la configuration.

@@ -7,7 +7,6 @@ Parameters: elements = [{name, folder, pattern (glob, default "*"), orange_h, re
 `hint`: where to look when there is a problem (shown in the detail).
 `attempt` (optional): JSON file of the same folder, rewritten by the tool on every run, successful or not:
     {"date": "2026-11-11T13:00:04+01:00", "status": "ok" | "failure", "reasons": ["…"], "lock": false, …}
-    (the French form {"statut": "ok" | "echec", "raisons": […], "verrou": …} is still read during the transition).
 A failed attempt more recent than the last success turns the dot orange at least, with its reason
 (« échec le 11/11 13:00 : rotation : dépôt verrouillé ») instead of the age alone: one knows right away that the task
 ran and why it failed. Without any attempt for `orange_h` hours, the detail says that the task did not run (PC off,
@@ -20,20 +19,10 @@ from pathlib import Path
 
 from statusdots.model import Result, since, local_time, now, worst, by_thresholds
 
-# TRANSITION(english-v1): remove in wave 3 (attempt files written in French by the backup scripts of _outils:
-# windows/sauvegarde-kopia.ps1, wsl/sauvegarde-restic.sh)
-_V1_KEYS = {"statut": "status", "raisons": "reasons", "verrou": "lock"}
-_V1_STATUS = {"echec": "failure"}
-
-
 def _attempt(folder, name):
     """Content of the attempt file, with its date as a datetime; None when missing or unreadable."""
     try:
         t = json.loads((folder / name).read_text(encoding="utf-8"))
-        for old, new in _V1_KEYS.items():   # TRANSITION(english-v1): remove in wave 3
-            if old in t and new not in t:
-                t[new] = t.pop(old)
-        t["status"] = _V1_STATUS.get(t.get("status"), t.get("status"))
         t["date"] = datetime.fromisoformat(t["date"]).astimezone(timezone.utc)
         return t
     except (OSError, ValueError, KeyError, TypeError, AttributeError):

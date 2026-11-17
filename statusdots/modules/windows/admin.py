@@ -41,23 +41,6 @@ ATTRIBUTES_NVME = [
 ATA_WATCHED = {5, 187, 197, 198}
 
 
-# TRANSITION(english-v1): remove in wave 3 (admin.json written in French by a collector installed before the
-# English version: until admin/install-collect-admin.ps1 is run again from an administrator PowerShell)
-_V1_KEYS = {"collecte": "collect", "disques": "drives", "erreurs": "errors"}
-_V1_BITLOCKER = {"etat": "state", "pourcentage": "percentage"}
-
-
-def _upgrade(data):
-    """admin.json with the English keys (an old French file is translated)."""
-    for old, new in _V1_KEYS.items():   # TRANSITION(english-v1): remove in wave 3
-        if old in data and new not in data:
-            data[new] = data.pop(old)
-    if isinstance(data.get("bitlocker"), list):
-        data["bitlocker"] = [{_V1_BITLOCKER.get(k, k): v for k, v in b.items()} if isinstance(b, dict) else b
-                             for b in data["bitlocker"]]
-    return data
-
-
 class _Collect:
     def __init__(self, p):
         self.path = Path(p.get("file", FILE))

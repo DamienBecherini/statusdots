@@ -10,7 +10,7 @@
 The modules add their routes (registry.Route): /api/heartbeat (relay), /api/ai (local_ai), /api/services
 (local_service), /api/tasks, /api/connection.
 Service of the server (without [tab] section): only the routes above exist.
-  GET  /tab               new tab page (web/tab.html); also /onglet during the transition
+  GET  /tab               new tab page (web/tab.html)
   GET  /api/tab           settings of this page ([tab] of the configuration) + background photo
   POST /api/background/<action>  background photo: previous, next, pause (toggle)
   GET  /api/background/next  photo of the next tab, to preload it
@@ -312,8 +312,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                 if not f:
                     return self._send(404, {"error": "not_found"})
                 return self._send(200, f.read_bytes(), ("text/javascript" if name.endswith(".js") else "text/css") + "; charset=utf-8")
-            pages = {"/": "index.html", "/index.html": "index.html", "/tab": "tab.html",
-                     "/onglet": "tab.html"}   # TRANSITION(english-v1): remove in wave 3 (installed new tab extensions)
+            pages = {"/": "index.html", "/index.html": "index.html", "/tab": "tab.html"}
             name = pages.get(url.path) or url.path.removeprefix("/static/")
             file = (WEB / name).resolve()
             if WEB.resolve() not in file.parents or not file.is_file():
