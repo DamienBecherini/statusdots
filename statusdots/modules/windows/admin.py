@@ -47,7 +47,7 @@ class _Collect:
         self.max_age = p.get("collect_age_min", 90)
         self.data, self.problem, self.date = None, None, None
         try:
-            self.data = _upgrade(json.loads(self.path.read_text(encoding="utf-8-sig")))
+            self.data = json.loads(self.path.read_text(encoding="utf-8-sig"))
         except FileNotFoundError:
             self.problem = f"collecte non installée : lancer {INSTALL}"
             return
