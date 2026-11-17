@@ -13,8 +13,8 @@ label depending on the situation.
 
 Two kinds of actions, named by `task` (their name, the only thing the page sends):
 - without `host`: `task` is a Windows scheduled task, started by Start-ScheduledTask (supervision of the PC);
-- with `host` (alias of ~/.ssh/config): the machine receives over SSH the word « lancer », then « en_cours »
-  every 30 s until it answers « non ». The key is restricted there by a forced command that only knows these
+- with `host` (alias of ~/.ssh/config): the machine receives over SSH the word "start", then "running"
+  every 30 s until it answers "no". The key is restricted there by a forced command that only knows these
   words: the page cannot do anything else.
 Only the actions declared this way can be started (POST /api/action): the page only sends a name, never a
 command. While it runs, the result carries « running »; at the end, the checks that declare the action run
@@ -90,8 +90,8 @@ class Actions:
             self.engine.actions_running[task] = time.time()
         try:
             if a.get("host"):
-                response = _ssh(a["host"], "lancer")   # words of the remote forced command (French until that script changes)
-                if response not in ("lance", "deja"):
+                response = _ssh(a["host"], "start")   # words of the remote forced command
+                if response not in ("started", "already"):
                     raise ValueError(f"réponse inattendue : {response[:100]}")
             else:
                 self.platform.launch_task(task)
@@ -112,7 +112,7 @@ class Actions:
         while time.time() - start < DURATION_MAX:
             try:
                 if a.get("host"):
-                    if _ssh(a["host"], "en_cours") != "oui":
+                    if _ssh(a["host"], "running") != "yes":
                         end = "terminée"
                         break
                     time.sleep(30)

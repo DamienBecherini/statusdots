@@ -7,7 +7,7 @@ Parameters: elements = [{name, host, measured, path, …}], where measured is:
              of them is a file whose extension is in `sensitive` (default [".kdbx"])
   updated    packages to update (apt list --upgradable, without `path`): orange as soon as there are some, red
              from red_num (default 100); the apt cache is refreshed by the machine itself
-  sentinel   sentinel file of a task, one line "OK|<epoch>|summary" or "ECHEC|<epoch>|detail": red when ECHEC;
+  sentinel   sentinel file of a task, one line "OK|<epoch>|summary" or "FAILURE|<epoch>|detail" (any other word than OK): red when not OK;
              orange after orange_h hours without a run (default 30), red after red_h (54)
 `host`: host name or alias of ~/.ssh/config; the key of the user of the service must be authorized there.
 Each element can also have `block` and `icon` (display).
