@@ -5,7 +5,7 @@ A port is only created from two real uses. The others will come with the steps o
 from typing import Protocol, runtime_checkable
 
 
-class CapabilityMissing(ValueError):
+class MissingCapability(ValueError):
     """The system cannot do this operation (for example a scheduled task outside Windows). Message shown as is."""
 
 
@@ -26,7 +26,7 @@ class Secrets(Protocol):
 
 @runtime_checkable
 class Platform(Protocol):
-    """What depends on the system. An operation that is impossible here raises CapabilityMissing."""
+    """What depends on the system. An operation that is impossible here raises MissingCapability."""
 
     def listeners(self, port: int) -> list[dict]:
         """Processes listening on the port: [{"pid", "address", "name"}]."""
@@ -40,7 +40,7 @@ class Platform(Protocol):
     def open_folder(self, path) -> None: ...
 
     def trash(self, paths: list[str]) -> None:
-        """Sends files to the Recycle Bin; OSError or CapabilityMissing when they did not go there."""
+        """Sends files to the Recycle Bin; OSError or MissingCapability when they did not go there."""
 
     def launch_task(self, name: str) -> None: ...
 

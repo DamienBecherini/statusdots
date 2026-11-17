@@ -61,12 +61,12 @@ class External(CaseTrial):
         e = wait(engine, lambda e: e["groups"])
         return e["groups"][0]["checks"][0]
 
-    def test_module_external_with_its_section(self):
+    def test_external_module_with_its_section(self):
         self.write("mod_a", self.GOOD)
         c = self.value_of(Engine(self.config("mod_a", mod_a={"v": "section"}), self.folder))
         self.assertEqual((c["state"], c["value"]), ("ok", "section"))
 
-    def test_module_broken_gives_a_dot_grey_and_leaves_others(self):
+    def test_broken_module_gives_a_grey_dot_and_spares_the_others(self):
         self.write("mod_broken", "raise RuntimeError('boom')\n")
         self.write("mod_good", self.GOOD)
         m = Engine(self.config("mod_broken", "mod_good"), self.folder)
@@ -76,14 +76,14 @@ class External(CaseTrial):
         self.assertEqual(by_title["mod_broken"]["state"], "unknown")
         self.assertIn("boom", by_title["mod_broken"]["value"])
 
-    def test_module_unused_never_imported(self):
+    def test_unused_module_never_imported(self):
         self.write("mod_unused", "raise RuntimeError('boom')\n")
         self.write("mod_good", self.GOOD)
         r = Engine(self.config("mod_good"), self.folder).registry
         self.assertNotIn("mod_unused", r.errors)
         self.assertNotIn("statusdots_module_mod_unused", sys.modules)
 
-    def test_section_only_active_module(self):
+    def test_section_alone_activates_the_module(self):
         self.write("mod_section", self.GOOD)
         r = Engine(self.config(mod_section={}), self.folder).registry
         self.assertIn("mod_section", r.checks)
@@ -93,7 +93,7 @@ class External(CaseTrial):
         with self.assertRaisesRegex(Unavailable, "API 99"):
             Engine(self.config("mod_api"), self.folder).registry.check("mod_api")
 
-    def test_other_system_refused_no_import(self):
+    def test_other_system_refused_without_import(self):
         other = "linux" if registry.platform_name() != "linux" else "windows"
         self.write("mod_sys", "raise RuntimeError('importé à tort')\n", f'id = "mod_sys"\napi = 1\nchecks = ["mod_sys"]\nplatforms = ["{other}"]\n')
         with self.assertRaisesRegex(Unavailable, "seulement"):
@@ -103,13 +103,13 @@ class External(CaseTrial):
         with self.assertRaisesRegex(Unavailable, "inconnu"):
             Engine(self.config("missing_not"), self.folder).registry.check("missing_not")
 
-    def test_toml_unreadable_ignore(self):
+    def test_unreadable_toml_ignored(self):
         d = self.root / "wrong"
         d.mkdir(parents=True)
         (d / "module.toml").write_text("ceci n'est pas du toml", encoding="utf-8")
         self.assertNotIn("wrong", registry.discover([self.root]))
 
-    def test_double_keeps_first(self):
+    def test_duplicate_keeps_the_first(self):
         self.write("system", self.GOOD)
         self.assertTrue(registry.discover([self.root])["system"].internal)
 
@@ -134,7 +134,7 @@ class External(CaseTrial):
                     "stop": lambda restarting: builtins.log_trial.append(("stop", restarting))}
     """
 
-    def test_routes_a_module(self):
+    def test_routes_of_a_module(self):
         self.write("mod_r", self.WITH_ROUTES)
         port = self.serve(Engine(self.config(mod_r={}), self.folder))
         self.assertEqual(call(port, "GET", "/api/m?q=x"), (200, {"path": "/api/m", "q": "x"}))
@@ -142,7 +142,7 @@ class External(CaseTrial):
         code, body = call(port, "GET", "/api/broken")
         self.assertEqual((code, body["error"]), (400, "refusé"))
 
-    def test_only_a_route_public_escaped_at_check_host(self):
+    def test_only_a_public_route_skips_the_host_check(self):
         self.write("mod_r", self.WITH_ROUTES)
         port = self.serve(Engine(self.config(mod_r={}), self.folder))
         other = {"Host": "attaquant.exemple"}
@@ -159,7 +159,7 @@ class External(CaseTrial):
         r.stop(True)
         self.assertEqual(builtins.log_trial, ["start", ("stop", True)])
 
-    def test_halt_in_failure_prevents_not_others(self):
+    def test_failing_stop_does_not_block_the_others(self):
         code = """
             from statusdots.registry import Route
             def create(ctx):
@@ -175,19 +175,19 @@ class External(CaseTrial):
 
 
 class Relay(CaseTrial):
-    def test_remote_active_rerun_and_relay_actions(self):
+    def test_remote_enables_run_again_and_action_relay(self):
         config = {"check": [{"type": "remote", "url": "http://127.0.0.1:1", "interval": 60}]}
         m = Engine(config, self.folder)
         self.assertEqual((len(m.on_rerun_complete), len(m.relay_actions)), (1, 1))
         self.assertTrue(m._relays("remote"))
         self.assertIsNone(m.relay_actions[0]("tâche inconnue"))
 
-    def test_server_no_remote_no_rerun(self):
+    def test_server_without_remote_has_no_run_again(self):
         m = Engine({"check": [{"type": "heartbeat", "stations": [], "interval": 60}]}, self.folder)
         self.assertEqual((m.on_rerun_complete, m.relay_actions), ([], []))
         self.assertFalse(m._relays("heartbeat"))
 
-    def test_summary_no_results_relayed(self):
+    def test_summary_without_relayed_results(self):
         m = self.engine(self.simple_check(type="other"), self.simple_check())
         m.registry.types["other"].RELAYS = True
         self.other_check.results = [result("critical", key="relayed")]
@@ -197,12 +197,12 @@ class Relay(CaseTrial):
         self.assertEqual(m.summary_local()["count"], 1)
 
 
-class ModulesOfPage(CaseTrial):
+class PageModules(CaseTrial):
     def serve_page(self):
         m = Engine({"tab": {}, "check": []}, self.folder)
         return m, self.serve(m, tab={"background": "none", "images_folder": str(self.folder / "images")})
 
-    def test_modules_of_page_active_with_page(self):
+    def test_page_modules_active_with_the_page(self):
         _, port = self.serve_page()
         ids = {p["id"] for p in call(port, "GET", "/api/tab/pages")[1]}
         self.assertEqual(ids, {"clock", "weather", "links", "tasks", "connection"})
@@ -212,17 +212,17 @@ class ModulesOfPage(CaseTrial):
         for path in ("/modules/clock/page.js", "/modules/tasks/page.js", "/modules/tasks/page.css"):
             self.assertEqual(call(port, "GET", path)[0], 200, path)
 
-    def test_others_files_refused(self):
+    def test_other_files_refused(self):
         _, port = self.serve_page()
         for path in ("/modules/clock/__init__.py", "/modules/clock/module.toml", "/modules/clock/../registry.py",
                        "/modules/local_ai/page.js", "/modules/unknown/page.js"):
             self.assertEqual(call(port, "GET", path)[0], 404, path)
 
-    def test_no_page_none_module_of_page(self):
+    def test_no_page_no_page_module(self):
         r = Engine({"check": []}, self.folder).registry
         self.assertEqual((r.pages(), r.routes()), ([], []))
 
-    def test_each_page_declared_its_type(self):
+    def test_each_page_declares_its_type(self):
         for ident, type_ in (("clock", "clock"), ("weather", "weather"), ("links", "links"), ("tasks", "tasks"),
                              ("connection", "connection"), ("local_service", "service")):
             text = (ROOT / "statusdots" / "modules" / ident / "page.js").read_text(encoding="utf-8")

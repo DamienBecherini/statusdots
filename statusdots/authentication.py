@@ -111,13 +111,13 @@ class Authentication:
         if self.mode == "none":
             return "anonymous"
         if self.mode == "proxy":
-            if not self._of_proxy(address):
+            if not self._from_proxy(address):
                 return None
             value = (headers.get(self.header) or "").strip()
             return value if value and NAME_VALID.match(value) else None
         return self._session(headers.get("Cookie", ""))
 
-    def _of_proxy(self, address):
+    def _from_proxy(self, address):
         try:
             ip = ipaddress.ip_address(address.removeprefix("::ffff:") if address.startswith("::ffff:") else address)
         except ValueError:

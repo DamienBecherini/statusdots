@@ -26,7 +26,7 @@ def powershell_json(script, timeout=60):
     return json.loads(text) if text else None
 
 
-def wsl_actives():
+def running_wsl_distributions():
     """Names of the running WSL distributions (without starting any)."""
     code, out, _ = launch(["wsl.exe", "-l", "-q", "--running"], timeout=20)
     text = out.decode("utf-16-le", "replace").replace("\x00", "")

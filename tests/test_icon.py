@@ -38,12 +38,12 @@ class Menu(unittest.TestCase):
             icon.launch(engine, "http://x/", halt, **options)
         return {str(i.text): i for i in created[0].menu.items}, created[0]
 
-    def test_restart_request_rerun(self):
+    def test_restart_request_runs_again(self):
         restart = mock.MagicMock()
         items, ic = self.labels_and_menu(restart=restart)
         items["Redémarrer la supervision"](ic)
         restart.assert_called_once()
 
-    def test_absent_no_function_of_rerun(self):
+    def test_missing_restart_function(self):
         items, _ = self.labels_and_menu()
         self.assertFalse(items["Redémarrer la supervision"].visible)

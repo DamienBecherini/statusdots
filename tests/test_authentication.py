@@ -29,15 +29,15 @@ class WithFingerprint(unittest.TestCase):
 
 
 class TestFingerprint(unittest.TestCase):
-    def test_go_recovery(self):
+    def test_round_trip(self):
         self.assertTrue(FINGERPRINT.startswith("scrypt$"))
         self.assertTrue(verify(PASSWORD, FINGERPRINT))
         self.assertFalse(verify(PASSWORD + "x", FINGERPRINT))
 
-    def test_fingerprints_different_for_a_same_password(self):
+    def test_different_hashes_for_the_same_password(self):
         self.assertNotEqual(make_hash(PASSWORD), FINGERPRINT)          # random salt
 
-    def test_fingerprint_malformed(self):
+    def test_malformed_hash(self):
         for e in ("", "scrypt$1$2", "bcrypt$a$b$c$d$e", PASSWORD, None):
             self.assertFalse(verify(PASSWORD, e), e)
 
@@ -47,7 +47,7 @@ class TestSettings(unittest.TestCase):
         with self.assertRaises(ValueError):
             Authentication({"mode": "opened"})
 
-    def test_proxy_no_proxy(self):
+    def test_proxy_mode_without_proxies(self):
         with self.assertRaises(ValueError):
             Authentication({"mode": "proxy"})
 
@@ -67,22 +67,22 @@ class TestProxy(unittest.TestCase):
     def setUp(self):
         self.a = Authentication({"mode": "proxy", "proxies": ["192.0.2.10", "198.51.100.0/24"]})
 
-    def test_since_a_proxy(self):
+    def test_from_a_proxy(self):
         self.assertEqual(self.a.identifier("192.0.2.10", {"Remote-User": "alice"}), "alice")
         self.assertEqual(self.a.identifier("198.51.100.7", {"Remote-User": "alice"}), "alice")
         self.assertEqual(self.a.identifier("::ffff:192.0.2.10", {"Remote-User": "alice"}), "alice")
 
-    def test_header_absent_or_invalid(self):
+    def test_missing_or_invalid_header(self):
         self.assertIsNone(self.a.identifier("192.0.2.10", {}))
         self.assertIsNone(self.a.identifier("192.0.2.10", {"Remote-User": "   "}))
         self.assertIsNone(self.a.identifier("192.0.2.10", {"Remote-User": "a b<script>"}))
 
-    def test_in_head_ignore_outside_proxy(self):
+    def test_header_ignored_outside_the_proxy(self):
         # A device that bypasses the proxy cannot declare itself.
         self.assertIsNone(self.a.identifier("203.0.113.5", {"Remote-User": "alice"}))
         self.assertIsNone(self.a.identifier("not-a-address", {"Remote-User": "alice"}))
 
-    def test_other_name_in_head(self):
+    def test_other_header_name(self):
         a = Authentication({"mode": "proxy", "proxies": ["192.0.2.10"], "header": "X-Forwarded-User"})
         self.assertEqual(a.identifier("192.0.2.10", {"X-Forwarded-User": "alice"}), "alice")
         self.assertIsNone(a.identifier("192.0.2.10", {"Remote-User": "alice"}))
@@ -116,7 +116,7 @@ class TestBuiltin(WithFingerprint):
         self.assertEqual(self.a.connect("203.0.113.5", "alice", "fake")[0], 401)
         self.assertEqual(self.a.connect("203.0.113.5", "other", PASSWORD)[0], 401)
 
-    def test_cookie_forged_or_absent(self):
+    def test_forged_or_missing_cookie(self):
         _, _, sc = self.a.connect("203.0.113.5", "alice", PASSWORD)
         value = self.cookie(sc)
         self.assertIsNone(self.a.identifier("x", {}))
@@ -135,14 +135,14 @@ class TestBuiltin(WithFingerprint):
         with mock.patch.dict(os.environ, {"TRIAL_FINGERPRINT": make_hash("a-other-password")}):
             self.assertIsNone(self.a.identifier("x", {"Cookie": self.cookie(sc)}))
 
-    def test_key_kept_between_two_startups(self):
+    def test_key_kept_between_two_starts(self):
         _, _, sc = self.a.connect("203.0.113.5", "alice", PASSWORD)
         rerun = auth_builtin(self.folder)
         self.assertEqual(rerun.identifier("x", {"Cookie": self.cookie(sc)}), "alice")
         if os.name != "nt":
             self.assertEqual((self.folder / "session.cle").stat().st_mode & 0o777, 0o600)
 
-    def test_too_attempts(self):
+    def test_too_many_attempts(self):
         for _ in range(authentication.ATTEMPTS_MAX):
             self.assertEqual(self.a.connect("203.0.113.5", "alice", "fake")[0], 401)
         self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 429)   # even the right one: blocked
@@ -151,15 +151,15 @@ class TestBuiltin(WithFingerprint):
         with mock.patch.object(authentication.time, "time", return_value=later):
             self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 200)
 
-    def test_password_in_light_refused(self):
+    def test_plaintext_password_refused(self):
         with mock.patch.dict(os.environ, {"TRIAL_FINGERPRINT": PASSWORD}):
             self.assertEqual(self.a.connect("203.0.113.5", "alice", PASSWORD)[0], 503)
 
-    def test_no_password_configure(self):
+    def test_no_password_configured(self):
         self.assertEqual(Authentication().connect("203.0.113.5", "admin", "x")[0], 503)
 
 
-class ServerSeenOfNetwork(CaseTrial, WithFingerprint):
+class ServerSeenFromTheNetwork(CaseTrial, WithFingerprint):
     """Real web service; the requests pretend to come from the network (neither this machine nor token by default)."""
 
     def setUp(self):
@@ -179,7 +179,7 @@ class ServerSeenOfNetwork(CaseTrial, WithFingerprint):
         return self.port
 
 
-class TestServerBuiltin(ServerSeenOfNetwork):
+class TestServerBuiltin(ServerSeenFromTheNetwork):
     def setUp(self):
         super().setUp()
         self.serve_with(auth_builtin(self.folder))
@@ -197,7 +197,7 @@ class TestServerBuiltin(ServerSeenOfNetwork):
         self.assertEqual((code, body["login"]), (401, "/auth/login"))
         self.assertEqual(call(self.port, "POST", "/api/rerun", {}, self.origin)[0], 401)
 
-    def test_page_of_connection_free(self):
+    def test_sign_in_page_open_to_all(self):
         code, body = call(self.port, "GET", "/auth/login?next=%2F")
         self.assertEqual(code, 200)
         self.assertIn(b"/auth/login", body)
@@ -222,7 +222,7 @@ class TestServerBuiltin(ServerSeenOfNetwork):
     def test_wrong_password(self):
         self.assertEqual(self.connect("fake")[0], 401)
 
-    def test_connection_since_a_other_site_refused(self):
+    def test_sign_in_from_another_site_refused(self):
         code, _ = call(self.port, "POST", "/auth/login", {"user": "alice", "password": PASSWORD},
                           {"Origin": "https://malveillant.example"})
         self.assertEqual(code, 403)
@@ -232,7 +232,7 @@ class TestServerBuiltin(ServerSeenOfNetwork):
                                  headers={"Authorization": f"Bearer {TOKEN}"})[0], 200)
 
 
-class TestServerProxy(ServerSeenOfNetwork):
+class TestServerProxy(ServerSeenFromTheNetwork):
     def setUp(self):
         super().setUp()
         # The tests come from 127.0.0.1: so it is the "proxy" here.
@@ -250,12 +250,12 @@ class TestServerProxy(ServerSeenOfNetwork):
         self.assertEqual(call(self.port, "GET", "/api/state")[0], 403)
         self.assertEqual(call(self.port, "GET", "/")[0], 403)
 
-    def test_not_of_page_of_connection(self):
+    def test_no_sign_in_page(self):
         self.assertEqual(call(self.port, "GET", "/auth/login", headers={"Remote-User": "alice"})[0], 404)
 
 
-class TestServerNone(ServerSeenOfNetwork):
-    def test_everything_is_opened(self):
+class TestServerNone(ServerSeenFromTheNetwork):
+    def test_everything_is_open(self):
         self.serve_with(Authentication({"mode": "none"}))
         self.assertEqual(call(self.port, "GET", "/api/state")[0], 200)
 
@@ -264,8 +264,8 @@ class TestServerNone(ServerSeenOfNetwork):
         self.assertEqual(call(self.port, "GET", "/api/state", headers={"Host": "rebinding.example"})[0], 403)
 
 
-class TestThisStation(CaseTrial):
-    def test_this_station_no_identification(self):
+class TestThisMachine(CaseTrial):
+    def test_this_machine_without_sign_in(self):
         # No network simulation: 127.0.0.1 is this machine (icon, local tools) and stays accepted.
         port = self.serve(self.engine(self.simple_check()))
         self.assertEqual(call(port, "GET", "/api/state")[0], 200)

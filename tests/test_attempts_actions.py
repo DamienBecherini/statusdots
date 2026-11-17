@@ -37,7 +37,7 @@ class TestFreshnessAttempt(unittest.TestCase):
         (r,) = freshness.check({"elements": [self.element]}, None)
         return r
 
-    def test_no_file_of_attempt(self):
+    def test_no_attempt_file(self):
         r = self.check()
         self.assertEqual(r.state, "ok")
         self.assertNotIn("Dernière tentative", r.detail)
@@ -49,7 +49,7 @@ class TestFreshnessAttempt(unittest.TestCase):
         self.assertIn("Dernière tentative", r.detail)
         self.assertIn("réussie", r.detail)
 
-    def test_failure_recent_goes_a_orange_with_its_reason(self):
+    def test_recent_failure_turns_orange_with_its_reason(self):
         self.age(30)
         self.attempt("failure", ["rotation : dépôt verrouillé (exécution précédente interrompue)", "other"], lock=True)
         r = self.check()
@@ -59,25 +59,25 @@ class TestFreshnessAttempt(unittest.TestCase):
         self.assertIn("(+1)", r.value)
         self.assertTrue(r.data["attempt"]["lock"])
 
-    def test_failure_recent_keeps_red(self):
+    def test_recent_failure_keeps_red(self):
         self.age(60)
         self.attempt("failure", ["sauvegarde : connexion au serveur de fichiers perdue"])
         self.assertEqual(self.check().state, "critical")
 
-    def test_failure_oldest_than_success_ignore(self):
+    def test_failure_older_than_the_success_ignored(self):
         self.attempt("failure", ["old"], ago_h=5)
         r = self.check()
         self.assertEqual(r.state, "ok")
         self.assertNotIn("échec le", r.value)
 
-    def test_not_of_attempt_recent(self):
+    def test_no_recent_attempt(self):
         self.age(40)
         self.attempt("ok", [], ago_h=40)
         r = self.check()
         self.assertEqual(r.state, "warning")
         self.assertIn("la tâche n'a pas tourné", r.detail)
 
-    def test_file_unreadable_ignore(self):
+    def test_unreadable_file_ignored(self):
         (self.folder / "attempt.json").write_text("pas du json")
         self.assertEqual(self.check().state, "ok")
 
@@ -88,7 +88,7 @@ class TestActions(unittest.TestCase):
         {"task": "Deverrouillage", "label": "Déverrouiller", "when": "dépôt verrouillé"}]},
         "action": None}
 
-    def test_condition_unless_change_label(self):
+    def test_unless_condition_changes_the_label(self):
         c = {"actions": {"R": [{"task": "S", "label": "Lancer", "unless": "verrouillé"},
                                {"task": "S", "label": "Déverrouiller et relancer", "when": "verrouillé"}]}}
         self.assertEqual([a["label"] for a in actions_of(c, "R", {"value": "dépôt VERROUILLÉ"})],
@@ -105,7 +105,7 @@ class TestActions(unittest.TestCase):
         self.assertEqual(action_of(self.check, "Restic", normal)["task"], "Sauvegarde")
         self.assertIsNone(action_of(self.check, "Autre", normal))
 
-    def test_format_simple_always_accepted(self):
+    def test_plain_format_always_accepted(self):
         c = {"actions": {"A": {"task": "T"}}, "action": {"task": "U"}}
         self.assertEqual([a["task"] for a in actions_of(c, "A", {})], ["T"])
         self.assertEqual([a["task"] for a in actions_of(c, "B", {})], ["U"])
@@ -125,13 +125,13 @@ class TestNotificationXml(unittest.TestCase):
         self.assertIn('scenario="reminder"', x)
         self.assertIn('arguments="dismiss"', x)
 
-    def test_show_refused_a_group_suspicious(self):
+    def test_suspicious_group_refused(self):
         with self.assertRaises(ValueError):
             windows_notification.show("x", "<toast/>", "a'; Remove-Item")
         with self.assertRaises(ValueError):
             windows_notification.remove("x", "a b")
 
-    def test_tag_stable_and_short(self):
+    def test_stable_and_short_tag(self):
         e = windows_notification.tag("freshness/Sauvegarde (restic)")
         self.assertEqual(e, windows_notification.tag("freshness/Sauvegarde (restic)"))
         self.assertEqual(len(e), 16)

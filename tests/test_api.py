@@ -35,7 +35,7 @@ class ModePC(CaseTrial):
         for path in ("/", "/index.html", "/tab", "/static/tab.js", "/static/style.css", "/static/vendor/feather.min.js"):
             self.assertEqual(self.get(path)[0], 200, path)
 
-    def test_on_sort_not_of_folder_web(self):
+    def test_no_escape_from_the_web_folder(self):
         for path in ("/static/../server.py", "/static/..%2Fserveur.py", "/unknown"):
             self.assertEqual(self.get(path)[0], 404, path)
 
@@ -46,7 +46,7 @@ class ModePC(CaseTrial):
         c = e["groups"][0]["checks"][0]
         self.assertLessEqual({"key", "title", "state", "value", "detail", "note", "stale", "measured", "runbook"}, set(c))
 
-    def test_rerun(self):
+    def test_run_again(self):
         self.m.upcoming[0] = 9e12
         self.assertEqual(self.post("/api/rerun")[0], 202)
         self.assertEqual(self.m.upcoming[0], 0.0)
@@ -56,12 +56,12 @@ class ModePC(CaseTrial):
         code, h = self.get("/api/history?key=essai/un")
         self.assertEqual((code, h[0]["to"]), (200, "warning"))
 
-    def test_action_no_declared_refused(self):
+    def test_undeclared_action_refused(self):
         self.assertEqual(self.post("/api/action", {"task": "format C:"})[0], 400)
 
     # --- page Nouvel onglet ---------------------------------------------------------------------------
 
-    def test_settings_of_page(self):
+    def test_page_settings(self):
         code, d = self.get("/api/tab")
         self.assertEqual(code, 200)
         self.assertIn("settings", d)
@@ -85,7 +85,7 @@ class ModePC(CaseTrial):
         self.assertTrue(self.post(f"/api/tasks/{ident}", {"done": True})[1][0]["done"])
         self.assertEqual(self.post(f"/api/tasks/{ident}", {"text": ""})[1], [])
 
-    def test_deletion_of_task(self):
+    def test_task_deletion(self):
         _, items = self.post("/api/tasks", {"text": "a"})
         self.assertEqual(self.post(f"/api/tasks/{items[0]['id']}/delete")[1], [])
 
@@ -98,7 +98,7 @@ class ModePC(CaseTrial):
         self.assertEqual(self.get("/api/data")[1]["data"], str(self.folder))
         self.assertEqual(self.get("/api/exclusions")[1], [])
 
-    def test_image_outside_of_folder_refused(self):
+    def test_image_outside_the_folder_refused(self):
         self.assertEqual(self.get("/api/images/file?name=../preferences.json")[0], 404)
 
     def test_services(self):
@@ -110,22 +110,22 @@ class ModePC(CaseTrial):
     def test_other_host_refused(self):
         self.assertEqual(self.get("/api/state", headers={"Host": "attaquant.exemple"})[0], 403)
 
-    def test_write_since_a_other_site_refused(self):
+    def test_write_from_another_site_refused(self):
         self.assertEqual(self.post("/api/rerun", headers={"Origin": "https://attaquant.exemple"})[0], 403)
 
-    def test_write_since_our_page_accepted(self):
+    def test_write_from_our_page_accepted(self):
         origin = f"http://127.0.0.1:{self.port}"
         self.assertEqual(self.post("/api/rerun", headers={"Origin": origin})[0], 202)
 
 
 class SingleInstance(CaseTrial):
-    def test_port_a_instance_running_is_refused(self):
+    def test_port_held_by_a_running_instance_refused(self):
         m = self.engine()
         port = self.serve(m)
         with self.assertRaises(OSError):
             server.create(m, port).server_close()
 
-    def test_port_resumes_after_halt(self):
+    def test_port_taken_back_after_a_stop(self):
         m = self.engine()
         first = server.create(m, 0)
         port = first.server_address[1]
@@ -134,7 +134,7 @@ class SingleInstance(CaseTrial):
 
 
 class AIMissing(CaseTrial):
-    def test_ai_missing_says(self):
+    def test_missing_ai_says_so(self):
         m = self.engine()
         port = self.serve(m, prefs=Preferences(self.folder / "p.json"),
                            tab={"background": "none", "images_folder": str(self.folder / "images")})
@@ -151,7 +151,7 @@ class ModeServer(CaseTrial):
         self.routes.extend(relay.routes(self.m, self.stations, "the-token"))
         self.port = self.serve(self.m, hosts=("supervision",))
 
-    def test_only_routes_of_server_exist(self):
+    def test_only_server_routes_exist(self):
         self.assertEqual(call(self.port, "GET", "/api/state")[0], 200)
         self.assertEqual(call(self.port, "GET", "/")[0], 200)
         for path in ("/tab", "/api/tab", "/api/tasks", "/api/ai", "/api/services"):
@@ -174,7 +174,7 @@ class ModeServer(CaseTrial):
         self.assertIn("groups", e)
         self.assertIn("pc", self.stations.heartbeats)
 
-    def test_heartbeat_depend_not_of_in_head_host(self):
+    def test_heartbeat_ignores_the_host_header(self):
         code, _ = call(self.port, "POST", "/api/heartbeat", {"station": "pc"},
                           {"Authorization": "Bearer the-token", "Host": "10.0.0.1:8300"})
         self.assertEqual(code, 200)

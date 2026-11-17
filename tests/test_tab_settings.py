@@ -12,23 +12,23 @@ class Settings(CaseTrial):
         self.file = self.folder / "tab.json"
         self.r = TabSettings(self.file, {"background": "bing", "links": [{"name": "a", "url": "https://a.exemple"}]})
 
-    def test_initial_values_taken_of_configuration(self):
+    def test_initial_values_from_the_configuration(self):
         read = self.r.read()
         self.assertEqual(read["background"]["source"], "bing")
         links = next(m for m in read["modules"] if m["type"] == "links")
         self.assertEqual(links["settings"]["links"][0]["name"], "a")
 
-    def test_initial_no_configuration_valid(self):
+    def test_initial_values_valid_without_configuration(self):
         self.assertEqual(TabSettings(self.folder / "x.json", {}).read()["css"], "")
         self.assertEqual(defaults(None)["background"]["source"], "unsplash")
 
-    def test_save_reread(self):
+    def test_saved_then_read_again(self):
         read = self.r.read()
         read["css"] = "a{}"
         self.r.write(read)
         self.assertEqual(self.r.read()["css"], "a{}")
 
-    def test_file_damaged_restores_initial_values(self):
+    def test_damaged_file_restores_initial_values(self):
         self.file.write_text("pas du JSON", encoding="utf-8")
         self.assertEqual(self.r.read()["background"]["source"], "bing")
 
@@ -44,7 +44,7 @@ class Settings(CaseTrial):
         with self.assertRaises(ValueError):
             self.r.write(read)
 
-    def test_module_unknown_done_not_lose_layout(self):
+    def test_unknown_module_does_not_lose_the_layout(self):
         read = self.r.read()
         read["css"] = "keeps-me"
         read["modules"].append({"id": "gone", "type": "module-gone", "active": True, "position": "top-left"})

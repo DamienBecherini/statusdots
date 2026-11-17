@@ -27,12 +27,12 @@ class Trigger(CaseTrial):
             self.a.send()
         return smtp
 
-    def test_first_measure_notifies_not(self):
+    def test_first_measure_sends_nothing(self):
         self.prepare()
         self.measure("critical")
         self.assertEqual(self.a.waiting, [])
 
-    def test_pass_at_red_sends_a_mail(self):
+    def test_turning_red_sends_an_email(self):
         self.prepare()
         self.measure("ok")
         self.measure("critical")
@@ -40,25 +40,25 @@ class Trigger(CaseTrial):
         self.assertTrue(topic.startswith("[Supervision] 🔴 Groupe : Un"))
         self.assertIn("État global : critical.", text)
 
-    def test_orange_notifies_not_default(self):
+    def test_orange_sends_nothing_by_default(self):
         self.prepare()
         self.measure("ok")
         self.measure("warning")
         self.assertEqual(self.a.waiting, [])
 
-    def test_alert_of_check_replaces_states(self):
+    def test_check_alert_setting_overrides_states(self):
         self.prepare(alert_on=["warning", "critical"])
         self.measure("ok")
         self.measure("warning")
         self.assertEqual(len(self.a.waiting), 1)
 
-    def test_check_no_alert_notifies_not(self):
+    def test_check_without_alert_sends_nothing(self):
         self.prepare(alert=False)
         self.measure("ok")
         self.measure("critical")
         self.assertEqual(self.a.waiting, [])
 
-    def test_outage_finished_before_send_fits_on_a_row(self):
+    def test_outage_over_before_sending_fits_in_one_email(self):
         self.prepare()
         self.measure("ok")
         self.measure("critical")
@@ -66,7 +66,7 @@ class Trigger(CaseTrial):
         topic, _ = self.send().call_args.args
         self.assertIn("rétabli", topic)
 
-    def test_recovery_cut_by_check(self):
+    def test_recovery_email_disabled_by_the_check(self):
         self.prepare(recovery=False)
         self.measure("ok")
         self.measure("critical")
@@ -80,7 +80,7 @@ class Trigger(CaseTrial):
         self.m._execute(0)
         self.m._detect_changes()
 
-    def test_outage_common_a_several_sites_on_a_row(self):
+    def test_shared_outage_of_several_sites_in_one_email(self):
         self.prepare()
         self.sites("ok", "répond")
         self.sites("critical", "bloqué par la box")
@@ -91,7 +91,7 @@ class Trigger(CaseTrial):
         self.assertIn("site0, site1, site2", text)
         self.assertEqual(text.count("la box répond à sa place"), 1)
 
-    def test_recovery_common_on_a_row(self):
+    def test_shared_recovery_in_one_email(self):
         self.prepare()
         self.sites("ok", "répond")
         self.sites("critical", "outage")
@@ -103,7 +103,7 @@ class Trigger(CaseTrial):
         self.assertIn("Sites : 3 éléments rétablis", text)
         self.assertEqual(text.count("🟢"), 1)
 
-    def test_outage_finished_common_on_a_row(self):
+    def test_shared_outage_over_in_one_email(self):
         self.prepare()
         self.sites("ok", "répond")
         self.sites("critical", "bloqué par la box")
@@ -113,7 +113,7 @@ class Trigger(CaseTrial):
         self.assertIn("bloqué par la box du", text)
         self.assertIn("3 éléments rétablis", text)
 
-    def test_values_different_keep_their_row(self):
+    def test_different_values_keep_their_own_line(self):
         self.prepare()
         self.sites("ok", "répond", 2)
         self.check.results = [result("critical", key="s/0", title="site0", value="HTTP 500", group="Sites"),
@@ -124,7 +124,7 @@ class Trigger(CaseTrial):
         self.assertIn("(+1)", topic)
         self.assertEqual(text.count("🔴"), 2)
 
-    def test_failure_send_keeps_alert_on_drive(self):
+    def test_failed_send_keeps_the_alert_on_disk(self):
         self.prepare()
         self.measure("ok")
         self.measure("critical")

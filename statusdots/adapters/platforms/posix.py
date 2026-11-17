@@ -1,4 +1,4 @@
-"""Linux and macOS: ss or lsof for the ports, signals to stop. A capability without its tool raises CapabilityMissing."""
+"""Linux and macOS: ss or lsof for the ports, signals to stop. A capability without its tool raises MissingCapability."""
 import os
 import re
 import shutil
@@ -7,7 +7,7 @@ import subprocess
 import sys
 import time
 
-from ...ports import CapabilityMissing
+from ...ports import MissingCapability
 
 DELAY_HALT_S = 5
 
@@ -68,7 +68,7 @@ class Posix:
             return _by_ss(port)
         if shutil.which("lsof"):
             return _by_lsof(port)
-        raise CapabilityMissing("ni ss ni lsof : impossible de trouver le processus qui écoute sur le port")
+        raise MissingCapability("ni ss ni lsof : impossible de trouver le processus qui écoute sur le port")
 
     def finish_tree(self, pid):
         pids = [pid, *_descendants(pid)]
@@ -86,14 +86,14 @@ class Posix:
         elif shutil.which("kdialog"):
             command = ["kdialog", "--getexistingdirectory", str(initial)]
         else:
-            raise CapabilityMissing("aucun sélecteur de dossier (zenity ou kdialog) : saisir le chemin")
+            raise MissingCapability("aucun sélecteur de dossier (zenity ou kdialog) : saisir le chemin")
         r = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=600)
         return (r.stdout.strip() or None) if r.returncode == 0 else None
 
     def open_folder(self, path):
         program = "open" if sys.platform == "darwin" else "xdg-open"
         if not shutil.which(program):
-            raise CapabilityMissing(f"« {program} » introuvable : ouverture du dossier impossible")
+            raise MissingCapability(f"« {program} » introuvable : ouverture du dossier impossible")
         subprocess.Popen([program, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def trash(self, paths):
@@ -102,13 +102,13 @@ class Posix:
         elif shutil.which("trash"):
             command = ["trash", *paths]
         else:
-            raise CapabilityMissing("ni gio ni trash : mise à la corbeille impossible, rien n'est supprimé")
+            raise MissingCapability("ni gio ni trash : mise à la corbeille impossible, rien n'est supprimé")
         r = subprocess.run(command, capture_output=True, text=True, errors="replace", timeout=60)
         if r.returncode:
             raise OSError(f"mise à la corbeille impossible : {r.stderr.strip()[:200]}")
 
     def launch_task(self, name):
-        raise CapabilityMissing("tâches planifiées : Windows seulement")
+        raise MissingCapability("tâches planifiées : Windows seulement")
 
     def state_task(self, name):
-        raise CapabilityMissing("tâches planifiées : Windows seulement")
+        raise MissingCapability("tâches planifiées : Windows seulement")

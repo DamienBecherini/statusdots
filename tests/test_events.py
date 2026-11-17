@@ -39,7 +39,7 @@ class TestBroadcast(unittest.TestCase):
                          daemon=True).start()
         self.addCleanup(self.halt.set)
 
-    def test_state_complete_then_changes_only(self):
+    def test_full_state_then_changes_only(self):
         t = self.received.wait(2)
         self.assertEqual(t[0], "retry: 5000\n\n")
         self.assertIn("id: 1\nevent: state\ndata: {\"a\":1,\"updated\":0}", t[1])
@@ -58,7 +58,7 @@ class TestBroadcast(unittest.TestCase):
         t = self.received.wait(3)
         self.assertEqual(t[2], ": ping\n\n")
 
-    def test_change_no_signal_left_at_wake(self):
+    def test_change_without_signal_sent_at_wake_up(self):
         self.received.wait(2)
         self.content["a"] = 5                 # ex. pastille devenue grise en vieillissant
         t = self.received.wait(4, 2)
@@ -66,7 +66,7 @@ class TestBroadcast(unittest.TestCase):
 
 
 class TestLimit(unittest.TestCase):
-    def test_subscribers_limits(self):
+    def test_subscriber_limit(self):
         f = EventBus()
         for _ in range(20):
             self.assertTrue(f.enter())
@@ -105,7 +105,7 @@ class TestHttp(CaseTrial):
         self.addCleanup(c.close)
         return r
 
-    def test_state_pushed_after_a_measure(self):
+    def test_state_pushed_after_a_measurement(self):
         r = self.open("state")
         self.assertEqual((r.status, r.getheader("Content-Type")), (200, "text/event-stream; charset=utf-8"))
         ((e, d),) = read_messages(r, 1)
@@ -115,7 +115,7 @@ class TestHttp(CaseTrial):
         ((e, d),) = read_messages(r, 1)
         self.assertEqual((e, d["global"]), ("state", "critical"))
 
-    def test_settings_a_tab_pushed_to_others(self):
+    def test_settings_of_a_tab_pushed_to_the_others(self):
         r = self.open("tab")
         ((_, d),) = read_messages(r, 1)
         d["settings"]["css"] = ".x { color: red }"
@@ -126,7 +126,7 @@ class TestHttp(CaseTrial):
     def test_topic_unknown(self):
         self.assertEqual(call(self.port, "GET", "/api/events?topics=unknown")[0], 400)
 
-    def test_subscriber_left_frees_its_spot(self):
+    def test_subscriber_leaving_frees_its_place(self):
         c = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
         c.request("GET", "/api/events?topics=state")
         read_messages(c.getresponse(), 1)
@@ -144,7 +144,7 @@ class TestHttp(CaseTrial):
 
 
 class TestServerNoTab(CaseTrial):
-    def test_flow_of_state_on_service_of_server(self):
+    def test_state_stream_on_the_server(self):
         m = self.engine(self.simple_check())
         port = self.serve(m)
         c = http.client.HTTPConnection("127.0.0.1", port, timeout=10)

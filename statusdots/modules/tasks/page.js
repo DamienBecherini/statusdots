@@ -5,8 +5,8 @@
 // Data on the server side (tasks.json), shared by all tabs.
 
 let itemsTasks = [];
-let seeDone = false;
-try { seeDone = localStorage.getItem("see-done") === "1"; } catch {}
+let showDone = false;
+try { showDone = localStorage.getItem("see-done") === "1"; } catch {}
 
 async function callTasks(path, body) {
   itemsTasks = await post("/api/tasks" + path, body);
@@ -53,10 +53,10 @@ function rowTask(t, container) {
 }
 
 function displayTasks(el) {
-  el.querySelector("ul").replaceChildren(...itemsTasks.filter(t => seeDone || !t.done).map(t => rowTask(t, el).li));
+  el.querySelector("ul").replaceChildren(...itemsTasks.filter(t => showDone || !t.done).map(t => rowTask(t, el).li));
   const see = el.querySelector(".see-done");
-  see.innerHTML = icon(seeDone ? "check-circle" : "circle");
-  see.title = seeDone ? "Masquer les tâches faites" : "Afficher les tâches faites";
+  see.innerHTML = icon(showDone ? "check-circle" : "circle");
+  see.title = showDone ? "Masquer les tâches faites" : "Afficher les tâches faites";
 }
 
 function newTask(el) {
@@ -70,8 +70,8 @@ function wireTasks(el) {
   add.innerHTML = icon("more");
   add.addEventListener("mousedown", ev => { ev.preventDefault(); newTask(el); });
   el.querySelector(".see-done").addEventListener("click", () => {
-    seeDone = !seeDone;
-    try { localStorage.setItem("see-done", seeDone ? "1" : "0"); } catch {}
+    showDone = !showDone;
+    try { localStorage.setItem("see-done", showDone ? "1" : "0"); } catch {}
     document.querySelectorAll(".mod-tasks").forEach(displayTasks);
   });
   displayTasks(el);

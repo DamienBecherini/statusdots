@@ -12,7 +12,7 @@ from statusdots.modules.duplicati import check
 
 class DefaultFolder(unittest.TestCase):
     @unittest.skipIf(os.name == "nt", "chemins POSIX")
-    def test_first_folder_that_contains_base(self):
+    def test_first_folder_holding_the_database(self):
         home = Path(tempfile.mkdtemp())
         (home / ".config" / "Duplicati").mkdir(parents=True)
         (home / ".config" / "Duplicati" / "Duplicati-server.sqlite").write_bytes(b"")
@@ -34,13 +34,13 @@ class ProcessPosix(unittest.TestCase):
     def test_program_native(self):
         self.assertTrue(self.active("/usr/lib/duplicati/duplicati-server --webservice-port=8200\n"))
 
-    def test_launched_by_a_interpreter(self):
+    def test_started_by_an_interpreter(self):
         self.assertTrue(self.active("mono /usr/lib/duplicati/Duplicati.Server.exe\n"))
 
     def test_absent(self):
         self.assertFalse(self.active("/usr/bin/python3 -m statusdots\nbash\n"))
 
-    def test_word_in_a_argument_distant_ignore(self):
+    def test_word_inside_an_unrelated_argument_ignored(self):
         self.assertFalse(self.active("grep -r something /home/x/duplicati-notes\n"))
 
 

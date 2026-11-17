@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from statusdots.model import Unavailable, Result, worst, by_thresholds
-from statusdots.system import launch, wsl_actives
+from statusdots.system import launch, running_wsl_distributions
 from . import git_reading
 
 READING = Path(git_reading.__file__)
@@ -25,7 +25,7 @@ READING = Path(git_reading.__file__)
 
 def _readings(p):
     if "wsl" in p:
-        if p["wsl"] not in wsl_actives():
+        if p["wsl"] not in running_wsl_distributions():
             raise Unavailable(f"WSL {p['wsl']} arrêté : relevé reporté (pour ne pas le démarrer)")
         code, out, err = launch(["wsl.exe", "-d", p["wsl"], "--", "python3", "-", *p["roots"]],
                                 timeout=300, entry=READING.read_bytes())

@@ -40,7 +40,7 @@ class States(CaseTrial):
         self.addCleanup(httpd.shutdown)
         return self.service(health=f"http://127.0.0.1:{httpd.server_port}/api/health")
 
-    def test_respects_port(self):
+    def test_implements_the_port(self):
         self.assertIsInstance(self.service(), ServiceManaged)
 
     def test_contract_read(self):
@@ -48,16 +48,16 @@ class States(CaseTrial):
         self.assertEqual((e["state"], e["busy"], e["activity"], e["remaining_work_s"]), ("ready", True, "lot 3/22", 720))
         self.assertEqual(e["idle"]["timeout_s"], 3600)
 
-    def test_loading_seen_as_starting(self):
+    def test_loading_shown_as_starting(self):
         e = self.service_responding(json.dumps({**CONTRACT, "state": "loading"}).encode()).state()
         self.assertEqual(e["state"], "starting")
 
-    def test_service_no_contract_remaining_ready(self):
+    def test_service_without_contract_stays_ready(self):
         for body in (b'{"ok": true}', b"<html>", b"[1, 2]", b""):
             e = self.service_responding(body).state()
             self.assertEqual((e["state"], e["busy"], e["activity"], e["idle"]), ("ready", None, "", None), body)
 
-    def test_clean_stop_keeps_stopped_and_allows_of_rerun(self):
+    def test_clean_stop_stays_stopped_and_can_start_again(self):
         s = self.launch_and_wait(0)
         self.assertEqual(s.state()["message"], "")
         self.assertIn(s.start()["state"], ("starting", "stopped"))
@@ -81,10 +81,10 @@ class States(CaseTrial):
         s.process.wait(timeout=30)
         return s
 
-    def test_stopped_while_than_nothing_a_been_launched(self):
+    def test_stopped_as_long_as_nothing_was_started(self):
         self.assertEqual(self.service().state()["state"], "stopped")
 
-    def test_ready_when_health_responds(self):
+    def test_ready_when_health_answers(self):
         httpd = ThreadingHTTPServer(("127.0.0.1", 0), Responds200)
         threading.Thread(target=httpd.serve_forever, daemon=True).start()
         self.addCleanup(httpd.server_close)
@@ -92,17 +92,17 @@ class States(CaseTrial):
         s = self.service(health=f"http://127.0.0.1:{httpd.server_port}/api/health")
         self.assertEqual(s.state()["state"], "ready")
 
-    def test_startup_while_than_process_responds_not(self):
+    def test_starting_while_the_process_does_not_answer(self):
         s = self.service([sys.executable, "-c", "import time; time.sleep(60)"])
         self.assertEqual(s.start()["state"], "starting")
 
-    def test_halt_on_error_gives_log(self):
+    def test_stop_on_error_gives_the_log(self):
         e = self.launch_and_wait(3).state()
         self.assertEqual(e["state"], "error")
         self.assertIn("code 3", e["message"])
         self.assertIn("fin du programme", e["log"])
 
-    def test_clean_stop_is_not_a_error(self):
+    def test_clean_stop_is_not_an_error(self):
         self.assertEqual(self.launch_and_wait(0).state()["state"], "stopped")
 
     def test_program_not_found_refused(self):
@@ -111,14 +111,14 @@ class States(CaseTrial):
         with self.assertRaisesRegex(ValueError, "PATH"):
             self.service(["program-that-does-not-exist-at-all"]).start()
 
-    def test_missing_path_not_said_looked_up_in_the_path(self):
+    def test_missing_path_not_reported_as_a_path_lookup(self):
         # A folder renamed under a configured path: the message names the path, without « dans le PATH ».
         with self.assertRaises(ValueError) as e:
             self.service([str(self.folder / "renamed" / "python.exe")]).start()
         self.assertIn("introuvable", str(e.exception))
         self.assertNotIn("PATH", str(e.exception))
 
-    def test_double_startup_refused(self):
+    def test_second_start_refused(self):
         s = self.service([sys.executable, "-c", "import time; time.sleep(60)"])
         s.start()
         with self.assertRaisesRegex(ValueError, "déjà"):
@@ -139,7 +139,7 @@ class Speed(CaseTrial):
     def service(self, ident, url):
         return LocalService({"id": ident, "url": url, "command": [sys.executable, "-c", "pass"]}, self.folder)
 
-    def test_service_stopped_seen_fast(self):
+    def test_stopped_service_seen_fast(self):
         t = time.perf_counter()
         self.assertEqual(self.service("a", f"http://127.0.0.1:{free_port()}/").state()["state"], "stopped")
         self.assertLess(time.perf_counter() - t, 1)
@@ -157,7 +157,7 @@ class Speed(CaseTrial):
                          [("stopped1", "stopped"), ("ready", "ready"), ("stopped2", "stopped")])
         self.assertLess(time.perf_counter() - t, 1.5)
 
-    def test_routes_items_only_and_a_service(self):
+    def test_routes_for_the_list_and_for_one_service(self):
         services = {"a": self.service("a", f"http://127.0.0.1:{free_port()}/")}
         r = {(x.method, x.path): x.function for x in routes(services)}
         req = lambda path, params=None: Request("GET", path, params or {}, {}, None)

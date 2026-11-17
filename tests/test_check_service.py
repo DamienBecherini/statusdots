@@ -15,7 +15,7 @@ class Format(unittest.TestCase):
     def test_response_compliant(self):
         self.assertEqual(failures(GOOD), [])
 
-    def test_busy_no_countdown(self):
+    def test_busy_without_countdown(self):
         self.assertEqual(failures({**GOOD, "busy": True, "idle": {"timeout_s": 3600, "remaining_s": None}}), [])
 
     def test_no_automatic_stop(self):
@@ -46,5 +46,5 @@ class Countdown(unittest.TestCase):
     def test_time_remaining_decreases(self):
         self.assertTrue(verify_countdown(self.read(100), self.read(97), 3)[0])
 
-    def test_health_that_restarts_delay_detected(self):
+    def test_health_check_that_resets_the_delay_detected(self):
         self.assertFalse(verify_countdown(self.read(100), self.read(100), 3)[0])

@@ -25,7 +25,7 @@ class TestRead(unittest.TestCase):
 class TestSubscriptionReal(CaseTrial):
     """A real local service plays the server; the subscription must receive its state then its changes."""
 
-    def test_state_received_then_change(self):
+    def test_state_received_then_changes(self):
         self.check.results = [result("ok")]
         server = self.engine(self.simple_check())
         server._execute(0)
@@ -62,7 +62,7 @@ class TestRemote(unittest.TestCase):
             engine.subscriptions_server["http://192.0.2.1:8300"] = subscription
         return SimpleNamespace(engine=engine, secrets=SimpleNamespace(read=lambda *_: "token"))
 
-    def test_flow_fresh_not_of_request_before_heartbeat(self):
+    def test_fresh_stream_no_request_before_heartbeat(self):
         ab = SimpleNamespace(fresh=lambda: True, state=self.STATE, connected=True, error=None)
         ctx = self.ctx(ab)
         with mock.patch.object(remote, "json_api", return_value=self.STATE) as api:
@@ -76,7 +76,7 @@ class TestRemote(unittest.TestCase):
             remote.check(self.P, ctx)          # interval over: heartbeat
             self.assertEqual(api.call_count, 2)
 
-    def test_flow_cut_heartbeat_a_each_pass(self):
+    def test_cut_stream_heartbeat_on_each_pass(self):
         ab = SimpleNamespace(fresh=lambda: False, state=None, connected=False, error="unreachable")
         ctx = self.ctx(ab)
         with mock.patch.object(remote, "json_api", return_value=self.STATE) as api:

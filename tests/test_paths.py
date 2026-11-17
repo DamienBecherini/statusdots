@@ -14,19 +14,19 @@ class Paths(unittest.TestCase):
         self.folder = Path(tempfile.mkdtemp())
         (self.folder / "a.bak").write_bytes(b"x" * 10)
 
-    def test_space_accepted_tilde_and_variable(self):
+    def test_space_tilde_and_variable_accepted(self):
         with mock.patch.dict(os.environ, {"HOME": str(self.folder), "USERPROFILE": str(self.folder),
                                           "STATUSDOTS_TRIAL": str(self.folder)}):
             r = space.check({"volumes": [{"path": "~", "name": "a"},
                                               {"path": "$STATUSDOTS_TRIAL", "name": "b"}]}, None)
         self.assertEqual([x.state for x in r], ["ok", "ok"])
 
-    def test_files_accepted_a_variable(self):
+    def test_files_accept_a_variable(self):
         with mock.patch.dict(os.environ, {"STATUSDOTS_TRIAL": str(self.folder)}):
             r = files.check({"files": [{"path": "$STATUSDOTS_TRIAL/a.bak", "name": "a"}]}, None)
         self.assertEqual(r[0].state, "ok")
 
-    def test_freshness_accepted_a_variable(self):
+    def test_freshness_accepts_a_variable(self):
         with mock.patch.dict(os.environ, {"STATUSDOTS_TRIAL": str(self.folder)}):
             r = freshness.check({"elements": [{"name": "a", "folder": "$STATUSDOTS_TRIAL", "pattern": "*.bak",
                                                    "orange_h": 24, "red_h": 48}]}, None)
