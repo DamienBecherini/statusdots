@@ -17,6 +17,8 @@ url = "http://127.0.0.1:4500/"         # bouton « Ouvrir »
 health = "http://127.0.0.1:4500/api/health"   # par défaut : /api/health sur l'hôte et le port de `url`
 ```
 
+Le bouton « Ouvrir » marche aussi sur un service arrêté : il le lance, et l'onglet s'ouvre tout de suite sur une page d'attente qui passe au service dès que `health` répond (ou dit pourquoi il n'a pas démarré). Un clic au lieu de deux ; « Lancer » et « Arrêter » restent pour démarrer sans ouvrir, et pour arrêter.
+
 L'adresse de santé ne doit pas compter comme une activité pour l'arrêt sur inactivité : c'est pourquoi elle est distincte de `url`.
 
 ## Réponse de santé
