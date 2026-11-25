@@ -609,11 +609,15 @@ async function rerunChecks() {
 }
 document.getElementById("rerun").addEventListener("click", async e => {
   const button = e.currentTarget;
+  const label = (long, short) => {   // long label, and the short one shown on a phone (style.css, 700 px)
+    button.querySelector(".label-long").textContent = long;
+    button.querySelector(".label-short").textContent = short;
+  };
   button.disabled = true;
-  button.textContent = "Contrôles en cours…";
+  label("Contrôles en cours…", "En cours…");
   await rerunChecks();
   button.disabled = false;
-  button.textContent = "Relancer les contrôles";
+  label("Relancer les contrôles", "Relancer");
 });
 
 // State pushed by the service on connection then on each change (events.js), instead of a reading every 15 s.

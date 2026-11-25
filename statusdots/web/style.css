@@ -275,6 +275,7 @@ button.action:disabled { cursor: default; color: var(--muted); }
 .views button { border: 0; border-radius: 0; }
 .views button + button { border-left: 1px solid var(--edge); }
 .views button.chosen { background: var(--hover); font-weight: 600; }
+.label-short { display: none; }
 
 /* --- Schema view: ranks of machines, network lines, mini-blocks, detail frames -------------------- */
 #schema { position: relative; }
@@ -584,6 +585,9 @@ ul.items-backup .dot { width: 8px; height: 8px; display: inline-block; margin-ri
 }
 @media (max-width: 700px) {
   .views button[data-view="schema"] { display: none; }   /* Schema view unreadable on a phone (app.js, SMALL_SCREEN) */
+  .actions { gap: 8px; }   /* views, rerun and theme on one row at 360 px */
+  .label-long { display: none; }
+  .label-short { display: inline; }
   .machine-backup { width: 100%; }
   .machines-backup { gap: 20px; flex-direction: column; }
   .plan-backup { gap: 20px; }
