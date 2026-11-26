@@ -8,7 +8,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from statusdots import windows_notification
-from statusdots.actions import _declared, action_of, actions_of
+from statusdots.actions import Actions, _declared, action_of, actions_of
 from statusdots.modules.system import freshness
 
 
@@ -113,6 +113,34 @@ class TestActions(unittest.TestCase):
 
     def test_declared_flattens_lists(self):
         self.assertEqual(sorted(a["task"] for a in _declared(self.check)), ["Deverrouillage", "Sauvegarde"])
+
+    def test_task_started_elsewhere_not_started_again(self):
+        class Platform:
+            def __init__(self, state):
+                self.state, self.launched = state, []
+
+            def launch_task(self, name):
+                self.launched.append(name)
+
+            def state_task(self, name):
+                return {"state": self.state, "result": 0}
+
+        def engine():
+            e = type("Engine", (), {})()
+            e.checks, e.relay_actions, e.actions_running = [self.check], [], {}
+            e.events = type("E", (), {"signal": lambda self, topic: None})()
+            e.wake = type("W", (), {"set": lambda self: None})()
+            e.rerun = lambda predicate: None
+            return e
+
+        busy = Platform("Running")   # started by its schedule: followed, not started a second time
+        e = engine()
+        self.assertEqual(Actions(e, busy).launch("Sauvegarde"), {"ok": True, "already": True})
+        self.assertEqual(busy.launched, [])
+        self.assertIn("Sauvegarde", e.actions_running)
+        idle = Platform("Ready")
+        self.assertEqual(Actions(engine(), idle).launch("Sauvegarde"), {"ok": True})
+        self.assertEqual(idle.launched, ["Sauvegarde"])
 
 
 class TestNotificationXml(unittest.TestCase):

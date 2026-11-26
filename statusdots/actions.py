@@ -19,6 +19,9 @@ Two kinds of actions, named by `task` (their name, the only thing the page sends
 Only the actions declared this way can be started (POST /api/action): the page only sends a name, never a
 command. While it runs, the result carries « running »; at the end, the checks that declare the action run
 again, so that the dot reflects the outcome right away.
+A scheduled task already running when its button is clicked (started by its own schedule, a script, by hand) is
+not started again: it is followed the same way, and its button shows « En cours… ». Checked at the click only, so
+nothing runs in the background meanwhile.
 """
 import logging
 import re
@@ -77,6 +80,14 @@ class Actions:
         self.allowed = {a["task"]: a for c in engine.checks for a in _declared(c)}
         self.lock = threading.Lock()
 
+    def _already_running(self, task):
+        """Is this scheduled task running already (started outside the page)? False when it cannot be known."""
+        try:
+            return self.platform.state_task(task).get("state") == "Running"
+        except Exception as e:
+            log.debug("État de la tâche « %s » : %s", task, e)
+            return False
+
     def launch(self, task):
         if task not in self.allowed:
             for relay in self.engine.relay_actions:
@@ -89,6 +100,10 @@ class Actions:
                 return {"ok": True, "already": True}
             self.engine.actions_running[task] = time.time()
         self.engine.events.signal("state")   # every open page shows it running at once (a remote start takes seconds)
+        if not a.get("host") and self._already_running(task):
+            log.info("Action « %s » déjà en cours (lancée hors de la page) : suivie sans nouveau lancement", task)
+            threading.Thread(target=self._follow, args=(task, a), daemon=True, name="action").start()
+            return {"ok": True, "already": True}
         try:
             if a.get("host"):
                 response = _ssh(a["host"], "start")   # words of the remote forced command
