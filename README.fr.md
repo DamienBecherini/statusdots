@@ -140,6 +140,8 @@ proxies = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
 
 En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `listen` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hosts` (par exemple `hosts = ["etat.exemple.org"]`).
 
+Sur un téléphone, le tableau de bord peut s'ajouter à l'écran d'accueil comme une application (Chrome : ⋮ › Ajouter à l'écran d'accueil › Installer). Son manifeste et ses deux icônes sont les seuls fichiers servis sans identification, dans tous les modes, parce qu'un navigateur les demande sans la session ; avec un mandataire, laissez aussi passer ces trois chemins sans connexion : `/static/manifest.webmanifest`, `/static/icon-192.png`, `/static/icon-512.png`.
+
 Les programmes qui envoient le jeton partagé (`Authorization: Bearer`, le `token` de `[service]`) sont acceptés dans tous les modes : c'est ainsi qu'un PC rend compte à un serveur.
 
 Le nom et le certificat relèvent de votre installation, pas de statusdots :

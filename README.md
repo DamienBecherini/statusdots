@@ -138,6 +138,8 @@ proxies = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
 
 With `proxy`, make the service reachable only through the proxy (firewall, or `listen` on an address the proxy alone can reach): anything else is refused. Add the public name to `hosts` (for example `hosts = ["status.example.org"]`).
 
+On a phone, the dashboard can be added to the home screen as an application (Chrome: ⋮ › Add to home screen › Install). Its manifest and its two icons are the only files served without identification, in every mode, because a browser fetches them without the session; with a proxy, let these three paths through without sign-in too: `/static/manifest.webmanifest`, `/static/icon-192.png`, `/static/icon-512.png`.
+
 Programs that send the shared token (`Authorization: Bearer`, the `token` of `[service]`) are accepted in every mode: this is how a PC reports to a server.
 
 Which name and certificate to use is up to your installation, not to statusdots:
