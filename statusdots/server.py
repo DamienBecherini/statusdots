@@ -50,6 +50,11 @@ from .registry import Request
 
 WEB = Path(__file__).parent / "web"
 log = logging.getLogger(__name__)
+# What makes the dashboard installable on a phone's home screen: public files, given without identification in every
+# mode, because a browser fetches the manifest without the session (cookie or proxy sign-in). The Host check still
+# applies, and nothing else is opened.
+INSTALLABLE = {"/static/manifest.webmanifest", "/static/icon-192.png", "/static/icon-512.png"}
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 
 def write_no_origin_allowed(address, authorization, token):
@@ -129,6 +134,8 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             if auth.identifier(address, self.headers):
                 return False
             path = urllib.parse.urlsplit(self.path).path
+            if self.command == "GET" and path in INSTALLABLE:
+                return False
             if auth.mode == "builtin" and self.command == "GET" and not path.startswith("/api/"):
                 target = "/auth/login?next=" + urllib.parse.quote(next_safe(self.path), safe="")
                 self._send(303, b"", "text/plain", headers=[("Location", target)])

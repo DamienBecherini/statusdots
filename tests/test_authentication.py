@@ -253,6 +253,21 @@ class TestServerProxy(ServerSeenFromTheNetwork):
     def test_no_sign_in_page(self):
         self.assertEqual(call(self.port, "GET", "/auth/login", headers={"Remote-User": "alice"})[0], 404)
 
+    def test_installable_on_a_phone(self):
+        """The manifest and its icons, public, without the user (a browser fetches the manifest without the session);
+        the page and the rest still need it, and another host name still gets nothing."""
+        host = {"Host": "supervision.example"}
+        code, manifest = call(self.port, "GET", "/static/manifest.webmanifest", headers=host)
+        self.assertEqual((code, manifest["display"], manifest["start_url"]), (200, "standalone", "/"))
+        for icon in manifest["icons"]:
+            code, data = call(self.port, "GET", icon["src"], headers=host)
+            side = int(icon["sizes"].split("x")[0])
+            self.assertEqual((code, data[:8], int.from_bytes(data[16:20], "big")), (200, b"\x89PNG\r\n\x1a\n", side))
+        self.assertEqual(call(self.port, "GET", "/static/app.js", headers=host)[0], 403)
+        self.assertEqual(call(self.port, "GET", "/static/manifest.webmanifest", headers={"Host": "other.example"})[0], 403)
+        code, page = call(self.port, "GET", "/", headers={**host, "Remote-User": "alice"})
+        self.assertIn(b'<link rel="manifest" href="/static/manifest.webmanifest">', page)
+
 
 class TestServerNone(ServerSeenFromTheNetwork):
     def test_everything_is_open(self):

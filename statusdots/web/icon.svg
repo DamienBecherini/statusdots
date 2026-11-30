@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- The icon of the dashboard installed on a phone (manifest.webmanifest): three status dots. The drawing stays
+       inside the safe circle of a maskable icon (80 % of the side). icon-192.png and icon-512.png are this file drawn
+       at those sizes. -->
+  <rect width="512" height="512" fill="#1b1f27"/>
+  <circle cx="256" cy="172" r="82" fill="#2e9e5b"/>
+  <circle cx="164" cy="322" r="82" fill="#e8a33d"/>
+  <circle cx="348" cy="322" r="82" fill="#d64545"/>
+</svg>
