@@ -31,6 +31,7 @@ Des pastilles vertes, orange, rouges ou grises pour vos sauvegardes, disques, d�
 - **Des modules.** Chaque contrôle ou bloc de la page est un dossier que l'on peut ajouter, retirer ou écrire soi-même.
 - **Plusieurs machines.** Un service peut reprendre les pastilles d'un autre, recevoir des signes de vie et envoyer un e-mail quand une pastille passe au rouge.
 - **Windows ou Linux.** Windows ajoute une icône dans la barre des tâches (tableau de bord, redémarrage, notifications). Sous Linux, c'est un simple service.
+- **Des problèmes connus mis en sourdine.** Une pastille en sourdine garde sa couleur, mais ne compte plus et n'alerte plus (voir plus bas).
 - **Aucun secret dans la configuration.** Les valeurs sont des références vers une variable d'environnement, un fichier ou une entrée [sops](https://github.com/getsops/sops).
 
 Contrôles disponibles :
@@ -153,6 +154,32 @@ Le nom et le certificat relèvent de votre installation, pas de statusdots :
 ## Où sont les fichiers
 
 Le journal et l'indication du dossier de données sont dans `%LOCALAPPDATA%\supervision` sous Windows, et dans `$STATE_DIRECTORY` ou `~/.local/state/supervision` sous Linux. Les résultats, l'historique et les réglages de la page sont au même endroit par défaut ; `data` dans `[service]` donne un autre dossier, et sous Windows la page « Nouvel onglet » permet de les déplacer.
+
+## Mettre une pastille en sourdine
+
+Pour un problème connu et laissé tel quel volontairement (le site d'un client en attente de son propriétaire, une machine éteinte pour un temps), on peut mettre une pastille en sourdine. Elle garde sa vraie couleur, avec un haut-parleur barré après son nom, mais elle ne compte plus dans l'état de son groupe ni dans l'état global, et elle n'envoie plus d'alerte : ni e-mail, ni notification Windows, ni état envoyé au serveur. Les pastilles en sourdine sont listées à part, sous les points à regarder.
+
+- **Mettre en sourdine** : ouvrir le détail de la pastille et cliquer sur « Mettre en sourdine ». Il n'y a pas de raccourci sur la ligne : un clic de travers ne peut pas faire taire une pastille. Une raison et un dernier jour se règlent ensuite dans le même détail.
+- **Retirer la sourdine** : cliquer sur le haut-parleur barré de la ligne, ou sur « Réactiver les alertes » dans le détail.
+- **Fin automatique** : par défaut, la sourdine se lève quand la pastille repasse au vert, pour que la panne suivante alerte normalement. Une sourdine avec un dernier jour prend fin le lendemain.
+- **Plusieurs pastilles** : un motif avec `*` en met plusieurs en sourdine d'un coup, par clé ou par `groupe/nom` (`Sites web/*`). Il ne se lève pas quand l'une d'elles repasse au vert.
+- **Pastilles relayées** : mettre en sourdine une pastille relayée depuis le serveur la met en sourdine sur le serveur, d'où partent ses e-mails.
+
+Les sourdines sont gardées dans `mutes.json`, dans le dossier de données ; chaque changement est noté dans l'historique de la pastille.
+
+## Ligne de commande
+
+Un service en marche se pilote en ligne de commande. C'est le plus simple pour un script ou un agent IA :
+
+```
+python -m statusdots state                    # pastilles qui ne sont pas vertes, et celles en sourdine (--all : toutes)
+python -m statusdots mute cool-planet --reason "en attente du propriétaire" [--until 2026-12-31] [--keep]
+python -m statusdots mute "Sites web/*" --until 2026-12-15
+python -m statusdots unmute cool-planet
+python -m statusdots mutes                    # pastilles en sourdine
+```
+
+Une pastille se désigne par sa clé, son nom, ou une partie de son nom qui n'en désigne qu'une. Si plusieurs pastilles correspondent, elles sont listées et rien n'est changé. `--json` donne la réponse brute. La commande s'adresse à `http://127.0.0.1:8300` (`--url`, `STATUSDOTS_URL`, ou le port de `--config`). Depuis la même machine, aucun jeton n'est nécessaire. Depuis ailleurs, mettre le jeton du service dans `STATUSDOTS_TOKEN`. Les mêmes opérations existent dans l'API : `GET /api/mutes`, `POST /api/mutes`, `POST /api/mutes/remove`.
 
 ## Bloqué par votre box
 

@@ -117,7 +117,12 @@ function tiers(nodes) {
 const forcedFrames = new Set();  // frames opened while leading to them from an item to watch
 const frameOf = new Map();        // key of a dot → id of the frame that shows it (for goTo)
 
-const worstState = items => items.map(c => c.state).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] || "unknown";
+// Muted dots (mutes.py) count neither: a frame with only muted dots is green.
+const worstState = items => {
+  const counted = items.filter(c => !c.muted);
+  if (!counted.length) return items.length ? "ok" : "unknown";
+  return counted.map(c => c.state).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0];
+};
 const frameOpened = (id, state) => forcedFrames.has(id) || (choiceFrames[id] ?? state !== "ok");
 
 function toggleFrame(id, state) {

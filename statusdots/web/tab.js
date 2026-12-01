@@ -241,9 +241,12 @@ let lastState = null;  // for the list of groups of the settings panel
 const valueNonbreaking = v => String(v ?? "").split(", ")
   .map(m => escape(m.length > 40 ? m : m.replace(/ /g, " "))).join(", ");
 
+// Muted dot (mutes.py): its real color, toned down, a crossed speaker; it counts nowhere.
+const MUTED_ICON = '<svg class="mute-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+const muteTitle = c => c.muted ? `\nEn sourdine${c.muted.reason ? " : " + c.muted.reason : ""}` : "";
 const dotCheck = c =>
-  `<span class="check" data-key="${escape(c.key)}" title="${escape(c.title)} : ${escape(c.value)}"><i class="dot ${c.state}"></i>${escape(c.title)}` +
-  `<wbr><small>${valueNonbreaking(c.value)}</small></span>`;
+  `<span class="check${c.muted ? " muted" : ""}" data-key="${escape(c.key)}" title="${escape(c.title)} : ${escape(c.value)}${escape(muteTitle(c))}"><i class="dot ${c.state}"></i>${escape(c.title)}` +
+  `${c.muted ? MUTED_ICON : ""}<wbr><small>${valueNonbreaking(c.value)}</small></span>`;
 
 // Detail bubble of a dot (click on its row in the module): title, value, complete detail as
 // the dashboard shows it (for example the list of git repositories), time of the measurement, link to the
@@ -258,6 +261,7 @@ function openBubbleSup(module, row, c) {
   const when = c.measured ? new Date(c.measured).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "";
   b.innerHTML = `<div class="head-bubble"><i class="dot ${c.state}"></i><b>${escape(c.title)}</b><span>${escape(c.value)}</span>` +
     `<button type="button" class="close" title="Fermer">${icon("x")}</button></div>` +
+    (c.muted ? `<p class="mute-bubble">${MUTED_ICON} ${escape(muteTitle(c).trim())} (réglable dans le tableau de bord)</p>` : "") +
     (c.detail ? `<pre>${escape(c.detail)}</pre>` : "") +
     `<div class="footer-bubble"><span>${when ? `Mesuré le ${when}` : ""}</span><a href="/" target="_top">Tableau de bord</a></div>`;
   b.querySelector(".close").addEventListener("click", closeBubbleSup);
@@ -274,12 +278,13 @@ addEventListener("resize", closeBubbleSup);
 
 // One dot per severity (red: to handle, orange: to watch, grey: unknown state), with its
 // number; nothing to watch: « tout va bien » in green.
-function counters(toWatch) {
+function counters(toWatch, muted = 0) {
   const n = states => toWatch.filter(c => states.includes(c.state)).length;
   const items = [["critical", n(["critical", "offline"]), "à traiter"], ["warning", n(["warning", "slow"]), "à surveiller"],
                  ["unknown", n(["unknown"]), "unknown"]].filter(([, num]) => num);
-  if (!items.length) return '<span class="counter ok">tout va bien</span>';
-  return items.map(([state, num, label]) => `<span class="counter ${state}">${num} ${label}</span>`).join("");
+  const mutedHtml = muted ? `<span class="counter muted">${MUTED_ICON}${muted} en sourdine</span>` : "";
+  if (!items.length) return '<span class="counter ok">tout va bien</span>' + mutedHtml;
+  return items.map(([state, num, label]) => `<span class="counter ${state}">${num} ${label}</span>`).join("") + mutedHtml;
 }
 
 // ⟳ button: runs all the checks again (like « Relancer les contrôles » of the taskbar
@@ -299,7 +304,7 @@ async function rerunSupervision(el, button) {
 //   colonnes (sauvegarde, service…) en retrait ;
 // - checks with "block" (Disks, Storages…): one subtitle per block, in order of appearance;
 //   those without block first, without subtitle.
-const worst = cs => cs.reduce((p, c) => SEVERITY[c.state] > SEVERITY[p] ? c.state : p, "ok");
+const worst = cs => cs.reduce((p, c) => !c.muted && SEVERITY[c.state] > SEVERITY[p] ? c.state : p, "ok");
 function group(cs, key) {
   const m = new Map();
   for (const c of cs) { const k = key(c); if (!m.has(k)) m.set(k, []); m.get(k).push(c); }
@@ -388,9 +393,10 @@ async function updateSupervision(el, state) {
     // removed; state of each group computed again without them.
     const groups = e.groups.filter(g => !hidden.includes(g.name)).map(g => {
       const checks = g.checks.filter(c => c.tab !== false);
-      return { ...g, checks, state: checks.reduce((p, c) => SEVERITY[c.state] > SEVERITY[p] ? c.state : p, "ok") };
+      return { ...g, checks, state: worst(checks) };   // muted dots left out
     }).filter(g => g.checks.length);
-    const toWatch = groups.flatMap(g => g.checks).filter(c => c.state !== "ok");
+    const toWatch = groups.flatMap(g => g.checks).filter(c => c.state !== "ok" && !c.muted);
+    const mutedCount = groups.flatMap(g => g.checks).filter(c => c.muted).length;
     const global = groups.reduce((worst, g) => SEVERITY[g.state] > SEVERITY[worst] ? g.state : worst, "ok");
     const num = toWatch.length;
     // Discreet and nothing to watch: a single line, green dot, at its natural size.
@@ -405,9 +411,9 @@ async function updateSupervision(el, state) {
     let html = level === "global" || reduced
       ? `<span class="global"><i class="dot ${global}"></i>Supervision : ${num ? num + " à regarder" : "tout va bien"}</span>`
       : `<span class="global header-sup"><span class="logo-sup ${global}">${icon("activity")}</span>` +
-        `<b>Supervision</b>${counters(toWatch)}</span>`;
+        `<b>Supervision</b>${counters(toWatch, mutedCount)}</span>`;
     if (!reduced && (level === "groups" || level === "problems")) {
-      html += groups.map(g => `<span title="${escape(g.checks.filter(c => c.state !== "ok")
+      html += groups.map(g => `<span title="${escape(g.checks.filter(c => c.state !== "ok" && !c.muted)
         .map(c => `${c.title} : ${c.value}`).join("\n") || "Tout est au vert")}"><i class="dot ${g.state}"></i>${escape(g.name)}</span>`).join("");
     }
     if (level === "problems" && num) html += `<div class="details">${toWatch.map(dotCheck).join("")}</div>`;

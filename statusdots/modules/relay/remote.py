@@ -58,7 +58,9 @@ def check(p, ctx):
                                 {"server_measure": c.get("measured"), "gauges": c.get("gauges"),
                                  "content": c.get("content"), "with_value": c.get("with_value"),
                                  # button declared by the server: shown here, click relayed (actions.py)
-                                 "action_server": c.get("action")},
+                                 "action_server": c.get("action"),
+                                 # mute set on the server: the dot counts and alerts no more here either
+                                 "muted_remote": c.get("muted")},
                                 group=g["name"], runbook=c.get("runbook") or "", row=c.get("row", ""),
                                 column=c.get("column", ""), block=c.get("block", ""), icon=c.get("icon", ""),
                                 link=c.get("link") or ""))

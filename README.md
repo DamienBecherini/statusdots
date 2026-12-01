@@ -33,6 +33,7 @@ Green, orange, red or grey dots for your backups, disks, git repositories, serve
 - **Modules.** Each check or new-tab block is a folder you can add, remove or write yourself.
 - **Several machines.** A service can relay the dots of another one and receive heartbeats, and it can send an e-mail when a dot turns red.
 - **Windows or Linux.** Windows adds a tray icon (dashboard, restart, notifications). On Linux it runs as a plain service.
+- **Known problems can be muted.** A muted dot keeps its color but no longer counts or alerts (see below).
 - **No secret in the configuration.** Values are references to an environment variable, a file or a [sops](https://github.com/getsops/sops) entry.
 
 Available checks:
@@ -151,6 +152,32 @@ Which name and certificate to use is up to your installation, not to statusdots:
 ## Where things are stored
 
 The log and the pointer to the data folder are in `%LOCALAPPDATA%\supervision` on Windows and in `$STATE_DIRECTORY` or `~/.local/state/supervision` on Linux. Results, history and page settings are in the same place by default; `data` in `[service]` gives another folder, and on Windows the new tab page can move them.
+
+## Muting a dot
+
+For a known problem left as it is on purpose (a client's site waiting for its owner, a machine switched off for a while), a dot can be muted. It keeps its real color, with a crossed speaker after its name, but it no longer counts in the state of its group or in the global state, and it sends no alert: no e-mail, no Windows notification, nothing sent to the server. Muted dots are listed apart under the items to watch.
+
+- **Mute**: open the detail of the dot and click « Mettre en sourdine ». There is no shortcut on the row, so a dot cannot be muted by a stray click. A reason and a last day can then be set in the same detail.
+- **Unmute**: click the crossed speaker of the row, or « Réactiver les alertes » in the detail.
+- **Automatic end**: by default, a mute ends when the dot turns green again, so the next outage alerts as usual. A mute with a last day ends the day after.
+- **Several dots**: a pattern with `*` mutes several dots at once, by key or by `group/name` (`Sites web/*`). It does not end when one of them turns green.
+- **Relayed dots**: muting a dot relayed from the server mutes it on the server, where its e-mails are sent.
+
+Mutes are kept in `mutes.json` in the data folder; each change is written in the history of the dot.
+
+## Command line
+
+A running service can be driven from the command line. This is the easiest way for a script or an AI agent:
+
+```
+python -m statusdots state                    # dots that are not green, and muted ones (--all: every dot)
+python -m statusdots mute cool-planet --reason "waiting for the owner" [--until 2026-12-31] [--keep]
+python -m statusdots mute "Sites web/*" --until 2026-12-15
+python -m statusdots unmute cool-planet
+python -m statusdots mutes                    # muted dots
+```
+
+A dot is named by its key, its name, or a part of it that designates only one dot. When several dots match, they are listed and nothing is changed. `--json` gives the raw answer. The command talks to `http://127.0.0.1:8300` (`--url`, `STATUSDOTS_URL`, or the port of `--config`). From the same machine, no token is needed. From elsewhere, put the service token in `STATUSDOTS_TOKEN`. The same operations exist in the API: `GET /api/mutes`, `POST /api/mutes`, `POST /api/mutes/remove`.
 
 ## Blocked by your router
 
