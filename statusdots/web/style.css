@@ -299,6 +299,11 @@ button.action:disabled { cursor: default; color: var(--muted); }
 .views button + button { border-left: 1px solid var(--edge); }
 .views button.chosen { background: var(--hover); font-weight: 600; }
 .label-short { display: none; }
+/* Rerun: arrow in front of the label (refresh-cw, like the new tab widget), spinning while the checks run */
+#rerun { display: inline-flex; align-items: center; gap: 6px; }
+#rerun .icon-rerun { width: 1em; height: 1em; flex: none; }
+#rerun.runs .icon-rerun { animation: rerun-spin 1s linear infinite; }
+@keyframes rerun-spin { to { transform: rotate(360deg); } }
 
 /* --- Schema view: ranks of machines, network lines, mini-blocks, detail frames -------------------- */
 #schema { position: relative; }

@@ -754,10 +754,13 @@ document.getElementById("rerun").addEventListener("click", async e => {
     button.querySelector(".label-short").textContent = short;
   };
   button.disabled = true;
+  button.classList.add("runs");      // the arrow spins until all the checks are back
   label("Contrôles en cours…", "En cours…");
-  await rerunChecks();
-  button.disabled = false;
-  label("Relancer les contrôles", "Relancer");
+  try { await rerunChecks(); } finally {
+    button.disabled = false;
+    button.classList.remove("runs");
+    label("Relancer les contrôles", "Relancer");
+  }
 });
 
 // State pushed by the service on connection then on each change (events.js), instead of a reading every 15 s.
