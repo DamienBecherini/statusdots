@@ -5,6 +5,7 @@ import time
 
 from statusdots import tokens
 from statusdots.model import Unavailable
+from statusdots.mutes import matches
 from statusdots.network import json_api
 
 log = logging.getLogger(__name__)
@@ -66,3 +67,33 @@ def relay_action(engine, task):
     log.info("Action « %s » relayée au serveur", task)
     engine.rerun(lambda c: c["type"] == "remote")
     return {"ok": True, "server": True}
+
+
+def relay_mute(engine, operation, body):
+    """Mute of a dot relayed from the server (key "remote/…", or a pattern that only covers such dots): set or
+    removed over there, where its alerts are sent. None when it is not one."""
+    pattern = str(body.get("pattern") or "")
+    with engine.lock:
+        relayed = [(k, r) for k, r in engine.results.items()
+                   if engine.checks[r["source"]]["type"] == "remote" and k != "remote/server"]
+        # A mute already set on the server (its own pattern, without "remote/"): changed or removed over there.
+        owner = next((r for k, r in relayed
+                      if ((r.get("data") or {}).get("muted_remote") or {}).get("pattern") == pattern), None)
+        if owner is None and operation == "remove" and pattern.startswith("remote/"):
+            owner = next((r for k, r in relayed if matches(pattern, k, r.get("group", ""), r["title"])), None)
+        elif owner is None and operation == "set":
+            covered = [(k, r) for k, r in engine.results.items()
+                       if matches(pattern, k, r.get("group") or engine.checks[r["source"]].get("group", ""), r["title"])]
+            owner = next((r for k, r in covered), None) if covered and all(x in relayed for x in covered) else None
+        remote = engine.checks[owner["source"]] if owner else None
+    if remote is None:
+        return None
+    sent = {**body, "pattern": pattern.removeprefix("remote/")}
+    path = "/api/mutes/remove" if operation == "remove" else "/api/mutes"
+    try:
+        answer = json_api(remote["url"].rstrip("/") + path, _authorization(remote), body=sent, timeout=20)
+    except Unavailable as e:
+        raise ValueError(f"sourdine impossible à transmettre au serveur : {e}") from e
+    log.info("Sourdine (%s) « %s » relayée au serveur", operation, sent["pattern"])
+    engine.rerun(lambda c: c["type"] == "remote")
+    return {**answer, "remote": True} if isinstance(answer, dict) else answer

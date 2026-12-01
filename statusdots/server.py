@@ -7,6 +7,9 @@
   GET  /api/events?topics=state,tab,…  event stream (SSE, see events.py): complete state of each topic on
                           connection, then on each change; topics of the modules (for example ai) included
   POST /api/rerun         runs all the checks again now
+  GET  /api/mutes         muted dots (mutes.py); POST /api/mutes {"pattern", "reason", "until", "lift_on_ok"}: mutes
+                          (or changes the mute); POST /api/mutes/remove {"pattern"}: unmutes. A dot relayed from
+                          the server: forwarded to it.
 The modules add their routes (registry.Route): /api/heartbeat (relay), /api/ai (local_ai), /api/services
 (local_service), /api/tasks, /api/connection.
 Service of the server (without [tab] section): only the routes above exist.
@@ -288,11 +291,13 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             q = urllib.parse.parse_qs(url.query)
             if url.path == "/api/events":
                 return self._flow(",".join(q.get("topics", ["state"])).split(","))
-            if not complete and url.path not in ("/", "/index.html", "/api/state", "/api/history") \
+            if not complete and url.path not in ("/", "/index.html", "/api/state", "/api/history", "/api/mutes") \
                     and not url.path.startswith("/static/"):
                 return self._send(404, {"error": "not_found"})
             if url.path == "/api/state":
                 return self._send(200, {**engine.state(), "page": page or {}})
+            if url.path == "/api/mutes":
+                return self._send(200, engine.mutes_list())
             if url.path == "/api/history":
                 return self._send(200, engine.history(q.get("key", [None])[0]))
             if url.path == "/api/tab":
@@ -339,6 +344,20 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             if self.path == "/api/rerun":
                 engine.rerun()
                 return self._send(202, {"ok": True})
+            if self.path in ("/api/mutes", "/api/mutes/remove"):  # PC and server (command line, dashboard)
+                try:
+                    c = self._body()
+                    pattern = str(c.get("pattern") or "")
+                    if self.path == "/api/mutes":
+                        lift = c.get("lift_on_ok")
+                        return self._send(200, engine.mute(pattern, str(c.get("reason") or ""), c.get("until"),
+                                                           None if lift is None else bool(lift)))
+                    removed = engine.unmute(pattern)
+                except ValueError as e:
+                    return self._send(400, {"error": str(e)})
+                if removed is None:
+                    return self._send(404, {"error": f"aucune sourdine « {pattern} »"})
+                return self._send(200, removed)
             if self.path == "/api/action":  # PC and server (for example a remote backup started over SSH)
                 try:
                     return self._send(202, launcher.launch(str(self._body().get("task", ""))))

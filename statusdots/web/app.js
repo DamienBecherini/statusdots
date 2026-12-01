@@ -25,7 +25,9 @@ document.querySelectorAll(".views button").forEach(b => b.addEventListener("clic
 
 // forced: groups opened while leading to them from an item to watch (not remembered).
 const forced = new Set();
-const groupOpened = g => forced.has(g.name) || (choiceGroups[g.name] ?? g.state !== "ok");
+// A group with an expanded detail stays open (a dot just muted turns its group green: the detail must not vanish).
+const groupOpened = g => forced.has(g.name)
+  || (choiceGroups[g.name] ?? (g.state !== "ok" || g.checks.some(c => openedItems.has(c.key))));
 function toggleGroup(g) {
   choiceGroups[g.name] = !groupOpened(g);
   forced.delete(g.name);
@@ -61,7 +63,7 @@ const histories = new Map();
 
 function fillHistory(items, events) {
   items.replaceChildren(...events.slice(0, 10).map(e =>
-    el("li", "", `${clock(e.t)} : ${LABELS[e.from] ?? "—"} → ${LABELS[e.to]} (${e.value})`)));
+    el("li", "", e.mute ? `${clock(e.t)} : ${e.value}` : `${clock(e.t)} : ${LABELS[e.from] ?? "—"} → ${LABELS[e.to]} (${e.value})`)));
   if (!items.children.length) items.append(el("li", "", "Aucun changement enregistré."));
 }
 
@@ -134,9 +136,127 @@ function part(id, title, ...content) {
   return p;
 }
 
+// Mute (mutes.py): the dot keeps its color, counts nowhere and sends no alert. Set only from the detail, by
+// its button (a deliberate gesture); removed by the crossed speaker of the row or from the detail.
+const VOLUME_X = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>';
+const VOLUME = '<polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>';
+const svgSmall = traces => `<svg class="small-icon" viewBox="0 0 24 24" aria-hidden="true">${traces}</svg>`;
+const dayMonth = iso => iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}` : "";
+
+function muteText(m) {
+  let t = `En sourdine depuis le ${dayMonth(m.since)}`;
+  if (m.reason) t += ` : ${m.reason}`;
+  if (m.until) t += `, jusqu'au ${dayMonth(m.until)}`;
+  else if (m.lift_on_ok) t += ", jusqu'au retour au vert";
+  return t + (m.remote ? " (posée sur le serveur)" : "");
+}
+
+async function postMute(path, body) {
+  let r = null;
+  try {
+    r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  } catch { /* service unreachable */ }
+  if (!r || !r.ok) throw new Error(r ? (await r.json().catch(() => ({}))).error || `HTTP ${r.status}` : "service injoignable");
+  return r.json();
+}
+
+// Crossed speaker after the name of a muted dot: a click unmutes it (inside the row, which is a button: not a button itself).
+function muteMark(c) {
+  const s = el("span", "mute-mark");
+  s.innerHTML = svgSmall(VOLUME_X);
+  s.setAttribute("role", "button");
+  s.tabIndex = 0;
+  const shared = c.muted.pattern !== c.key && c.muted.pattern !== c.key.replace(/^remote\//, "");
+  s.title = `${muteText(c.muted)}. Cliquer pour réactiver les alertes` +
+    (shared ? ` de toutes les pastilles de la sourdine « ${c.muted.pattern} ».` : ".");
+  s.setAttribute("aria-label", "En sourdine : réactiver les alertes");
+  const go = async e => {
+    e.stopPropagation();
+    e.preventDefault();
+    try { await postMute("/api/mutes/remove", { pattern: c.muted.pattern }); } catch (err) { s.title = "Échec : " + err.message; return; }
+    refresh();
+  };
+  s.addEventListener("click", go);
+  s.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") go(e); });
+  return s;
+}
+
+function muteBox(c) {
+  const box = el("div", "mute-box");
+  const error = el("p", "note");
+  error.hidden = true;
+  const fail = err => { error.textContent = "Échec : " + err.message; error.hidden = false; };
+  if (!c.muted) {
+    const b = el("button", "action mute-button");
+    b.type = "button";
+    b.innerHTML = svgSmall(VOLUME_X) + "Mettre en sourdine";
+    b.title = "La pastille garde sa couleur, mais ne compte plus dans l'état général et n'envoie plus d'alerte.";
+    b.addEventListener("click", async e => {
+      e.stopPropagation();
+      b.disabled = true;
+      try { await postMute("/api/mutes", { pattern: c.key }); } catch (err) { b.disabled = false; return fail(err); }
+      focusReason = c.key;
+      refresh();
+    });
+    box.append(b, error);
+    return box;
+  }
+  const m = c.muted;
+  box.classList.add("on");
+  const head = el("p", "mute-head");
+  head.innerHTML = svgSmall(VOLUME_X);
+  head.append(`En sourdine depuis le ${clock(m.since)}` + (m.remote ? " (posée sur le serveur)" : ""));
+  const fields = el("div", "mute-fields");
+  const reason = el("input"), until = el("input"), lift = el("input");
+  reason.id = "mute-reason-" + c.key;
+  reason.value = m.reason || "";
+  reason.placeholder = "en attente du propriétaire…";
+  reason.maxLength = 300;
+  until.id = "mute-until-" + c.key;
+  until.type = "date";
+  until.value = m.until || "";
+  lift.type = "checkbox";
+  lift.checked = !!m.lift_on_ok;
+  const label = (input, text) => { const l = el("label", "", text); l.htmlFor = input.id; return l; };
+  const liftLabel = el("label", "mute-lift");
+  liftLabel.append(lift, " Lever la sourdine quand la pastille repasse au vert");
+  fields.append(label(reason, "Raison"), reason, label(until, "Jusqu'au"), until);
+  const save = async () => {
+    try {
+      await postMute("/api/mutes", { pattern: m.pattern, reason: reason.value, until: until.value || null, lift_on_ok: lift.checked });
+    } catch (err) { return fail(err); }
+    refresh();
+  };
+  reason.addEventListener("change", save);
+  reason.addEventListener("keydown", e => { if (e.key === "Enter") reason.blur(); });
+  until.addEventListener("change", save);
+  lift.addEventListener("change", save);
+  const off = el("button", "action");
+  off.type = "button";
+  off.innerHTML = svgSmall(VOLUME) + "Réactiver les alertes";
+  off.addEventListener("click", async e => {
+    e.stopPropagation();
+    off.disabled = true;
+    try { await postMute("/api/mutes/remove", { pattern: m.pattern }); } catch (err) { off.disabled = false; return fail(err); }
+    refresh();
+  });
+  box.append(head, fields, liftLabel);
+  if (m.pattern !== c.key && m.pattern !== c.key.replace(/^remote\//, ""))
+    box.append(el("p", "discret", `Sourdine commune : « ${m.pattern} ».`));
+  box.append(off, error);
+  // Looked up when the frame comes: the page may have been drawn again meanwhile (state pushed by the service).
+  if (focusReason === c.key) requestAnimationFrame(() => {
+    const field = document.getElementById(reason.id);
+    if (field) { field.focus(); focusReason = null; }
+  });
+  return box;
+}
+let focusReason = null;  // dot just muted: its reason field gets the focus
+
 function detail(c) {
   const d = el("div", "detail");
   if (c.note) d.append(el("p", "note", c.note));
+  d.append(muteBox(c));
   if (c.detail) d.append(el("pre", "", c.detail));
   const hardware = runbookHardware(c.key, last);
   if (hardware) d.append(part("hardware", "Matériel et usages", hardware));
@@ -283,7 +403,7 @@ function markRecoveries() {
 addEventListener("resize", () => requestAnimationFrame(markRecoveries));
 
 function row(c, context) {
-  const li = el("li", "check " + c.state);
+  const li = el("li", "check " + c.state + (c.muted ? " muted" : ""));
   li.dataset.key = c.key;
   const b = el("button", "row " + c.state);
   b.type = "button";
@@ -294,6 +414,7 @@ function row(c, context) {
   if (c.icon) name.append(icon(c.icon));
   name.append(nameCheck(c));
   if (c.link) name.append(externalLink(c.link, c.title));  // for example the tested site, in a new tab
+  if (c.muted) name.append(muteMark(c));
   title.append(name);
   if (c.content && !context) title.append(el("small", "content", c.content));
   const right = el("span", "value");
@@ -329,7 +450,8 @@ function table(checks) {
   const items = el("ul", "runbooks");
   for (const [name, cases] of tiers) {
     const li = el("li", "runbook"), head = el("div", "head");
-    const worst = cases.map(c => c.state).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0];
+    const counted = cases.filter(c => !c.muted);
+    const worst = counted.length ? counted.map(c => c.state).sort((a, b) => ORDER.indexOf(b) - ORDER.indexOf(a))[0] : "ok";
     const kind = cases.find(c => ["ct", "vm"].includes(c.icon))?.icon;
     head.append(el("span", "dot " + worst));
     if (kind) { const i = icon(kind); i.classList.add("kind"); i.title = NAMES_KINDS[kind]; head.append(i); }
@@ -340,7 +462,8 @@ function table(checks) {
       const b = el("button", "case " + c.state);
       b.type = "button";
       b.dataset.key = c.key;
-      b.title = `${c.column} : ${LABELS[c.state]}, ${c.value}`;
+      b.title = `${c.column} : ${LABELS[c.state]}, ${c.value}` + (c.muted ? `\n${muteText(c.muted)}` : "");
+      if (c.muted) b.classList.add("muted");
       b.setAttribute("aria-expanded", openedItems.has(c.key));
       b.addEventListener("click", () => toggle(c.key));
       if (c.gauges?.length) { b.append(gauges(c.gauges)); bars.append(b); }
@@ -360,12 +483,13 @@ const ORDER = ["ok", "unknown", "warning", "critical"];
 
 function summary(g) {
   const n = { ok: 0, unknown: 0, warning: 0, critical: 0 };
-  g.checks.forEach(c => { n[c.state]++; });
+  g.checks.forEach(c => { if (!c.muted) n[c.state]++; });
   const chunks = [];
   if (n.critical) chunks.push(`${n.critical} à traiter`);
   if (n.warning) chunks.push(`${n.warning} à surveiller`);
   if (n.unknown) chunks.push(`${n.unknown} unknown${n.unknown > 1 ? "s" : ""}`);
   chunks.push(`${n.ok} OK`);
+  if (g.muted) chunks.push(`${g.muted} en sourdine`);
   return chunks.join(" · ");
 }
 
@@ -410,6 +534,7 @@ function hideLinksLocalUnreachable(nav) {
 function display(state, force = false) {
   last = state;
   if ((drag || resize || dragNode || dragGroup) && !force) return;  // drag and drop running (schema.js, List view): do not redraw under the mouse
+  if (document.activeElement?.closest?.(".mute-box input") && !force) return;  // reason being typed: saved on leaving the field
   // Nothing changed (besides the refresh time): the page is not touched, so no flashing.
   const fingerprint = JSON.stringify([state.groups, [...openedItems]]);
   document.getElementById("global-subtitle").textContent = `${state.host} · actualisé ${clock(state.updated)}`;
@@ -441,11 +566,17 @@ function display(state, force = false) {
   // One counter per severity (red: to handle, orange: to watch) rather than a total.
   const all = state.groups.flatMap(g => g.checks);
   const counts = [["critical", "à traiter"], ["warning", "à surveiller"]]
-    .map(([e, label]) => [e, all.filter(c => c.state === e).length, label]).filter(([, n]) => n);
+    .map(([e, label]) => [e, all.filter(c => c.state === e && !c.muted).length, label]).filter(([, n]) => n);
   document.getElementById("global-dot").className = "dot large " + state.global;
   const title = document.getElementById("global-title");
   if (counts.length) title.replaceChildren(...counts.map(([e, n, label]) => el("span", "counter " + e, `${n} ${label}`)));
   else title.textContent = LABELS[state.global];
+  if (state.muted) {
+    const m = el("span", "counter muted");
+    m.innerHTML = svgSmall(VOLUME_X);
+    m.append(`${state.muted} en sourdine`);
+    title.append(m);
+  }
   const summaryTitle = counts.map(([, n, label]) => `${n} ${label}`).join(", ") || LABELS[state.global];
   document.title = `${summaryTitle} · ${(state.page || {}).title || "Supervision"}`;
   favicon(state.global);
@@ -453,11 +584,20 @@ function display(state, force = false) {
   // First: everything that is not green, from the most to the least severe.
   kinds.clear();
   state.groups.flatMap(g => g.checks).forEach(c => { if (c.row && ["ct", "vm"].includes(c.icon)) kinds.set(c.row, c.icon); });
-  const problems = state.groups.flatMap(g => g.checks.filter(c => c.state !== "ok").map(c => [c, g.name]))
+  const problems = state.groups.flatMap(g => g.checks.filter(c => c.state !== "ok" && !c.muted).map(c => [c, g.name]))
     .sort((a, b) => ORDER.indexOf(b[0].state) - ORDER.indexOf(a[0].state));
   const block = document.getElementById("to-handle");
   block.hidden = !problems.length;
   block.querySelector(".cards-issue").replaceChildren(...problems.map(([c, g]) => cardProblem(c, g)));
+  // Muted dots: apart, with their reason (green ones too: muted ahead of a planned outage).
+  const muted = state.groups.flatMap(g => g.checks.filter(c => c.muted).map(c => [c, g.name]));
+  const blockMuted = document.getElementById("muted-block");
+  blockMuted.hidden = !muted.length;
+  blockMuted.querySelector(".cards-issue").replaceChildren(...muted.map(([c, g]) => {
+    const card = cardProblem({ ...c, value: `${c.value} · ${muteText(c.muted).replace("En sourdine ", "")}`, action: null, actions: null }, g);
+    card.classList.add("muted");
+    return card;
+  }));
 
   requestAnimationFrame(markRecoveries);
   const v = viewShown();
@@ -585,7 +725,7 @@ async function refresh(state) {
     if (items.dataset.fingerprint !== JSON.stringify(h.slice(0, 15))) {
       items.dataset.fingerprint = JSON.stringify(h.slice(0, 15));
       items.replaceChildren(...h.slice(0, 15).map(e =>
-        el("li", "", `${clock(e.t)} · ${e.title} : ${LABELS[e.from] ?? "—"} → ${LABELS[e.to]}`)));
+        el("li", "", e.mute ? `${clock(e.t)} · ${e.title} : ${e.value}` : `${clock(e.t)} · ${e.title} : ${LABELS[e.from] ?? "—"} → ${LABELS[e.to]}`)));
     }
   } catch {
     // Service stopped: say it clearly rather than leaving an old state shown.

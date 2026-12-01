@@ -367,6 +367,13 @@ body.editing .mod-supervision .info-height { display: block; }
 .mod-supervision :is(.logo-sup, .counter).warning { background: #c98a12; }
 .mod-supervision :is(.logo-sup, .counter).critical { background: #d64545; }
 .mod-supervision .counter + .counter { margin-left: -.25em; }
+/* Muted dots (mutes.py): toned down, crossed speaker after the name */
+.mod-supervision .counter.muted { background: rgba(255, 255, 255, .16); color: #d3d6dc; display: inline-flex; align-items: center; gap: .3em; }
+:is(.mod-supervision, .bubble-sup) .mute-icon { width: .95em; height: .95em; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -.12em; margin-left: .3em; filter: none; }
+.mod-supervision .counter.muted .mute-icon { margin-left: 0; }
+.mod-supervision .check.muted { opacity: .7; }
+.bubble-sup .mute-bubble { margin: 6px 0 0; opacity: .85; }
 .mod-supervision.sized .details.cards { grid-auto-rows: 4px; row-gap: 0; justify-items: stretch; }
 .mod-supervision.sized .cards .group { align-self: start; }
 

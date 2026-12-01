@@ -1,5 +1,6 @@
 """Entry point: python -m statusdots [--config file.toml] [--no-icon] [--test-alert]
                   python -m statusdots --hash-password   (hash for [auth] password)
+                  python -m statusdots state|mute|unmute|mutes …   (command line of a running service, cli.py)
 
 On Linux (service of the server), never an icon. Without a [tab] section in the configuration, no new tab
 page.
@@ -23,6 +24,10 @@ from .preferences import Preferences
 
 
 def main():
+    # Command line of a running service (cli.py): state, mute, unmute, mutes.
+    from . import cli
+    if any(x in cli.COMMANDS for x in sys.argv[1:]):
+        sys.exit(cli.main(sys.argv[1:]))
     p = argparse.ArgumentParser(prog="statusdots")
     p.add_argument("--config", default=os.environ.get("STATUSDOTS_CONFIG", "config.toml"))
     p.add_argument("--no-icon", action="store_true", help="service web seul, sans icône")

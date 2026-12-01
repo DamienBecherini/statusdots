@@ -7,7 +7,7 @@ from statusdots.registry import Route
 
 from . import heartbeat, remote
 from .subscription import Subscription
-from .stations import Stations, rerun_servers, relay_action
+from .stations import Stations, rerun_servers, relay_action, relay_mute
 
 
 def routes(engine, stations, token):
@@ -33,6 +33,7 @@ def create(ctx):
         engine.on_rerun_complete.append(
             lambda: threading.Thread(target=rerun_servers, args=(engine, remotes), daemon=True).start())
         engine.relay_actions.append(lambda task: relay_action(engine, task))
+        engine.relay_mutes.append(lambda operation, body: relay_mute(engine, operation, body))
     # Event stream of each server (subscription.py): its state arrives live between two heartbeats.
     engine.subscriptions_server = {}
     for c in remotes:

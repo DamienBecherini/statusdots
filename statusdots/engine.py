@@ -13,6 +13,7 @@ from pathlib import Path
 from .actions import actions_of
 from .events import EventBus
 from .model import Unavailable, max_age, effective, worst, transitions
+from .mutes import Mutes, matches
 from .registry import Registry
 
 log = logging.getLogger(__name__)
@@ -20,6 +21,12 @@ log = logging.getLogger(__name__)
 
 def _iso(ts):
     return datetime.fromtimestamp(ts, timezone.utc).isoformat()
+
+
+def _counted(checks):
+    """State of a group: its worst dot, muted ones left out (all muted: green)."""
+    counted = [x["state"] for x in checks if not x.get("muted")]
+    return worst(counted) if counted else "ok"
 
 
 class Engine:
@@ -43,6 +50,9 @@ class Engine:
         self.on_rerun_complete = []  # functions without argument called when all the checks run again
         self.events = EventBus()            # event stream of the pages (events.py): signalled after each measurement
         self.relay_actions = []      # functions(task) for an action declared elsewhere: answer, or None when it is not theirs
+        self.relay_mutes = []        # functions(operation, body) for a dot of another service (mutes): answer, or None
+        self.mutes = Mutes(self.folder / "mutes.json")
+        self.history_lock = threading.Lock()
         self._load()
         self.registry = registry or Registry(config, self)
 
@@ -163,6 +173,7 @@ class Engine:
         for r in sorted(results, key=lambda r: (r["source"], r.get("rank", 0))):
             c = self.checks[r["source"]]
             name = r.get("group") or c.get("group", "Divers")
+            muted = self.mute_of(r)
             if name not in order:
                 order.append(name)
             groups.setdefault(name, []).append({
@@ -178,13 +189,15 @@ class Engine:
                 "content": (r.get("data") or {}).get("content"),
                 "with_value": bool((r.get("data") or {}).get("with_value")),
                 **({"tab": False} if c.get("tab") is False else {}),
+                **({"muted": muted} if muted else {}),
                 **self.buttons_of(c, r),
             })
         icons = self.service.get("group_icons", {})
-        items = [{"name": n, "state": worst(x["state"] for x in groups[n]), "checks": groups[n],
-                  "icon": icons.get(n, "")} for n in order if n in groups]
+        # A muted dot keeps its color but counts neither in its group nor in the global state.
+        items = [{"name": n, "state": _counted(groups[n]), "checks": groups[n], "icon": icons.get(n, ""),
+                  "muted": sum(1 for x in groups[n] if x.get("muted"))} for n in order if n in groups]
         return {"global": worst(g["state"] for g in items), "host": socket.gethostname(),
-                "updated": _iso(now), "groups": items}
+                "updated": _iso(now), "groups": items, "muted": sum(g["muted"] for g in items)}
 
     def buttons_of(self, c, r):
         """Buttons of a result: "actions" (all those whose condition is met, in order) and "action" (the first one:
@@ -197,8 +210,94 @@ class Engine:
 
     def alert(self, r):
         """Does the check of this result notify (notification, e-mail, state sent to the server)?
-        `alert = false` in the configuration: dot only."""
-        return self.checks[r["source"]].get("alert", True)
+        `alert = false` in the configuration, or a muted dot: dot only."""
+        return self.checks[r["source"]].get("alert", True) and not self.mute_of(r)
+
+    # --- mutes (mutes.py) ----------------------------------------------------
+
+    def _group_of(self, r):
+        return r.get("group") or self.checks[r["source"]].get("group", "Divers")
+
+    def mute_of(self, r):
+        """Mute covering this result: set here, or on the server for a dot relayed from it ("remote": true)."""
+        remote = (r.get("data") or {}).get("muted_remote")
+        if remote:
+            return {**remote, "remote": True}
+        return self.mutes.match(r["key"], self._group_of(r), r["title"])
+
+    def _covered(self, pattern):
+        """Results covered by a pattern: [(key, title, state)]."""
+        with self.lock:
+            return [(k, r["title"], r["state"]) for k, r in self.results.items()
+                    if matches(pattern, k, self._group_of(r), r["title"])]
+
+    def _log_mute(self, pattern, text):
+        """One line of history per dot covered, so that its detail tells when it was muted or unmuted."""
+        rows = [{"t": _iso(time.time()), "key": k, "title": title, "from": state, "to": state, "value": text,
+                 "mute": True} for k, title, state in self._covered(pattern)]
+        if not rows or getattr(self, "frozen", False):
+            return
+        with self.history_lock, self.file_history.open("a", encoding="utf-8") as f:
+            for row in rows:
+                f.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    def _relayed(self, operation, body):
+        for f in self.relay_mutes:
+            answer = f(operation, body)
+            if answer is not None:
+                return answer
+        return None
+
+    def mute(self, pattern, reason="", until=None, lift_on_ok=None):
+        """Mutes a dot (its key) or several (pattern). A dot relayed from the server: muted over there."""
+        body = {"pattern": pattern, "reason": reason, "until": until, "lift_on_ok": lift_on_ok}
+        answer = self._relayed("set", body)
+        if answer is not None:
+            return answer
+        entry = self.mutes.set(pattern, reason, until, lift_on_ok)
+        self._log_mute(entry["pattern"], "mis en sourdine" + (f" : {entry['reason']}" if entry["reason"] else ""))
+        self.events.signal("state")
+        return entry
+
+    def unmute(self, pattern):
+        """Removes a mute (its pattern). Returns the entry removed, or None when there was none."""
+        if self.mutes.get(pattern) is None:
+            answer = self._relayed("remove", {"pattern": pattern})
+            if answer is not None:
+                return answer
+        entry = self.mutes.remove(pattern)
+        if entry:
+            self._log_mute(pattern, "sourdine retirée")
+            self.events.signal("state")
+        return entry
+
+    def mutes_list(self):
+        """Mutes set here, then those of the server seen on its relayed dots ("remote": true)."""
+        items = self.mutes.list()
+        seen = {m["pattern"] for m in items}
+        with self.lock:
+            remote = [(r.get("data") or {}).get("muted_remote") for r in self.results.values()]
+        for m in remote:
+            if m and m.get("pattern") not in seen:
+                seen.add(m.get("pattern"))
+                items.append({**m, "remote": True})
+        return items
+
+    def _lift_mutes(self, changes):
+        """Mutes whose last day is over, and those lifted by a dot that turned green again."""
+        lifted = False
+        for m in self.mutes.expire():
+            self._log_mute(m["pattern"], "fin de la sourdine (date atteinte)")
+            lifted = True
+        for key, old, e in changes:
+            if e["state"] != "ok" or old in (None, "ok"):
+                continue
+            m = self.mutes.match(key, self._group_of(e), e["title"])
+            if m and m.get("lift_on_ok") and self.mutes.remove(m["pattern"]):
+                self._log_mute(m["pattern"], "sourdine levée : retour au vert")
+                lifted = True
+        if lifted:
+            self.events.signal("state")
 
     def summary_local(self):
         """State of the checks of this service (without the results relayed from another one), sent to the server
@@ -236,9 +335,13 @@ class Engine:
                 self.last_states[key] = e["state"]
             if changes:
                 self._save()
-        if not changes or getattr(self, "frozen", False):
+        if getattr(self, "frozen", False):
             return
-        with self.file_history.open("a", encoding="utf-8") as f:
+        if not changes:
+            if self.mutes.items:
+                self._lift_mutes([])
+            return
+        with self.history_lock, self.file_history.open("a", encoding="utf-8") as f:
             for key, old, e in changes:
                 f.write(json.dumps({"t": _iso(now), "key": key, "title": e["title"], "from": old,
                                     "to": e["state"], "value": e["value"]}, ensure_ascii=False) + "\n")
@@ -248,3 +351,4 @@ class Engine:
                     f(key, old, e)
                 except Exception:
                     log.exception("Écouteur en échec")
+        self._lift_mutes(changes)   # after the listeners: a muted dot that turns green sends no "back to normal"

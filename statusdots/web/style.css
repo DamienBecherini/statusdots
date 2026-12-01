@@ -265,6 +265,29 @@ button.action:disabled { cursor: default; color: var(--muted); }
 .detail a { color: inherit; }
 .detail ol, #history { margin: 6px 0 0; padding-left: 18px; color: var(--muted); font-size: 13px; }
 
+/* Muted dots (mutes.py): real color kept, the rest toned down; crossed speaker after the name */
+.small-icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.mute-mark { display: inline-flex; padding: 2px; border-radius: 5px; color: var(--muted); flex: none; cursor: pointer; }
+.mute-mark:hover, .mute-mark:focus-visible { color: var(--text); background: var(--hover); }
+.check.muted > .row .value { color: var(--muted); }
+.check.muted > .row .name-check { color: color-mix(in srgb, var(--text) 75%, var(--muted)); }
+.case.muted { opacity: .75; }
+#global-title .counter.muted { display: inline-flex; align-items: center; gap: 6px; background: var(--edge); color: var(--text); }
+#muted-block { margin: 0 0 18px; }
+#muted-block h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.card-issue.muted { border-left-color: var(--unknown); }
+.card-issue.muted .value-issue { color: var(--muted); }
+.mute-box { margin: 0 0 10px; }
+.mute-box .action { display: inline-flex; align-items: center; gap: 6px; }
+.mute-box.on { background: var(--hover); border-radius: 8px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.mute-box.on .action { margin-top: 0; }
+.mute-head { margin: 0; display: flex; align-items: center; gap: 6px; font-weight: 600; }
+.mute-fields { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: center; max-width: 460px; }
+.mute-fields input { font: inherit; padding: 4px 8px; border: 1px solid var(--edge); border-radius: 6px;
+  background: var(--card); color: var(--text); min-width: 0; }
+.mute-lift { display: flex; align-items: center; gap: 6px; }
+
 #history-global { margin-top: 24px; }
 #history-global summary { cursor: pointer; font-weight: 600; }
 #history-global[open] summary { margin-bottom: 6px; }
