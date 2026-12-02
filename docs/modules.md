@@ -59,8 +59,11 @@ Tab.module({
   input(target, module) {},                         // champ modifié (facultatif)
   actions: { name(button, module) {} },             // boutons data-action (facultatif)
   load() {}, ready() {},                            // avant et après le premier affichage (facultatif)
+  resize: ".liste",                                 // taille réglable aux poignées (facultatif)
 });
 ```
+
+Avec `resize`, le module se règle comme la supervision : verrou ouvert, poignée du milieu du bord droit pour la largeur, poignées du milieu des bords haut et bas pour la hauteur maximale de l'élément désigné (rendu par `render`), qui défile au-delà ; double-clic sur une poignée : automatique. Les valeurs vont dans les réglages du module (`width`, `height_max`).
 
 Un type dont le module est absent garde sa place et ses réglages : il n'est simplement pas affiché.
 

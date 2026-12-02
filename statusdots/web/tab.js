@@ -26,9 +26,11 @@ async function post(path, body) {
 let R = null;  // settings: { modules: [...], background: {...}, css }
 
 // Module types: those of the core below, the others declared by the page.js of their module.
-// Onglet.module({ type, nom, tailles: [min, max], defaut: { taille, reglages }, rendre(el, reglages, module),
+// Tab.module({ type, name, sizes: [min, max], fallback: { size, settings }, render(el, settings, module),
 //   settings(module): HTML of the panel, input(target, module), actions: { name: (button, module) => … },
-//   load(): before the first display, ready(): after. })
+//   load(): before the first display, ready(): after,
+//   resize: ".selector" (optional): width and maximum height set with the handles (lock open), like the
+//   supervision; the element of that selector, rendered by the module, scrolls beyond the height. })
 // A missing type keeps its settings and is simply not shown.
 const TYPES_MODULES = {};
 const Tab = { module(d) { TYPES_MODULES[d.type] = d; } };
@@ -110,6 +112,7 @@ function redrawModule(m) {
   el.draggable = old.draggable;
   old.replaceWith(el);
   type.render(el, m.settings || {}, m);
+  sizeModule(el, m);
   observer.observe(el);
   placeSoon();
 }
@@ -136,7 +139,7 @@ function displayModules(reuse = false) {
     }
     anchor.append(el);
     // The photo modules host elements put back in reserve above: they take them back, without reloading anything.
-    if (!resumed || MODULES_FIXED.includes(m.type)) type.render(el, m.settings || {}, m);
+    if (!resumed || MODULES_FIXED.includes(m.type)) { type.render(el, m.settings || {}, m); sizeModule(el, m); }
     observer.observe(el);
   }
   placeSoon();
@@ -365,11 +368,11 @@ function fieldColumns(r, where, label, keyWidth, fallback, min, max) {
     <input type="range" min="${min}" max="${max}" step="1" data-setting="${keyWidth}" value="${r[keyWidth] || fallback}" ${widthUnused ? "disabled" : ""}>`);
 }
 
-let resizeSup = false;  // handle being pulled: no refresh of the module (it would recreate the handle)
+let resizing = false;  // handle being pulled: no refresh of the supervision (it would recreate the handle)
 
 // state: the one pushed by the stream; absent, it is read; null: service unreachable.
 async function updateSupervision(el, state) {
-  if (resizeSup) return;
+  if (resizing) return;
   const r = R.modules.find(m => m.id === el.dataset.id)?.settings || {};
   const level = r.level || "groups", hidden = r.hidden || [];
   // Size set with the handles (lock open): the width sets the number of columns, the height
@@ -432,7 +435,7 @@ async function updateSupervision(el, state) {
                    `<div class="content-sup">${html}</div>`;
     el.title = `Supervision : ${LABELS[global]}. Cliquer pour ouvrir le table de bord.`;
     el.querySelector(".rerun-sup").addEventListener("click", ev => rerunSupervision(el, ev.currentTarget));
-    handlesSupervision(el);
+    handlesModule(el, ".content-sup");
     stackCards(el);
     if (bubbleSup && bubbleSup.module === el) {
       const row = el.querySelector(`.check[data-key="${CSS.escape(bubbleSup.key)}"]`), c = checkOf(bubbleSup.key);
@@ -441,7 +444,7 @@ async function updateSupervision(el, state) {
   } catch {
     el.classList.remove("reduced");
     el.innerHTML = '<div class="content-sup"><span class="global"><i class="dot critical"></i>Supervision injoignable</span></div>';
-    handlesSupervision(el);
+    handlesModule(el, ".content-sup");
   }
 }
 
@@ -462,11 +465,26 @@ function stackCards(el) {
   el._observer.observe(d);
 }
 
+// Size of a module declared with `resize` (see Tab.module): width of the frame, maximum height of its
+// content (selector), which scrolls beyond; handles. The supervision does the same in updateSupervision.
+function sizeModule(el, m) {
+  const selector = TYPES_MODULES[m.type]?.resize;
+  if (!selector) return;
+  const r = m.settings || {};
+  el.classList.add("resizable");
+  el.classList.toggle("sized", !!r.width);
+  el.style.width = r.width ? `${r.width}px` : "";
+  el.style.setProperty("--height-max", r.height_max ? `${r.height_max}px` : "none");
+  el.querySelector(selector)?.classList.add("resize-content");
+  handlesModule(el, selector);
+}
+
 // Handles (lock open only), one gesture each: middle of the right edge → width; middle of the
-// top edge (pull up) or of the bottom one (down) → maximum height, shown by a dotted line that follows the mouse, even beyond the content (room
-// planned for the days with more dots). Up to the edge of the screen: free height.
-// Double-click: automatic width and height.
-function handlesSupervision(el) {
+// top edge (pull up) or of the bottom one (down) → maximum height of the content (selector), shown by a dotted
+// line that follows the mouse, even beyond the content (room planned for the days with more dots). Up to the
+// edge of the screen: free height. Double-click: automatic width and height.
+function handlesModule(el, selector) {
+  el.querySelectorAll(":scope > .handle-sup, :scope > .info-height").forEach(x => x.remove());
   for (const direction of ["width", "top", "bottom"]) {
     const p = document.createElement("span");
     p.className = `handle-sup ${direction}`;
@@ -483,7 +501,7 @@ function handlesSupervision(el) {
       ev.preventDefault();
       ev.stopPropagation();
       const m = R.modules.find(x => x.id === el.dataset.id), r0 = el.getBoundingClientRect();
-      const content = el.querySelector(".content-sup"), r1 = content.getBoundingClientRect();
+      const content = el.querySelector(selector) || el, r1 = content.getBoundingClientRect();
       const natural = content.scrollHeight;
       const x0 = ev.clientX, y0 = ev.clientY, l0 = r0.width, h0 = r1.height;
       const marker = document.createElement("span");
@@ -495,7 +513,7 @@ function handlesSupervision(el) {
       el.querySelector(".info-height")?.remove();
       el.append(marker);
       el.draggable = false;
-      resizeSup = true;
+      resizing = true;
       p.setPointerCapture(ev.pointerId);
       const move = e => {
         if (direction === "width") {
@@ -528,7 +546,7 @@ function handlesSupervision(el) {
       const finish = () => {
         p.removeEventListener("pointermove", move);
         marker.remove();
-        resizeSup = false;
+        resizing = false;
         el.draggable = unlocked;
         delete m.settings.column;
         change(false, m);

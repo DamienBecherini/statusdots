@@ -270,6 +270,9 @@ body:not(.editing) .mod-supervision { cursor: pointer; }
 .mod-supervision .rerun-sup.runs svg { animation: tourne-sup 1s linear infinite; }
 @keyframes tourne-sup { to { transform: rotate(360deg); } }
 .mod-supervision .global { padding-right: 1.6em; }
+/* Module declared with `resize` (Tab.module): width of the frame and maximum height of its content, which scrolls */
+.module.resizable { position: relative; box-sizing: border-box; }
+.module.resizable .resize-content { max-height: var(--height-max, none); overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 .handle-sup { display: none; }
 body.editing .module .handle-sup {
   display: block; position: absolute; right: -9px; width: 14px; height: 14px; border-radius: 50%;
