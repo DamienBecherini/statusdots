@@ -64,6 +64,14 @@ class Selfcheck(unittest.TestCase):
         export = res["selfcheck/Client A/20-exports/export de dolibarr"]
         self.assertEqual((export.state, export.value, export.group), ("critical", "dernier réussi il y a 40 heure(s)", "Client A"))
 
+    def test_block_of_a_dot_is_its_check_without_the_number(self):
+        res = self.run_check(ssh(1, json.dumps(REPORT)))
+        self.assertEqual(res["selfcheck/Client A/10-machine/disque /"].block, "Machine")
+        self.assertEqual(res["selfcheck/Client A/20-exports/export de dolibarr"].block, "Exports")
+        self.assertEqual(res["selfcheck/Client A/link"].block, "")  # the link stays at the head of the group
+        self.assertEqual([selfcheck._block(c) for c in ("50-sauvegarde-hors-site", "dolibarr", "07_db", "", "12")],
+                         ["Sauvegarde hors site", "Dolibarr", "Db", "Autres", "Autres"])
+
     def test_alert_state_and_group_of_the_element(self):
         res = self.run_check(ssh(1, json.dumps(REPORT)), alert_state="warning", group="Clients")
         export = res["selfcheck/Client A/20-exports/export de dolibarr"]

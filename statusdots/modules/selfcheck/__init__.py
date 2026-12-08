@@ -15,6 +15,8 @@ Dots, in one group per machine (`group`, default: its name):
                When none of the `internet` addresses answers either: grey, « non vérifiable : Internet coupé ».
                The cut is here, not on the machine: a single alert, the one of the Internet dot.
   one dot per point of the report. While no report is read, they are not shown: no green dot without a report.
+               Block of each dot: its check without the number in front, « 30-certificats » → « Certificats »
+               (subtitle in the group; in the « Schéma » view, one mini-block each with `split = true`).
 
 Parameters:
   elements   [{name, host, group?, orange_min?, red_min?, alert_state?, icon?}]
@@ -24,6 +26,7 @@ Parameters:
   timeout    seconds allowed for one reading (default 90)
 """
 import json
+import re
 import subprocess
 import time
 from datetime import datetime, timezone
@@ -107,6 +110,12 @@ def _silent(e, p, key, group, error, memory, memo):
                          f"rouge après {red} min.\n{error}", data={"silence_min": round(minutes, 1)}, **link)
 
 
+def _block(check):
+    """Name of the block of a check: « 30-certificats » → « Certificats »; a check without a name → « Autres »."""
+    name = re.sub(r"^\d+[-_ .]*", "", check).replace("-", " ").replace("_", " ").strip()
+    return name[:1].upper() + name[1:] if name else "Autres"
+
+
 def _points(e, key, group, report):
     alert_state = e.get("alert_state", "critical")
     seen, res = set(), []
@@ -122,7 +131,8 @@ def _points(e, key, group, report):
         state = alert_state if state == "alert" else state if state in _STATES else "unknown"
         detail = str(point.get("detail", ""))
         res.append(Result(k, name, state, detail.splitlines()[0][:160] if detail else "",
-                          f"{detail}\nContrôle « {check} » de la machine.", {"check": check}, group=group))
+                          f"{detail}\nContrôle « {check} » de la machine.", {"check": check}, group=group,
+                          block=_block(check)))
     return res
 
 

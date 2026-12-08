@@ -155,8 +155,17 @@ function restart(state, schema) {
     for (const b of n.blocks || []) {
       const items = take(b);
       if (!b.guests) {
-        if (items.length) n.minis.push({ name: b.name, icon: b.icon, items, max: b.max_inside ?? MAX_INSIDE, external: b.external,
-                                         width: b.width, height: b.height, link: b.link });
+        // split = true: one mini-block per block of the dots (subtitle in their group), in the order of the
+        // dots; the dots without a block keep the name of the block of the file. icons = { "<block>" = "<icon>" }.
+        const parts = new Map();
+        for (const c of items) {
+          const name = (b.split && c.block) || b.name;
+          if (!parts.has(name)) parts.set(name, []);
+          parts.get(name).push(c);
+        }
+        for (const [name, own] of parts)
+          n.minis.push({ name, icon: b.icons?.[name] ?? b.icon, items: own, max: b.max_inside ?? MAX_INSIDE,
+                         external: b.external, width: b.width, height: b.height, link: b.link });
         continue;
       }
       // One mini-block per guest: its sheets (state, backup, service) and what is attached to it.
