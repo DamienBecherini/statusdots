@@ -45,6 +45,7 @@ Available checks:
 | `http` | Response code, time, expected text, certificate expiry | all |
 | `git` | Unpushed commits and uncommitted changes | all |
 | `ssh` | Disk and file measures on a remote machine | all |
+| `selfcheck` | Report a remote machine writes about itself, read over SSH: one dot per point | all |
 | `proxmox`, `syncthing` | Nodes, guests, disks; folders and devices | all |
 | `remote`, `heartbeat` | Dots of another service; heartbeats of a machine | all |
 | `duplicati` | Backup jobs (last run, result, service running) | all |

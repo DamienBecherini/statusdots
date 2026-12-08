@@ -43,6 +43,7 @@ Contrôles disponibles :
 | `http` | Code de réponse, temps, texte attendu, expiration du certificat | tous |
 | `git` | Commits non poussés et modifications non commitées | tous |
 | `ssh` | Mesures de disques et de fichiers sur une machine distante | tous |
+| `selfcheck` | État qu'une machine distante dresse d'elle-même, lu par SSH : une pastille par point | tous |
 | `proxmox`, `syncthing` | Nœuds, invités, disques ; dossiers et appareils | tous |
 | `remote`, `heartbeat` | Pastilles d'un autre service ; signes de vie d'une machine | tous |
 | `duplicati` | Travaux de sauvegarde (dernière exécution, résultat, service en marche) | tous |
