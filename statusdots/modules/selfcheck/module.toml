@@ -1,0 +1,4 @@
+id = "selfcheck"
+name = "État d'une machine, lu par SSH"
+api = 1
+checks = ["selfcheck"]
