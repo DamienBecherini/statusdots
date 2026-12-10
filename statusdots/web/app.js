@@ -76,13 +76,19 @@ async function loadHistory(key, items) {
 }
 
 // Action of a check (Windows scheduled task declared in the configuration, for example run a backup
-// again). With "confirm": a first click shows the warning, a second one within 6 s starts it.
+// again). With "confirm": a first click shows the warning, a second one within 10 s starts it.
 // "Running" comes from the service, until the end of the task; the dot is then computed again.
 // A result can have several (c.actions, for example « Lancer » and « Déverrouiller »): one button each.
 const actionsOf = c => c.actions || (c.action ? [c.action] : []);
 // Tasks whose start request has not answered yet (a remote start takes a few seconds): the page can be drawn again
 // meanwhile, and the new button must not accept a second click.
 const actionsLaunching = new Set();
+// Tasks whose warning is shown (first click of a button with "confirm"), with the end of the wait. Kept out of
+// the button: the page is drawn again when a result changes (several times within a few seconds after a check),
+// and the new button must still show the warning and take the second click; kept in the button, the warning
+// vanished and the second click only showed it again.
+const ARMED_MS = 10000;
+const actionsArmed = new Map();
 function buttonAction(c, a = c.action) {
   const launching = actionsLaunching.has(a.task) && !a.running;
   const repos = a.running ? "En cours…" : a.label || "Lancer";
@@ -90,15 +96,29 @@ function buttonAction(c, a = c.action) {
   b.type = "button";
   b.disabled = a.running || launching;
   b.title = a.confirm || (a.host ? `Lance « ${a.task} » sur ${a.host}` : `Lance la tâche planifiée « ${a.task} »`);
+  const armedLeft = () => (actionsArmed.get(a.task) || 0) - Date.now();
+  const disarmLater = () => setTimeout(() => {
+    if (!b.classList.contains("armed")) return;      // started meanwhile: its text is « Lancement… »
+    if (armedLeft() > 0) { disarmLater(); return; }
+    actionsArmed.delete(a.task);
+    b.classList.remove("armed");
+    b.textContent = repos;
+  }, Math.max(armedLeft(), 0) + 50);
+  const showArmed = () => {
+    b.classList.add("armed");
+    b.textContent = `${a.confirm} Cliquer à nouveau pour lancer.`;
+    disarmLater();
+  };
+  if (a.confirm && !b.disabled && armedLeft() > 0) showArmed();
   b.addEventListener("click", async ev => {
     ev.stopPropagation();
-    if (a.confirm && !b.dataset.armed) {
-      b.dataset.armed = "1";
-      b.classList.add("armed");
-      b.textContent = `${a.confirm} Cliquer à nouveau pour lancer.`;
-      setTimeout(() => { delete b.dataset.armed; b.classList.remove("armed"); b.textContent = repos; }, 6000);
+    if (a.confirm && armedLeft() <= 0) {
+      actionsArmed.set(a.task, Date.now() + ARMED_MS);
+      showArmed();
       return;
     }
+    actionsArmed.delete(a.task);
+    b.classList.remove("armed");
     if (actionsLaunching.has(a.task)) return;
     actionsLaunching.add(a.task);
     b.disabled = true;
