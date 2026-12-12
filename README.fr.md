@@ -227,7 +227,7 @@ Partout où un contrôle ou une section demande un secret, indiquez une référe
 
 ## Page « Nouvel onglet »
 
-La page `/tab` propose heure, météo, liens, tâches, connexion, pastilles et photos de fond, disposés par glisser-déposer. La roue crantée donne accès aux réglages. Une entrée `[[local_service]]` ajoute un bloc qui lance, arrête et ouvre une application locale. Le contrat que cette application peut suivre est décrit dans [docs/local-service.md](docs/local-service.md) (contrat de santé 2, `GET /api/health`).
+La page `/tab` propose heure, météo, liens, tâches, connexion, pastilles et photos de fond, disposés par glisser-déposer. La roue crantée donne accès aux réglages. Une entrée `[[local_service]]` ajoute un bloc qui lance, arrête et ouvre une application locale. Le contrat que cette application peut suivre est décrit dans [docs/fr/local-service.md](docs/fr/local-service.md) (contrat de santé 2, `GET /api/health`).
 
 Pour l'ouvrir à chaque nouvel onglet de Firefox avec une barre d'adresse vide, utilisez `firefox/extension/`. Elle est publiée en source seule, et Firefox exige une signature, gratuite avec un compte [Mozilla add-ons](https://addons.mozilla.org/developers/) :
 
@@ -250,7 +250,7 @@ powershell -ExecutionPolicy Bypass -File .\admin\install-collect-admin.ps1
 
 ## Écrire un module
 
-Un module est un dossier avec un `module.toml` et un `__init__.py`, et si besoin un `page.js` et un `page.css` pour la page « Nouvel onglet ». Listez vos dossiers dans `[modules] paths`. Voir [docs/modules.md](docs/modules.md).
+Un module est un dossier avec un `module.toml` et un `__init__.py`, et si besoin un `page.js` et un `page.css` pour la page « Nouvel onglet ». Listez vos dossiers dans `[modules] paths`. Voir [docs/fr/modules.md](docs/fr/modules.md).
 
 ## Tests
 

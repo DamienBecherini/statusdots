@@ -167,6 +167,7 @@ Where each check type is documented (parameters at the top of the file):
 | `http` | `statusdots/modules/system/web.py` |
 | `duplicati`, `proxmox`, `syncthing`, `veeam` | `statusdots/modules/<type>/check.py` |
 | `windows`, `smart`, `bitlocker` | `statusdots/modules/windows/` |
+| `selfcheck` (report a remote machine writes about itself) | `statusdots/modules/selfcheck/__init__.py` |
 | `remote`, `heartbeat` (dots of another statusdots, heartbeats) | `statusdots/modules/relay/` |
 
 Paths accept `~` and environment variables. For `git`, each root is `path:depth` (`"~/projects:2"`: repositories

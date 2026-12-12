@@ -16,7 +16,7 @@ Service of the server (without [tab] section): only the routes above exist.
   GET  /tab               new tab page (web/tab.html)
   GET  /api/tab           settings of this page ([tab] of the configuration) + background photo
   POST /api/background/<action>  background photo: previous, next, pause (toggle)
-  GET  /api/background/next  photo of the next tab, to preload it
+  GET  /api/background/upcoming  photo of the next tab, to preload it
   POST /api/background/favorite|exclude|delete  ({"id"}) favourite (toggle), "do not show again", local image to
                           the Recycle Bin
   GET  /api/exclusions    excluded photos; POST /api/exclusions/<id>/remove: no longer exclude it

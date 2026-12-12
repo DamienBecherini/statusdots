@@ -1,71 +1,73 @@
-# Contrat « service local »
+# The "local service" contract
 
-Un service local est un programme à part (dans le langage de son choix) que la page Nouvel onglet lance, arrête et ouvre. C'est lui qui sait s'il travaille. Il ne dépend pas de la supervision, et fonctionne sans elle.
+**English** · [Français](fr/local-service.md) · [README](../README.md)
 
-Version actuelle : **contrat 2** (`GET /api/health`, champs en anglais). Le contrat 1 (`GET /api/sante`, champs en français) n'est plus lu.
+A local service is a separate program, in the language of your choice, that the new tab page starts, stops and opens. Only the service knows whether it is working. It does not depend on statusdots, and runs without it.
 
-## Côté supervision
+Current version: **contract 2** (`GET /api/health`, English fields). Contract 1 (`GET /api/sante`, French fields) is no longer read.
+
+## On the statusdots side
 
 ```toml
 [[local_service]]
-id = "mon-service"
-name = "Mon service"
-command = ["mon-programme", "serve"]   # seules les commandes déclarées ici peuvent être lancées
-cwd = "/chemin/du/programme"
-port = 4500                            # sert aussi à arrêter un serveur lancé dans un terminal
-url = "http://127.0.0.1:4500/"         # bouton « Ouvrir »
-health = "http://127.0.0.1:4500/api/health"   # par défaut : /api/health sur l'hôte et le port de `url`
+id = "my-service"
+name = "My service"
+command = ["my-program", "serve"]      # only the commands declared here can be started
+cwd = "/path/to/the/program"
+port = 4500                            # also used to stop a server started in a terminal
+url = "http://127.0.0.1:4500/"         # "Open" button
+health = "http://127.0.0.1:4500/api/health"   # default: /api/health on the host and port of `url`
 ```
 
-Le bouton « Ouvrir » marche aussi sur un service arrêté : il le lance, et l'onglet s'ouvre tout de suite sur une page d'attente qui passe au service dès que `health` répond (ou dit pourquoi il n'a pas démarré). Un clic au lieu de deux ; « Lancer » et « Arrêter » restent pour démarrer sans ouvrir, et pour arrêter.
+The « Ouvrir » (Open) button also works on a stopped service: it starts it, and the tab opens right away on a waiting page, which moves on to the service as soon as `health` answers (or says why it did not start). One click instead of two; « Lancer » (Start) and « Arrêter » (Stop) remain, to start without opening and to stop.
 
-L'adresse de santé ne doit pas compter comme une activité pour l'arrêt sur inactivité : c'est pourquoi elle est distincte de `url`.
+The health address must not count as activity for the idle stop: this is why it is separate from `url`.
 
-## Réponse de santé
+## Health answer
 
-`GET` sur l'adresse `health`, code 200, objet JSON :
+`GET` on the `health` address, code 200, JSON object:
 
 ```json
 {
   "state": "ready",
   "contract": 2,
-  "service": "mon-service",
+  "service": "my-service",
   "version": "1.2.0",
   "busy": true,
-  "activity": "lot 3/22",
+  "activity": "batch 3/22",
   "remaining_work_s": 720,
   "idle": { "timeout_s": 3600, "remaining_s": null }
 }
 ```
 
-| Champ | Obligatoire | Sens |
+| Field | Required | Meaning |
 |---|---|---|
-| `state` | oui | `ready`, ou `loading` tant que le service ne peut pas encore servir |
-| `contract` | oui | Version du contrat : 2 |
-| `service` | oui | Nom du service |
-| `version` | non | Version du programme |
-| `busy` | oui | `true` tant qu'un travail avance sans l'utilisateur |
-| `activity` | non | Texte court affiché par le module, par exemple `lot 3/22` |
-| `remaining_work_s` | non | Secondes estimées avant la fin du travail, `null` si le service ne sait pas l'estimer |
-| `idle.timeout_s` | oui | Délai d'arrêt en secondes, 0 si le service ne s'arrête jamais seul |
-| `idle.remaining_s` | oui | Secondes avant l'arrêt, `null` si aucun décompte ne court |
+| `state` | yes | `ready`, or `loading` as long as the service cannot serve yet |
+| `contract` | yes | Version of the contract: 2 |
+| `service` | yes | Name of the service |
+| `version` | no | Version of the program |
+| `busy` | yes | `true` as long as some work goes on without the user |
+| `activity` | no | Short text shown by the module, for example `batch 3/22` |
+| `remaining_work_s` | no | Estimated seconds before the end of the work, `null` when the service cannot estimate it |
+| `idle.timeout_s` | yes | Idle delay before stopping, in seconds; 0 if the service never stops by itself |
+| `idle.remaining_s` | yes | Seconds before the stop, `null` when no countdown is running |
 
-Un service sans `contract` reste accepté : toute réponse 2xx vaut « prêt », sans notion d'occupation.
+A service without `contract` is still accepted: any 2xx answer means "ready", with no notion of being busy.
 
-## Règles d'inactivité
+## Idle rules
 
-1. Une action de l'utilisateur relance le délai : requête d'écriture, chargement de la page, donnée demandée à la main.
-2. Ne comptent pas : le contrôle de santé et les interrogations régulières d'un onglet resté ouvert. Chaque service liste les siennes.
-3. Un travail qui avance bloque l'arrêt, et le délai part de la fin du travail.
-4. Attendre l'utilisateur (pause, relecture) n'est pas être occupé, à condition que le travail puisse reprendre après un arrêt.
-5. À l'expiration, le service s'arrête proprement et sort avec le code 0. Tout autre code s'affiche « Erreur », avec la fin du journal.
-6. Un délai de 0 désactive l'arrêt automatique. La surveillance vérifie au moins toutes les 30 secondes.
+1. An action of the user restarts the delay: a write request, a page load, data asked for by hand.
+2. These do not count: the health check, and the regular polling of a tab left open. Each service lists its own.
+3. Work in progress blocks the stop, and the delay runs from the end of the work.
+4. Waiting for the user (a pause, a review) is not being busy, provided that the work can resume after a stop.
+5. When the delay expires, the service stops cleanly and exits with code 0. Any other code is shown as « Erreur » (Error), with the end of the log.
+6. A delay of 0 turns the automatic stop off. The delay is checked at least every 30 seconds.
 
-Si l'utilisateur demande l'arrêt d'un service occupé, le module lui demande confirmation.
+When the user asks to stop a busy service, the module asks for a confirmation.
 
-## Implémentation de référence
+## Reference implementation
 
-À copier dans le service, sans dépendance. `busy` est une fonction du service, `timeout_s` aussi (pour qu'un changement de réglage s'applique aussitôt) :
+To copy into the service, without dependency. `busy` is a function of the service, and so is `timeout_s` (so that a changed setting applies at once):
 
 ```python
 import time
@@ -92,10 +94,10 @@ class IdleTimer:
         return max(0.0, timeout - (self.clock() - self.last))
 ```
 
-## Vérifier un service
+## Checking a service
 
 ```
 python -m statusdots.check_service http://127.0.0.1:4500/api/health
 ```
 
-Le programme contrôle la forme de la réponse, puis vérifie que le contrôle de santé ne relance pas le délai.
+The program checks the shape of the answer, then that the health check does not restart the delay.

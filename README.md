@@ -223,7 +223,7 @@ Wherever a check or a section needs a secret, give a reference:
 
 ## New tab page
 
-The `/tab` page has clock, weather, links, tasks, connection, status dots and background photos, arranged by drag and drop. Click the gear icon to change it. A `[[local_service]]` entry adds a block that starts, stops and opens a local application. The contract such an application can follow is in [docs/local-service.md](docs/local-service.md) (in French; health contract 2, `GET /api/health`).
+The `/tab` page has clock, weather, links, tasks, connection, status dots and background photos, arranged by drag and drop. Click the gear icon to change it. A `[[local_service]]` entry adds a block that starts, stops and opens a local application. The contract such an application can follow is in [docs/local-service.md](docs/local-service.md) (health contract 2, `GET /api/health`).
 
 To open it in each new Firefox tab with an empty address bar, use `firefox/extension/`. It is published as source only, and Firefox requires a signature, which is free with a [Mozilla add-ons](https://addons.mozilla.org/developers/) account:
 
@@ -246,7 +246,7 @@ powershell -ExecutionPolicy Bypass -File .\admin\install-collect-admin.ps1
 
 ## Writing a module
 
-A module is a folder with a `module.toml` and an `__init__.py`, and optionally a `page.js` and a `page.css` for the new tab page. List your folders in `[modules] paths`. See [docs/modules.md](docs/modules.md) (in French).
+A module is a folder with a `module.toml` and an `__init__.py`, and optionally a `page.js` and a `page.css` for the new tab page. List your folders in `[modules] paths`. See [docs/modules.md](docs/modules.md).
 
 ## Tests
 
