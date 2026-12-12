@@ -26,8 +26,8 @@ unsplash = { key = "env:UNSPLASH_ACCESS_KEY" }
 # Local applications that the new tab page can start and open. Demo: nothing listens on these ports, so they
 # show as stopped, and their command does nothing.
 [[local_service]]
-id = "cap-emploi"
-name = "cap-emploi"
+id = "vigie-emploi"
+name = "vigie-emploi"
 command = ["python", "-c", "pass"]
 port = 4511
 url = "http://127.0.0.1:4511/"

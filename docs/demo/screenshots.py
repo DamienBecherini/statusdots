@@ -23,11 +23,11 @@ OUTPUT = Path(__file__).resolve().parent.parent / "images"
 
 # New tab page: unlock the modules and open the settings of one of them, as when arranging the page.
 SETTINGS_OPENED_ITEMS = """
-document.querySelector("#verrou").click();
+document.querySelector("#lock").click();
 setTimeout(() => {
   const r = document.querySelector('#scene .module[data-id="service-veille"]').getBoundingClientRect();
   const d = b => { const q = b.getBoundingClientRect(); return Math.abs(q.left - r.right) + Math.abs(q.top - r.top); };
-  [...document.querySelectorAll("#roues .roue-module")].sort((x, y) => d(x) - d(y))[0].click();
+  [...document.querySelectorAll("#gears .gear-module")].sort((x, y) => d(x) - d(y))[0].click();
 }, 800);
 setTimeout(() => {   // the panel to the right of the services, as one places it to keep them visible
   const p = document.querySelector("#popup-module");

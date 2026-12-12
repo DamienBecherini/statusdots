@@ -62,7 +62,7 @@ Tab.module({
             <button class="small" data-action="link-delete" title="Supprimer">${icon("x")}</button>
           </div>
         </div>`).join("")}</div>
-      <button class="button" data-action="link-add">${icon("more")} Ajouter un lien</button>`;
+      <button class="button" data-action="link-add">${icon("plus")} Ajouter un lien</button>`;
   },
   input(t, m) {
     if (!t.dataset.linkField) return;

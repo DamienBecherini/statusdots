@@ -13,13 +13,13 @@
    "background": 0
   },
   {
-   "id": "service-cap-emploi",
+   "id": "service-vigie-emploi",
    "type": "service",
    "active": true,
    "position": "middle-center",
    "size": 16,
    "settings": {
-    "service": "cap-emploi"
+    "service": "vigie-emploi"
    },
    "alignment": "top-left",
    "background": 0,
@@ -303,9 +303,9 @@
    "position": "top-right",
    "size": 20,
    "settings": {
-    "name": "Annecy",
-    "latitude": 45.8992,
-    "longitude": 6.1294,
+    "name": "Nemours",
+    "latitude": 48.27511,
+    "longitude": 2.69078,
     "details": true
    },
    "alignment": "top-right",

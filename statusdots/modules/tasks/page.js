@@ -67,7 +67,7 @@ function newTask(el) {
 
 function wireTasks(el) {
   const add = el.querySelector(".add");
-  add.innerHTML = icon("more");
+  add.innerHTML = icon("plus");
   add.addEventListener("mousedown", ev => { ev.preventDefault(); newTask(el); });
   el.querySelector(".see-done").addEventListener("click", () => {
     showDone = !showDone;
