@@ -7,7 +7,7 @@ dist/
 *.egg-info/
 /config.toml
 /schema.toml
-/sauvegardes.toml
+/backups.toml
 firefox/signe/
 /statusdots.out
 /state/

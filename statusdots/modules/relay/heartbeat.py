@@ -22,7 +22,7 @@ def check(p, _ctx, stations):
         key = f"heartbeat/{name}"
         if not b:
             res.append(Result(f"{key}/life", f"{name} : signe de vie", "critical", "jamais reçu",
-                                "Le service de supervision de ce poste n'a encore rien envoyé (contrôle « distant » "
+                                "Le service de supervision de ce poste n'a encore rien envoyé (contrôle « remote » "
                                 "dans sa configuration)."))
             continue
         date = datetime.fromtimestamp(b["t"], timezone.utc)

@@ -1,6 +1,6 @@
-"""Takes the README screenshots of the demo (docs/demo/lancer.py must be running) into docs/images/.
+"""Takes the README screenshots of the demo (docs/demo/launch.py must be running) into docs/images/.
 
-    python docs/demo/captures.py [--url http://127.0.0.1:8399] [--browser path/to/chrome-or-edge]
+    python docs/demo/screenshots.py [--url http://127.0.0.1:8399] [--browser path/to/chrome-or-edge]
 
 Drives a headless Chrome or Edge through the DevTools protocol (standard library only): fixed window size,
 light or dark color scheme, phone emulation, and a delay so that the background photo and the live stream

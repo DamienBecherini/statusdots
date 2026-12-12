@@ -66,7 +66,7 @@ function analyze(d, ix) {
 function buildBackups(state) {
   const zone = document.getElementById("backups");
   const s = state.page?.backups;
-  if (!s) { zone.replaceChildren(el("p", "discret", "Pas de description des sauvegardes (sauvegardes.toml absent).")); return; }
+  if (!s) { zone.replaceChildren(el("p", "discret", "Pas de description des sauvegardes (backups.toml absent).")); return; }
   const ix = indexer(s), find = dotsBackup(state);
   const analyses = new Map([...ix.data.values()].map(d => [d.id, analyze(d, ix)]));
   const runbook = f => f && state.page.runbooks ? state.page.runbooks + encodeURIComponent(f) : null;

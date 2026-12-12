@@ -253,7 +253,7 @@ def _drives(n, api, p, contentList=None):
         if health in ("UNKNOWN", ""):
             res.append(Result(key, name, "unknown", "santé SMART non lisible",
                                 "Proxmox ne lit pas le SMART de ce disque (boîtier USB ?). L'ajouter à "
-                                "disques_ignores dans la configuration si c'est normal.", styling,
+                                "ignored_disks dans la configuration si c'est normal.", styling,
                                 block="Disques physiques", icon="drive"))
             continue
         try:

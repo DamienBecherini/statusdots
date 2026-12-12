@@ -4,14 +4,14 @@
 [service]
 title = "statusdots"
 port = 8300
-# ecoute = "0.0.0.0"              # default: 127.0.0.1 only
-# hotes = ["monitor.lan"]         # accepted Host headers when listening on the network
+# listen = "0.0.0.0"              # default: 127.0.0.1 only
+# hosts = ["monitor.lan"]         # accepted Host headers when listening on the network
 
 # Browsers on the network must sign in (this machine itself never has to). See README, "Signing in from the network".
 # [auth]
-# mode = "integre"                # integre (default) | proxy | aucune
-# mot_de_passe = "file:/etc/statusdots/password-hash"   # hash from: python -m statusdots --hacher-mot-de-passe
-# mandataires = ["192.0.2.10"]    # proxy mode: addresses of the reverse proxies that set Remote-User
+# mode = "builtin"                # builtin (default) | proxy | none
+# password = "file:/etc/statusdots/password-hash"   # hash from: python -m statusdots --hash-password
+# proxies = ["192.0.2.10"]        # proxy mode: addresses of the reverse proxies that set Remote-User
 
 # Free space of volumes: orange under 15 %, red under 5 %.
 [[check]]
@@ -29,32 +29,32 @@ elements = [{ name = "Example", url = "https://example.com/" }]
 
 # Router that answers instead of the site when it blocks this device (parental control, access hours).
 # Give a name found in its certificate, or its IP address. Without this, a blocked site is only "unreachable".
-# [reseau]
+# [network]
 # box = ["router.example", "192.0.2.1"]
 
 # Your own modules, relative to this file.
 # [modules]
-# chemins = ["modules"]
+# paths = ["modules"]
 
 # E-mail when a dot turns red.
-# [alertes]
+# [alerts]
 # smtp = "smtp.example.com"
-# utilisateur = "alerts@example.com"
-# expediteur = "alerts@example.com"
-# destinataires = ["you@example.com"]
-# mot_de_passe = "env:SMTP_PASSWORD"
+# user = "alerts@example.com"
+# sender = "alerts@example.com"
+# recipients = ["you@example.com"]
+# password = "env:SMTP_PASSWORD"
 
-# New tab page, at /onglet. Without this section, there is no such page.
+# New tab page, at /tab. Without this section, there is no such page.
 [tab]
-background = "bing"                     # unsplash, bing, locales or aucun
-# unsplash = { cle = "env:UNSPLASH_ACCESS_KEY" }
+background = "bing"                     # unsplash, bing, local or none
+# unsplash = { key = "env:UNSPLASH_ACCESS_KEY" }
 
 # A local application that the new tab page can start, stop and open.
-# [[service_local]]
+# [[local_service]]
 # id = "my-service"
-# nom = "My service"
-# commande = ["python", "-m", "http.server", "4410"]
-# dossier = "/path/to/my-service"
+# name = "My service"
+# command = ["python", "-m", "http.server", "4410"]
+# cwd = "/path/to/my-service"
 # port = 4410
 # url = "http://127.0.0.1:4410/"
-# sante = "http://127.0.0.1:4410/"
+# health = "http://127.0.0.1:4410/"

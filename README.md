@@ -78,22 +78,42 @@ its credit.
 These come from a demo with made-up data, which you can run without any machine to check:
 `python docs/demo/launch.py`, then open <http://127.0.0.1:8399/>. It uses a temporary folder and leaves a running
 statusdots and its data alone. With `UNSPLASH_ACCESS_KEY` set, the new tab page shows an Unsplash photo; without
-it, a plain background. `python docs/demo/captures.py` retakes the screenshots with a headless Chrome or Edge.
+it, a plain background. `python docs/demo/screenshots.py` retakes the screenshots with a headless Chrome or Edge.
 
 ## Quick start
+
+> [!WARNING]
+> **Before you let an AI agent work on your computer**
+>
+> - **It acts with the rights of your account**: it can read, change and delete your files. "Read-only" in
+>   AGENTS.md is an instruction given to the agent, not a technical barrier. An agent can make mistakes, or be misled
+>   by a text it reads.
+> - **What it reads leaves your machine**: unless the model runs locally, file names, paths, command output and the
+>   content of the files it opens are sent to the provider of the model, under that provider's terms. Folder and file
+>   names alone can reveal personal data (health, family, clients).
+> - **Before you start**: make sure you have a backup, keep the agent's permission prompts on, read each command
+>   before you accept it, and do not run the agent as administrator or root. Tell it which folders are off limits, and
+>   block them in its settings if it allows that.
+> - **Work computer, or other people's data** (clients, patients, employees): check first that you are allowed to do
+>   this (employer, professional secrecy, GDPR).
+> - **You can do without an agent**: the installation by hand, below, uses no AI, and statusdots itself contains none.
+>
+> The agent, its permissions and what you accept are your choice and your responsibility. statusdots is provided
+> "as is", without warranty or liability, under the terms of the [MIT license](LICENSE).
 
 **With an AI coding agent.** Open Claude Code, Codex, Cursor or another agent on the machine to watch, and paste:
 
 ```
 Install and configure statusdots from https://github.com/DamienBecherini/statusdots on this machine.
 Follow its AGENTS.md. Ask me before anything that needs a password or administrator rights.
+Do not open my personal files, and ask me which folders are off limits before you look at the machine.
 ```
 
-It offers to audit the machine (disks, repositories, backup and sync tools, local services; read-only) and to ask
-you a few questions (home server, websites, other machines), or simply to follow your own list. It proposes the
-checks, writes the configuration with you, then checks every dot. If nothing backs up your data, it explains the
-risks and the 3-2-1 rule, and suggests a simple way to start. [AGENTS.md](AGENTS.md) is the procedure it follows.
-An agent runs commands on your machine: read what it proposes before you accept.
+It starts with the same warning and waits for your agreement. Then it offers to audit the machine (disks,
+repositories, backup and sync tools, local services; read-only) and to ask you a few questions (home server,
+websites, other machines), or simply to follow your own list. It proposes the checks, writes the configuration with
+you, then checks every dot. If nothing backs up your data, it explains the risks and the 3-2-1 rule, and suggests a
+simple way to start. [AGENTS.md](AGENTS.md) is the procedure it follows.
 
 **Or by hand.** You need Python 3.11 or later.
 
@@ -124,18 +144,18 @@ If you set `listen` to listen on the network, browsers must sign in. Choose how 
 [auth]
 mode = "builtin"
 password = "file:/etc/statusdots/password-hash"   # a reference to the HASH, never the password
-# utilisateur = "admin"
-# duree_session = 168             # hours
-# cookie_securise = true          # when the service is only reached over HTTPS
+# user = "admin"
+# duration_session = 168          # hours
+# secure_cookie = true            # when the service is only reached over HTTPS
 ```
 
-Create the hash with `python -m statusdots --hacher-mot-de-passe` (the password is typed twice and not shown), then store it in the file or secret the reference points to. After five failed attempts in ten minutes, an address is blocked for fifteen minutes. Changing the password ends every open session.
+Create the hash with `python -m statusdots --hash-password` (the password is typed twice and not shown), then store it in the file or secret the reference points to. After five failed attempts in ten minutes, an address is blocked for fifteen minutes. Changing the password ends every open session.
 
 ```toml
 [auth]
 mode = "proxy"
 proxies = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
-# entete = "Remote-User"
+# header = "Remote-User"
 ```
 
 With `proxy`, make the service reachable only through the proxy (firewall, or `listen` on an address the proxy alone can reach): anything else is refused. Add the public name to `hosts` (for example `hosts = ["status.example.org"]`).

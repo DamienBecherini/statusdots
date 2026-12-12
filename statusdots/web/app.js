@@ -1,6 +1,6 @@
 "use strict";
 
-const LABELS = { ok: "Tout va bien", unknown: "État unknown", warning: "À surveiller", critical: "À traiter" };
+const LABELS = { ok: "Tout va bien", unknown: "État inconnu", warning: "À surveiller", critical: "À traiter" };
 const COLORS = { ok: "#2e9e5b", unknown: "#8a8f98", warning: "#e8a33d", critical: "#d64545" };
 const openedItems = new Set();  // expanded checks, kept from one refresh to the next
 

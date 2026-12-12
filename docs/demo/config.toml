@@ -2,7 +2,7 @@
 # (modules/demo), which returns what is written here: no real machine is checked. The texts are in French,
 # like the interface.
 #
-#   python docs/demo/lancer.py            # http://127.0.0.1:8399/ , data in a temporary folder
+#   python docs/demo/launch.py            # http://127.0.0.1:8399/ , data in a temporary folder
 #
 # Names, addresses and values are made up (example.com, 192.0.2.0/24 are reserved for documentation).
 

@@ -229,7 +229,7 @@ function place() {
 }
 
 // Supervision
-const LABELS = { ok: "tout va bien", unknown: "état unknown", warning: "à surveiller", critical: "à traiter" };
+const LABELS = { ok: "tout va bien", unknown: "état inconnu", warning: "à surveiller", critical: "à traiter" };
 
 // Settings of the module: level (global: dot only; groups; problems: groups + checks to
 // watch; all: all checks), hidden (groups not shown, also excluded from the overall state),

@@ -77,10 +77,31 @@ Unsplash avec son crédit.
 Elles viennent d'une démonstration aux données inventées, à lancer sans aucune machine à surveiller :
 `python docs/demo/launch.py`, puis <http://127.0.0.1:8399/>. Elle travaille dans un dossier temporaire et ne touche
 ni à un statusdots en marche ni à ses données. Avec `UNSPLASH_ACCESS_KEY` défini, la page « Nouvel onglet » montre
-une photo Unsplash ; sans, un fond uni. `python docs/demo/captures.py` refait les captures avec un Chrome ou un Edge
+une photo Unsplash ; sans, un fond uni. `python docs/demo/screenshots.py` refait les captures avec un Chrome ou un Edge
 sans fenêtre.
 
 ## Démarrage rapide
+
+> [!WARNING]
+> **Avant de laisser un agent IA travailler sur votre ordinateur**
+>
+> - **Il agit avec les droits de votre compte** : il peut lire, modifier et supprimer vos fichiers. La « lecture
+>   seule » d'AGENTS.md est une consigne donnée à l'agent, pas une barrière technique. Un agent peut se tromper, ou
+>   être trompé par un texte qu'il lit.
+> - **Ce qu'il lit quitte votre machine** : sauf si le modèle tourne en local, les noms de fichiers, les chemins, le
+>   résultat des commandes et le contenu des fichiers qu'il ouvre sont envoyés au fournisseur du modèle, selon les
+>   conditions de ce fournisseur. Les noms de dossiers et de fichiers suffisent parfois à révéler des données
+>   personnelles (santé, famille, clients).
+> - **Avant de commencer** : vérifiez que vous avez une sauvegarde, gardez les demandes d'autorisation de l'agent
+>   activées, lisez chaque commande avant de l'accepter, et ne lancez pas l'agent en administrateur ou en root.
+>   Indiquez-lui les dossiers interdits, et bloquez-les dans ses réglages s'il le permet.
+> - **Ordinateur professionnel, ou données d'autres personnes** (clients, patients, salariés) : vérifiez d'abord que
+>   vous en avez le droit (employeur, secret professionnel, RGPD).
+> - **Vous pouvez vous passer d'agent** : l'installation à la main, plus bas, n'utilise pas d'IA, et statusdots
+>   lui-même n'en contient pas.
+>
+> Le choix de l'agent, ses autorisations et ce que vous acceptez relèvent de votre responsabilité. statusdots est
+> fourni « en l'état », sans garantie ni responsabilité, selon les termes de la [licence MIT](LICENSE).
 
 **Avec un agent IA de programmation.** Ouvrez Claude Code, Codex, Cursor ou un autre agent sur la machine à
 surveiller, et collez :
@@ -88,14 +109,15 @@ surveiller, et collez :
 ```
 Installe et configure statusdots depuis https://github.com/DamienBecherini/statusdots sur cette machine.
 Suis son AGENTS.md. Demande-moi avant tout ce qui demande un mot de passe ou des droits administrateur.
+N'ouvre pas mes fichiers personnels, et demande-moi quels dossiers sont interdits avant d'examiner la machine.
 ```
 
-Il propose d'examiner la machine (disques, dépôts, outils de sauvegarde et de synchronisation, services locaux ; en
-lecture seule) et de vous poser quelques questions (serveur à la maison, sites web, autres machines), ou de suivre
-simplement votre propre liste. Il propose les contrôles, écrit la configuration avec vous, puis vérifie chaque
-pastille. Si rien ne sauvegarde vos données, il explique les risques et la règle 3-2-1, et suggère une façon simple
-de commencer. [AGENTS.md](AGENTS.md) est la procédure qu'il suit (en anglais). Un agent exécute des commandes sur
-votre machine : relisez ce qu'il propose avant d'accepter.
+Il commence par la même mise en garde et attend votre accord. Il propose ensuite d'examiner la machine (disques,
+dépôts, outils de sauvegarde et de synchronisation, services locaux ; en lecture seule) et de vous poser quelques
+questions (serveur à la maison, sites web, autres machines), ou de suivre simplement votre propre liste. Il propose
+les contrôles, écrit la configuration avec vous, puis vérifie chaque pastille. Si rien ne sauvegarde vos données,
+il explique les risques et la règle 3-2-1, et suggère une façon simple de commencer. [AGENTS.md](AGENTS.md) est la
+procédure qu'il suit (en anglais).
 
 **Ou à la main.** Il faut Python 3.11 ou plus récent.
 
@@ -126,18 +148,18 @@ Si vous réglez `listen` pour écouter sur le réseau, les navigateurs doivent s
 [auth]
 mode = "builtin"
 password = "file:/etc/statusdots/empreinte-mdp"   # référence vers l'EMPREINTE, jamais le mot de passe
-# utilisateur = "admin"
-# duree_session = 168             # heures
-# cookie_securise = true          # si le service n'est joint qu'en HTTPS
+# user = "admin"
+# duration_session = 168          # heures
+# secure_cookie = true            # si le service n'est joint qu'en HTTPS
 ```
 
-Créez l'empreinte avec `python -m statusdots --hacher-mot-de-passe` (mot de passe saisi deux fois, sans s'afficher), puis rangez-la dans le fichier ou le secret désigné par la référence. Après cinq échecs en dix minutes, une adresse est bloquée quinze minutes. Changer le mot de passe ferme toutes les sessions ouvertes.
+Créez l'empreinte avec `python -m statusdots --hash-password` (mot de passe saisi deux fois, sans s'afficher), puis rangez-la dans le fichier ou le secret désigné par la référence. Après cinq échecs en dix minutes, une adresse est bloquée quinze minutes. Changer le mot de passe ferme toutes les sessions ouvertes.
 
 ```toml
 [auth]
 mode = "proxy"
 proxies = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
-# entete = "Remote-User"
+# header = "Remote-User"
 ```
 
 En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `listen` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hosts` (par exemple `hosts = ["etat.exemple.org"]`).

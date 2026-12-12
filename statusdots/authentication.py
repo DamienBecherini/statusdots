@@ -81,14 +81,14 @@ class Authentication:
             raise ValueError(f"[auth] mode : {self.mode!r} (possibles : {', '.join(MODES)})")
         self.user = r.get("user", "admin")
         if not NAME_VALID.match(self.user):
-            raise ValueError("[auth] utilisateur : lettres, chiffres, . _ @ - seulement")
+            raise ValueError("[auth] user : lettres, chiffres, . _ @ - seulement")
         self.password_ref = r.get("password")
         self.duration = int(float(r.get("duration_session", 168)) * 3600)
         self.secure = bool(r.get("secure_cookie", False))
         self.header = r.get("header", "Remote-User")
         self.proxies = [ipaddress.ip_network(m, strict=False) for m in r.get("proxies", [])]
         if self.mode == "proxy" and not self.proxies:
-            raise ValueError("[auth] mode proxy : liste « mandataires » vide (adresses des mandataires de confiance)")
+            raise ValueError("[auth] mode proxy : liste « proxies » vide (adresses des mandataires de confiance)")
         self._secrets = params_secrets or {}
         self._folder = Path(folder) if folder else None
         self._key = None
@@ -99,10 +99,10 @@ class Authentication:
         """Messages to log at startup (risky or incomplete configuration)."""
         network = not is_local(listen) and listen != "localhost"
         if self.mode == "none" and network:
-            return [f"[auth] mode « aucune » et écoute sur {listen} : tout appareil du réseau peut consulter et agir"]
+            return [f"[auth] mode « none » et écoute sur {listen} : tout appareil du réseau peut consulter et agir"]
         if self.mode == "builtin" and network and not self.password_ref:
-            return ["[auth] mot_de_passe absent : les navigateurs du réseau sont refusés "
-                    "(python -m statusdots --hacher-mot-de-passe)"]
+            return ["[auth] password absent : les navigateurs du réseau sont refusés "
+                    "(python -m statusdots --hash-password)"]
         return []
 
     # --- identification of a request ------------------------------------------------------------------------
@@ -130,7 +130,7 @@ class Authentication:
             return None
         value = tokens.read(self.password_ref, self._secrets)
         if value and not value.startswith("scrypt$"):
-            log.error("[auth] mot_de_passe doit désigner une empreinte scrypt (--hacher-mot-de-passe), "
+            log.error("[auth] password doit désigner une empreinte scrypt (--hash-password), "
                       "pas un mot de passe en clair : connexion impossible")
             return None
         return value
@@ -186,7 +186,7 @@ class Authentication:
                 return 429, "Trop d'essais : réessayez dans quelques minutes.", None
         fingerprint = self._fingerprint()
         if fingerprint is None:
-            return 503, "Aucun mot de passe configuré ([auth] mot_de_passe).", None
+            return 503, "Aucun mot de passe configuré ([auth] password).", None
         good_name = hmac.compare_digest(str(user).encode(), self.user.encode())
         good_password = verify(str(password), fingerprint)    # computed even when the name is wrong (same duration)
         if not (good_name and good_password):

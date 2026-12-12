@@ -7,8 +7,8 @@ statusdots itself is under the [MIT license](LICENSE). These third-party works a
 | Work | Where | License |
 |---|---|---|
 | [Feather icons](https://github.com/feathericons/feather) | `statusdots/web/vendor/feather.min.js` | MIT, see `statusdots/web/vendor/feather-LICENSE.txt` |
-| [Simple Icons](https://github.com/simple-icons/simple-icons) (Proxmox and Syncthing logos) | `statusdots/web/grandes-icones.js` | CC0 1.0 |
-| [Lucide](https://github.com/lucide-icons/lucide) (backup icon) | `statusdots/web/grandes-icones.js` | ISC, text below |
+| [Simple Icons](https://github.com/simple-icons/simple-icons) (Proxmox and Syncthing logos) | `statusdots/web/large-icons.js` | CC0 1.0 |
+| [Lucide](https://github.com/lucide-icons/lucide) (backup icon) | `statusdots/web/large-icons.js` | ISC, text below |
 
 Proxmox and Syncthing are trademarks of their respective owners. statusdots is not affiliated with them.
 

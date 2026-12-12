@@ -203,7 +203,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                 c = self._body()
                 what = c.get("what")
                 if what not in ("data", "images"):
-                    raise ValueError("« quoi » : donnees ou images")
+                    raise ValueError("« what » : data ou images")
                 current = engine.folder if what == "data" else local.folder
                 if action == "choose":
                     return self._send(200, {"path": platforms.current().choose_folder(current)})

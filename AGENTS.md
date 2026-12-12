@@ -4,6 +4,19 @@ This file is for an AI coding agent (Claude Code, Codex, Cursor…) asked to ins
 the user's machine. The human-facing documentation is [README.md](README.md). Follow the steps in order, and keep
 the user in the loop: they know what matters to them, you know how to find it on the machine.
 
+## Before you start: warn the user, get their agreement
+
+Do this before any command on the machine, in the user's language, in a few lines:
+
+- **What an agent implies**: you run commands with the rights of their account, you can make mistakes, and, unless
+  your model runs locally, everything you read (file names, paths, command output, file contents) is sent to the
+  provider of your model.
+- **What you need from them**: the folders that are off limits, whether they have a recent backup, and, on a work
+  computer or one that holds other people's data (clients, patients, employees), that they are allowed to do this.
+- **The other way**: they can install by hand (README, « Quick start ») or dictate the list of checks, with no audit.
+
+Wait for a clear yes. Without it, do not look at the machine.
+
 ## Ground rules
 
 - **Ask before anything that needs a password, administrator rights, a new account or a change to another
@@ -12,6 +25,9 @@ the user in the loop: they know what matters to them, you know how to find it on
 - **Never write a secret in a file you create, nor in the conversation.** Configuration values are references:
   `env:NAME`, `file:/path/to/file` or `sops:/path/to/file.env#NAME`. When a check needs an API key or a token,
   tell the user where to create it and where to store it, then write only the reference.
+- **Stay out of personal files.** Never open documents, photos, e-mail, browser profiles, password databases, private
+  keys or `.env` files. Never list, search or read a folder the user put off limits, and leave it out of every
+  recursive command.
 - **Discovery is read-only.** List disks, folders and installed programs; do not change them, do not scan the
   network, do not install anything the user has not agreed to.
 - **Show the configuration before writing it**, and explain each check in one line.
@@ -29,7 +45,7 @@ the user in the loop: they know what matters to them, you know how to find it on
   NAT networking, `127.0.0.1:<port>` in Windows reaches the service in WSL only if no Windows program already uses
   that port, and you cannot see Windows ports from WSL: ask the user (with the questions of 3c), or pick
   another port (8301, say; check from WSL that nothing answers on it). The Windows drives are visible as
-  `/mnt/c`, `/mnt/d`…: worth an `space` dot when no statusdots runs on Windows; `/usr/lib/wsl/drivers` is
+  `/mnt/c`, `/mnt/d`…: worth a `space` dot when no statusdots runs on Windows; `/usr/lib/wsl/drivers` is
   the C: drive again. There is no
   tray icon in WSL.
 - The port: 8300 by default. If something answers on `http://127.0.0.1:8300/` (another statusdots, another
@@ -63,8 +79,9 @@ Offer two ways, in one short question:
 
 ### 3b. Audit the machine (read-only, a few minutes at most)
 
-Read names, sizes, dates and states; never the content of files. Nothing leaves the machine. Do not scan the
-network, do not open other programs' settings beyond reading where they keep their backups.
+Read names, sizes, dates and states; never the content of personal files. What you read goes to the provider of
+your model (see « Before you start »): look only at what a check needs, and skip the folders that are off limits.
+Do not scan the network, do not open other programs' settings beyond reading where they keep their backups.
 
 | What | How to look | Check type |
 |---|---|---|
@@ -167,7 +184,7 @@ Copy `config.example.toml` to `config.toml` and fill it in. `config.toml` is ign
   Duplicati), give them the steps and the name of the environment variable or file you reference.
 - Leave `[service] listen` at its default (`127.0.0.1`) unless the user wants to open the dashboard from other
   devices. If they do, read « Signing in from the network » in the README and set up `[auth]` with them: the
-  password hash comes from `python -m statusdots --hacher-mot-de-passe`, typed by the user.
+  password hash comes from `python -m statusdots --hash-password`, typed by the user.
 - Optional sections, only if the user asks: `[alerts]` (e-mail when a dot turns red; the SMTP password is a
   reference), `[tab]`, `[[local_service]]` (local apps the new tab page can start), `[network] box` (router that
   blocks devices at night).

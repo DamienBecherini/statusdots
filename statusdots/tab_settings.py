@@ -54,7 +54,7 @@ def defaults(tab):
 def _validate(r):
     """Light check: the page is the only one writing here, but an imported JSON can be wrong."""
     if not isinstance(r, dict) or not isinstance(r.get("modules"), list) or not isinstance(r.get("background"), dict):
-        raise ValueError("réglages invalides : objet avec « modules » (liste) et « fond » attendu")
+        raise ValueError("réglages invalides : objet avec « modules » (liste) et « background » attendus")
     for m in r["modules"]:
         # Type not checked: the one of a missing module keeps its place and its settings, it is simply not shown.
         if not isinstance(m, dict) or not isinstance(m.get("type"), str) or m.get("position") not in POSITIONS:
