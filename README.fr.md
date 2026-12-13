@@ -132,7 +132,7 @@ cp config.example.toml config.toml            # Windows : copy config.example.to
 
 Ouvrez <http://127.0.0.1:8300/> pour le tableau de bord et <http://127.0.0.1:8300/tab> pour la page « Nouvel onglet ». Ajoutez `--no-icon` sous Windows pour ne pas avoir d'icône, et `--config chemin/fichier.toml` pour utiliser une autre configuration.
 
-Le service écoute sur `127.0.0.1` seulement et vérifie l'en-tête `Host`. Les requêtes de la machine elle-même sont toujours acceptées.
+Le service écoute sur `127.0.0.1` seulement et vérifie l'en-tête `Host`. Les requêtes que les programmes de la machine elle-même envoient à `127.0.0.1` ou `localhost` sont toujours acceptées, mais pas celles que relaie un mandataire installé dessus (voir plus bas).
 
 ## Se connecter depuis le réseau
 
@@ -165,6 +165,8 @@ proxies = ["192.0.2.10"]      # adresses ou réseaux (CIDR) de vos mandataires
 En mode `proxy`, ne rendez le service joignable que par le mandataire (pare-feu, ou `listen` sur une adresse que lui seul atteint) : tout le reste est refusé. Ajoutez le nom public dans `hosts` (par exemple `hosts = ["etat.exemple.org"]`).
 
 Sur un téléphone, le tableau de bord peut s'ajouter à l'écran d'accueil comme une application (Chrome : ⋮ › Ajouter à l'écran d'accueil › Installer). Son manifeste et ses deux icônes sont les seuls fichiers servis sans identification, dans tous les modes, parce qu'un navigateur les demande sans la session ; avec un mandataire, laissez aussi passer ces trois chemins sans connexion : `/static/manifest.webmanifest`, `/static/icon-192.png`, `/static/icon-512.png`.
+
+**Mandataire sur la même machine.** Les requêtes qu'il relaie viennent elles aussi de `127.0.0.1`. statusdots ne les prend pas pour des requêtes locales quand elles portent le nom public dans `Host`, ou un en-tête qu'ajoutent les mandataires (`X-Forwarded-For`, `Forwarded`, `Via`…). Caddy, Traefik et Apache font l'un ou l'autre par défaut ; avec nginx, ajoutez `proxy_set_header Host $host;` et `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. En mode `proxy` avec le mandataire sur la même machine, mettez `127.0.0.1` dans `proxies` : les requêtes de cette adresse demandent alors toujours `Remote-User`, et les programmes locaux utilisent le jeton.
 
 Les programmes qui envoient le jeton partagé (`Authorization: Bearer`, le `token` de `[service]`) sont acceptés dans tous les modes : c'est ainsi qu'un PC rend compte à un serveur.
 

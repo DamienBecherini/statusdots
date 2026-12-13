@@ -44,7 +44,7 @@ def rerun_servers(engine, remotes):
     """Full rerun on the PC: the server reruns its own as well, then its state is read again once its measurements are done."""
     for c in remotes:
         try:
-            json_api(c["url"].rstrip("/") + "/api/rerun", _authorization(c), body={}, timeout=5)
+            json_api(c["url"].rstrip("/") + "/api/rerun", _authorization(c), body={}, timeout=5, ca=c.get("ca"))
         except Unavailable as e:
             log.warning("Relance du serveur %s impossible : %s", c["url"], e)
     for waiting in (15, 45):  # the ssh checks of the server take a few seconds, the sites more
@@ -61,7 +61,7 @@ def relay_action(engine, task):
         return None
     try:
         json_api(remote["url"].rstrip("/") + "/api/action", _authorization(remote), body={"task": task},
-                 timeout=30)
+                 timeout=30, ca=remote.get("ca"))
     except Unavailable as e:
         raise ValueError(f"lancement impossible sur le serveur : {e}") from e
     log.info("Action « %s » relayée au serveur", task)
@@ -91,7 +91,8 @@ def relay_mute(engine, operation, body):
     sent = {**body, "pattern": pattern.removeprefix("remote/")}
     path = "/api/mutes/remove" if operation == "remove" else "/api/mutes"
     try:
-        answer = json_api(remote["url"].rstrip("/") + path, _authorization(remote), body=sent, timeout=20)
+        answer = json_api(remote["url"].rstrip("/") + path, _authorization(remote), body=sent, timeout=20,
+                          ca=remote.get("ca"))
     except Unavailable as e:
         raise ValueError(f"sourdine impossible à transmettre au serveur : {e}") from e
     log.info("Sourdine (%s) « %s » relayée au serveur", operation, sent["pattern"])

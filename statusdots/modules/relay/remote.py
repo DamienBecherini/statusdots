@@ -40,7 +40,8 @@ def check(p, ctx):
     else:
         try:
             state = json_api(url + "/api/heartbeat", {"Authorization": f"Bearer {token}"},
-                            body={"station": station, "summary": ctx.engine.summary_local()}, timeout=20)
+                            body={"station": station, "summary": ctx.engine.summary_local()}, timeout=20,
+                            ca=p.get("ca"))
         except Unavailable as e:
             return [Result(key, title, "critical", "jeton refusé" if "HTTP 401" in str(e) else "injoignable",
                              f"{e}\nLes pastilles du serveur (Proxmox, Syncthing…) ne sont plus affichées ici.")]

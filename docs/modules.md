@@ -23,6 +23,7 @@ name = "USB disk"
 api = 1
 checks = ["usb_disk"]             # types that can be used in [[check]]
 platforms = ["windows", "linux"]  # optional: windows, linux, macos
+data_files = ["usb_disk.json"]    # optional: files kept in the data folder, moved with it
 ```
 
 `__init__.py`:

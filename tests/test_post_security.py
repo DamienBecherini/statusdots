@@ -12,29 +12,28 @@ TOKEN = "j" * 32
 
 
 class TestRule(unittest.TestCase):
-    def allowed(self, address, authorization=""):
-        return server.write_no_origin_allowed(address, authorization, lambda: TOKEN)
+    def allowed(self, local, authorization=""):
+        return server.write_no_origin_allowed(local, authorization, lambda: TOKEN)
 
     def test_this_machine_without_token(self):
-        for a in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
-            self.assertTrue(self.allowed(a), a)
+        self.assertTrue(self.allowed(True))       # which requests count as local: test_hardening.TestFromThisMachine
 
     def test_network_without_token_refused(self):
-        self.assertFalse(self.allowed("203.0.113.25"))
-        self.assertFalse(self.allowed("203.0.113.25", "Bearer "))
-        self.assertFalse(self.allowed("203.0.113.25", "Bearer mauvais"))
+        self.assertFalse(self.allowed(False))
+        self.assertFalse(self.allowed(False, "Bearer "))
+        self.assertFalse(self.allowed(False, "Bearer mauvais"))
 
     def test_network_with_token(self):
-        self.assertTrue(self.allowed("203.0.113.25", f"Bearer {TOKEN}"))
-        self.assertTrue(self.allowed("203.0.113.25", f"bearer {TOKEN}"))
+        self.assertTrue(self.allowed(False, f"Bearer {TOKEN}"))
+        self.assertTrue(self.allowed(False, f"bearer {TOKEN}"))
 
     def test_service_token_missing(self):
-        self.assertFalse(server.write_no_origin_allowed("203.0.113.25", f"Bearer {TOKEN}", lambda: None))
+        self.assertFalse(server.write_no_origin_allowed(False, f"Bearer {TOKEN}", lambda: None))
 
     def test_token_read_only_when_needed(self):
         read = mock.Mock(return_value=TOKEN)
-        server.write_no_origin_allowed("127.0.0.1", "", read)
-        server.write_no_origin_allowed("203.0.113.25", "", read)
+        server.write_no_origin_allowed(True, "", read)
+        server.write_no_origin_allowed(False, "", read)
         read.assert_not_called()
 
 
@@ -50,7 +49,7 @@ class TestServerSeenFromTheNetwork(CaseTrial):
         p.start()
         self.addCleanup(p.stop)
         network = mock.patch.object(server, "write_no_origin_allowed",
-                                   side_effect=lambda _a, aut, j: real_server("203.0.113.25", aut, j))
+                                   side_effect=lambda _local, aut, j: real_server(False, aut, j))
         network.start()
         self.addCleanup(network.stop)
 

@@ -159,7 +159,10 @@ class ModeServer(CaseTrial):
         self.assertEqual(call(self.port, "POST", "/api/tasks", {"text": "a"})[0], 404)
 
     def test_host_declared_accepted(self):
-        self.assertEqual(call(self.port, "GET", "/api/state", headers={"Host": f"supervision:{self.port}"})[0], 200)
+        # A declared name passes the Host check (an undeclared one: 403). Under that name, a request is no longer
+        # taken for one of this machine, since a reverse proxy running on it sends exactly that: sign-in required.
+        self.assertEqual(call(self.port, "GET", "/api/state", headers={"Host": f"supervision:{self.port}"})[0], 401)
+        self.assertEqual(call(self.port, "GET", "/api/state", headers={"Host": f"other:{self.port}"})[0], 403)
 
     def test_heartbeat_requires_token(self):
         body = {"station": "pc", "summary": {"global": "ok"}}

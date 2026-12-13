@@ -3,6 +3,7 @@
 A module is a folder with:
     module.toml    id, name, api (= API), checks (provided types), platforms (optional: windows, linux, macos)
     page.js, page.css (optional): part of the module in the new tab page; `page = true` in module.toml enables it as soon as this page exists
+                   `data_files` in module.toml (optional): files the module keeps in the data folder, moved with it
     __init__.py    def create(ctx) -> dictionary, each key optional:
                      checks     {type: object with check(params, ctx)}
                      routes     [Route] of the web service
@@ -61,6 +62,7 @@ class Descriptor:
     platforms: tuple = ()
     internal: bool = False
     page: bool = False
+    data_files: tuple = ()
 
 
 @dataclass
@@ -83,7 +85,7 @@ def _read(folder, internal):
     try:
         d = tomllib.loads((folder / "module.toml").read_text(encoding="utf-8"))
         return Descriptor(d["id"], d.get("name", d["id"]), folder, int(d.get("api", 0)), tuple(d.get("checks", ())),
-                           tuple(d.get("platforms", ())), internal, bool(d.get("page")))
+                           tuple(d.get("platforms", ())), internal, bool(d.get("page")), tuple(d.get("data_files", ())))
     except (OSError, ValueError, KeyError, TypeError) as e:
         log.error("Module illisible dans %s : %s", folder, e)
         return None
@@ -196,6 +198,10 @@ class Registry:
 
     def routes(self):
         return list(self._routes)
+
+    def data_files(self):
+        """Files that the loaded modules keep in the data folder (module.toml `data_files`)."""
+        return [f for d in self._pages.values() for f in d.data_files]
 
     def start(self):
         for f in self._start:

@@ -167,7 +167,7 @@ class ServerSeenFromTheNetwork(CaseTrial, WithFingerprint):
         WithFingerprint.setUp(self)
         real = server.write_no_origin_allowed
         p = mock.patch.object(server, "write_no_origin_allowed",
-                              side_effect=lambda _a, aut, j: real("203.0.113.25", aut, j))
+                              side_effect=lambda _local, aut, j: real(False, aut, j))
         p.start()
         self.addCleanup(p.stop)
 

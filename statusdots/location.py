@@ -17,8 +17,8 @@ FIXED = (Path(os.path.expandvars(r"%LOCALAPPDATA%\supervision")) if os.name == "
         else Path(os.environ.get("STATE_DIRECTORY") or "~/.local/state/supervision").expanduser())
 FILE = FIXED / "location.json"
 MARKER = "supervision-data.txt"
-FILES_DATA = ("state.json", "history.jsonl", "preferences.json", "tab.json", "tasks.json",
-                    "exclusions.json", MARKER)
+FILES_DATA = ("state.json", "history.jsonl", "preferences.json", "tab.json", "tasks.json", "exclusions.json",
+              "mutes.json", "heartbeats.json", "selfcheck.json", "alerts-waiting.json", "proxmox-update.json", MARKER)
 EXTENSIONS_IMAGES = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 
 
@@ -72,9 +72,10 @@ def _in(p, parent):
         return False
 
 
-def move_data(current, target, action):
+def move_data(current, target, action, extra=()):
     """action: "move" (empty target or without data), "use" (keep those of the target),
-    "replace" (copy ours over them; those of the target are kept as .avant-YYYYMMDD-HHMM)."""
+    "replace" (copy ours over them; those of the target are kept as .avant-YYYYMMDD-HHMM).
+    extra: names of the files that the loaded modules keep in the data folder (module.toml `data_files`)."""
     current, target = Path(current), Path(os.path.expandvars(target))
     target.mkdir(parents=True, exist_ok=True)
     if action == "use":
@@ -83,7 +84,7 @@ def move_data(current, target, action):
         return "Les données déjà présentes dans le dossier seront utilisées ; les actuelles restent à leur place."
     timestamp = datetime.now().strftime("%Y%m%d-%H%M")
     copies = []
-    for name in FILES_DATA:
+    for name in dict.fromkeys((*FILES_DATA, *(n for n in extra if n and Path(n).name == n))):
         source, dest = current / name, target / name
         if not source.exists():
             continue

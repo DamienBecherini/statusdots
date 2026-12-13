@@ -609,10 +609,10 @@ function draw(schema) {
     ranksArrows.set(column, i + 1);
     const cls = `to ${c.classList.contains("ok") ? "" : "problem"}`, y2 = K.y + K.h, x2 = M.x + M.w / 2;
     if (i === 0 && x2 > C.x + 8 && x2 < C.x + C.w - 8)
-      lines += `<path class="${cls}" d="M${x2} ${C.y}V${y2 + 1}" marker-end="url(#pointe)"/>`;
+      lines += `<path class="${cls}" d="M${x2} ${C.y}V${y2 + 1}" marker-end="url(#tip)"/>`;
     else {  // stacked frame: starts from its left edge, goes up in the gap between columns
       const xs = C.x - 8, yc = C.y + 17, xm = x2 - 8 * i;
-      lines += `<path class="${cls}" d="M${C.x} ${yc}H${xs}V${y2 + 10 + 5 * i}H${xm}V${y2 + 1}" marker-end="url(#pointe)"/>`;
+      lines += `<path class="${cls}" d="M${C.x} ${yc}H${xs}V${y2 + 10 + 5 * i}H${xm}V${y2 + 1}" marker-end="url(#tip)"/>`;
     }
   }
   svg.innerHTML = lines;

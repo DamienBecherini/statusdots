@@ -75,6 +75,9 @@ class RegistryTrial:
     def page_file(self, _ident, _name):
         return None
 
+    def data_files(self):
+        return []
+
 
 class CaseTrial(unittest.TestCase):
     def setUp(self):

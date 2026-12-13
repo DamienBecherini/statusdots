@@ -4,6 +4,10 @@ Standalone (standard library only): the `git` check runs it as is on the Windows
 `python3 -` in WSL for the Linux repositories.
 
 Usage: python git_reading.py <root>[:depth] ...   → JSON on the standard output
+
+The configuration of a repository can name commands that git runs by itself. core.fsmonitor would run at each
+`git status` of a repository found under the roots (a downloaded one, for example): it is turned off here. Filters
+(`filter.*.clean`) can still run: watch only your own repositories.
 """
 import json
 import os
@@ -14,7 +18,7 @@ _NO_WIN = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def _git(repo, *args):
-    r = subprocess.run(["git", "-C", repo, *args], capture_output=True, timeout=60,
+    r = subprocess.run(["git", "-c", "core.fsmonitor=false", "-C", repo, *args], capture_output=True, timeout=60,
                        creationflags=_NO_WIN)
     return r.returncode, r.stdout.decode("utf-8", "replace")
 

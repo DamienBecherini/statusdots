@@ -128,7 +128,7 @@ cp config.example.toml config.toml            # Windows: copy config.example.tom
 
 Open <http://127.0.0.1:8300/> for the dashboard and <http://127.0.0.1:8300/tab> for the new tab page. Add `--no-icon` on Windows to run without the tray icon, and `--config path/to/file.toml` to use another configuration.
 
-The service listens on `127.0.0.1` only and checks the `Host` header. Requests from the machine itself are always accepted.
+The service listens on `127.0.0.1` only and checks the `Host` header. Requests that programs of the machine itself send to `127.0.0.1` or `localhost` are always accepted, but not those relayed by a reverse proxy running on it (see below).
 
 ## Signing in from the network
 
@@ -161,6 +161,8 @@ proxies = ["192.0.2.10"]      # addresses or networks (CIDR) of your proxies
 With `proxy`, make the service reachable only through the proxy (firewall, or `listen` on an address the proxy alone can reach): anything else is refused. Add the public name to `hosts` (for example `hosts = ["status.example.org"]`).
 
 On a phone, the dashboard can be added to the home screen as an application (Chrome: ⋮ › Add to home screen › Install). Its manifest and its two icons are the only files served without identification, in every mode, because a browser fetches them without the session; with a proxy, let these three paths through without sign-in too: `/static/manifest.webmanifest`, `/static/icon-192.png`, `/static/icon-512.png`.
+
+**Reverse proxy on the same machine.** The requests it relays come from `127.0.0.1` too. statusdots does not take them for local requests when they carry the public name in `Host`, or a header that proxies add (`X-Forwarded-For`, `Forwarded`, `Via`…). Caddy, Traefik and Apache do one or the other by default; with nginx, add `proxy_set_header Host $host;` and `proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;`. In `proxy` mode with the proxy on the same machine, put `127.0.0.1` in `proxies`: the requests from that address then always need `Remote-User`, and local programs use the token.
 
 Programs that send the shared token (`Authorization: Bearer`, the `token` of `[service]`) are accepted in every mode: this is how a PC reports to a server.
 

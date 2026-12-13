@@ -284,7 +284,7 @@ addEventListener("resize", closeBubbleSup);
 function counters(toWatch, muted = 0) {
   const n = states => toWatch.filter(c => states.includes(c.state)).length;
   const items = [["critical", n(["critical", "offline"]), "à traiter"], ["warning", n(["warning", "slow"]), "à surveiller"],
-                 ["unknown", n(["unknown"]), "unknown"]].filter(([, num]) => num);
+                 ["unknown", n(["unknown"]), "inconnu"]].filter(([, num]) => num);
   const mutedHtml = muted ? `<span class="counter muted">${MUTED_ICON}${muted} en sourdine</span>` : "";
   if (!items.length) return '<span class="counter ok">tout va bien</span>' + mutedHtml;
   return items.map(([state, num, label]) => `<span class="counter ${state}">${num} ${label}</span>`).join("") + mutedHtml;
@@ -433,7 +433,7 @@ async function updateSupervision(el, state) {
     el.innerHTML = `<span class="actions-sup"><button type="button" class="rerun-sup${el._rerun ? " runs" : ""}" title="Relancer les contrôles maintenant">` +
                    `${icon("refresh-cw")}</button></span>` +
                    `<div class="content-sup">${html}</div>`;
-    el.title = `Supervision : ${LABELS[global]}. Cliquer pour ouvrir le table de bord.`;
+    el.title = `Supervision : ${LABELS[global]}. Cliquer pour ouvrir le tableau de bord.`;
     el.querySelector(".rerun-sup").addEventListener("click", ev => rerunSupervision(el, ev.currentTarget));
     handlesModule(el, ".content-sup");
     stackCards(el);

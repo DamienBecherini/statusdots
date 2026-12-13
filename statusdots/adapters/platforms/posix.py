@@ -97,8 +97,8 @@ class Posix:
         subprocess.Popen([program, str(path)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
     def trash(self, paths):
-        if shutil.which("gib"):
-            command = ["gib", "trash", *paths]
+        if shutil.which("gio"):
+            command = ["gio", "trash", *paths]
         elif shutil.which("trash"):
             command = ["trash", *paths]
         else:

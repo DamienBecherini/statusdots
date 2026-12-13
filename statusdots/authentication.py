@@ -7,7 +7,8 @@
                     otherwise the request is refused.
   none              no identification (warning at startup when the service listens on the network).
 
-Always accepted, whatever the mode: this machine itself (127.0.0.1, ::1) and the programs that present the
+Always accepted, whatever the mode: the programs of this machine itself that talk to the service directly
+(see from_this_machine; not the requests relayed by a reverse proxy running on it), and the programs that present the
 shared token ("Authorization: Bearer", see server.write_no_origin_allowed).
 
   [auth]
@@ -37,6 +38,9 @@ MODES = ("builtin", "proxy", "none")
 COOKIE = "statusdots_session"
 NAME_VALID = re.compile(r"^[A-Za-z0-9._@-]{1,64}$")
 ATTEMPTS_MAX, WIN, BLOCKING = 5, 600, 900      # 5 failures in 10 min: address blocked for 15 min
+# Headers that a reverse proxy adds to the requests it relays (Caddy, Traefik and Apache add some by default).
+RELAY_HEADERS = ("Forwarded", "X-Forwarded-For", "X-Forwarded-Host", "X-Forwarded-Proto", "X-Real-IP", "Via")
+LOCAL_NAMES = ("127.0.0.1", "localhost", "[::1]")
 SCRYPT = {"n": 2 ** 15, "r": 8, "p": 1}
 MEMORY_MAX = 64 * 1024 * 1024
 log = logging.getLogger(__name__)
@@ -66,6 +70,16 @@ def is_local(address):
     return address in ("127.0.0.1", "::1") or address.startswith("::ffff:127.")
 
 
+def from_this_machine(address, headers, port):
+    """Request of a program of this machine talking to the service directly: local address, Host 127.0.0.1,
+    localhost or [::1], and none of the headers a reverse proxy adds. A request relayed by a proxy that runs on this
+    machine also comes from 127.0.0.1: counted as local, anyone who reaches the proxy would skip the sign-in."""
+    if not is_local(address) or any(headers.get(h) for h in RELAY_HEADERS):
+        return False
+    host = (headers.get("Host") or "").lower()
+    return host in {f"{n}:{port}" for n in LOCAL_NAMES} or (port == 80 and host in LOCAL_NAMES)
+
+
 def next_safe(following):
     """Page to return to after signing in: a path of this service only (no redirection to another site)."""
     if isinstance(following, str) and following.startswith("/") and not following.startswith("//") and "\\" not in following:
@@ -92,7 +106,7 @@ class Authentication:
         self._secrets = params_secrets or {}
         self._folder = Path(folder) if folder else None
         self._key = None
-        self._failures, self._lock = {}, threading.Lock()
+        self._failures, self._blocked, self._lock = {}, {}, threading.Lock()
 
     # --- startup ---------------------------------------------------------------------------------------------
     def warnings(self, listen):
@@ -111,13 +125,14 @@ class Authentication:
         if self.mode == "none":
             return "anonymous"
         if self.mode == "proxy":
-            if not self._from_proxy(address):
+            if not self.from_proxy(address):
                 return None
             value = (headers.get(self.header) or "").strip()
             return value if value and NAME_VALID.match(value) else None
         return self._session(headers.get("Cookie", ""))
 
-    def _from_proxy(self, address):
+    def from_proxy(self, address):
+        """Does the request come from one of the declared proxies (`proxies`)?"""
         try:
             ip = ipaddress.ip_address(address.removeprefix("::ffff:") if address.startswith("::ffff:") else address)
         except ValueError:
@@ -164,8 +179,10 @@ class Authentication:
             return None
         if COOKIE not in jar:
             return None
-        user, _, remaining = jar[COOKIE].value.partition(".")
-        expire, _, signature = remaining.partition(".")
+        parts = jar[COOKIE].value.rsplit(".", 2)     # the name may contain dots: read from the right
+        if len(parts) != 3:
+            return None
+        user, expire, signature = parts
         fingerprint = self._fingerprint()
         if not (fingerprint and user == self.user and expire.isdigit() and int(expire) > time.time()):
             return None
@@ -178,28 +195,42 @@ class Authentication:
     def connect(self, address, user, password):
         """(HTTP code, message, Set-Cookie header or None). Repeated failures: address blocked for a while."""
         now = time.time()
-        with self._lock:
-            failures = [t for t in self._failures.get(address, []) if now - t < WIN + BLOCKING]
-            self._failures[address] = failures
-            recent = [t for t in failures if now - t < WIN]
-            if len(recent) >= ATTEMPTS_MAX and now - recent[-1] < BLOCKING:
-                return 429, "Trop d'essais : réessayez dans quelques minutes.", None
+        too_many = 429, "Trop d'essais : réessayez dans quelques minutes.", None
         fingerprint = self._fingerprint()
         if fingerprint is None:
             return 503, "Aucun mot de passe configuré ([auth] password).", None
+        with self._lock:
+            self._forget_old(now)
+            if now < self._blocked.get(address, 0):
+                return too_many
+            failures = self._failures.setdefault(address, [])
+            if len(failures) >= ATTEMPTS_MAX:      # attempts still being checked at the same time
+                return too_many
+            failures.append(now)                   # counted before the check, removed if it succeeds
         good_name = hmac.compare_digest(str(user).encode(), self.user.encode())
         good_password = verify(str(password), fingerprint)    # computed even when the name is wrong (same duration)
         if not (good_name and good_password):
             with self._lock:
-                self._failures.setdefault(address, []).append(now)
+                if len(self._failures.get(address, [])) >= ATTEMPTS_MAX:
+                    self._blocked[address] = time.time() + BLOCKING
             log.warning("Connexion refusée depuis %s", address)
             return 401, "Nom ou mot de passe incorrect.", None
         with self._lock:
             self._failures.pop(address, None)
+            self._blocked.pop(address, None)
         expire = str(int(now) + self.duration)
         value = f"{self.user}.{expire}.{self._signature(self.user, expire, fingerprint)}"
         log.info("Connexion de %s depuis %s", self.user, address)
         return 200, "ok", self._cookie(value, self.duration)
+
+    def _forget_old(self, now):
+        """Failures older than WIN and finished blockings are forgotten (call with the lock held)."""
+        for address in list(self._failures):
+            self._failures[address] = [t for t in self._failures[address] if now - t < WIN]
+            if not self._failures[address]:
+                del self._failures[address]
+        for address in [a for a, until in self._blocked.items() if until <= now]:
+            del self._blocked[address]
 
     def disconnect(self):
         return self._cookie("", 0)

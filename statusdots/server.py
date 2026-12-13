@@ -46,7 +46,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 from . import location, tokens
-from .authentication import Authentication, is_local, next_safe
+from .authentication import Authentication, from_this_machine, next_safe
 from .events import MAX_SUBSCRIBERS, broadcast
 from .adapters import platforms
 from .registry import Request
@@ -58,15 +58,34 @@ log = logging.getLogger(__name__)
 # applies, and nothing else is opened.
 INSTALLABLE = {"/static/manifest.webmanifest", "/static/icon-192.png", "/static/icon-512.png"}
 mimetypes.add_type("application/manifest+json", ".webmanifest")
+# Served with "nosniff": a script or a style sheet must carry its real type, whatever the Windows registry says.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+BODY_MAX = 1_000_000     # bytes of a request body; beyond, refused without being read
+READ_TIMEOUT = 30        # seconds: a client that stops sending in the middle of a request is cut off
+# Pages shown in a frame only by this service itself; the new tab page also by the Firefox extension (moz-extension:),
+# which shows it in a frame to keep the address bar empty. Another site cannot hide a page of the service under its own.
+FRAMES = "frame-ancestors 'self'"
+FRAMES_TAB = "frame-ancestors 'self' moz-extension:"
 
 
-def write_no_origin_allowed(address, authorization, token):
+def _web_file(name):
+    """File of web/ named by a relative path of the URL, or None. Checked before the file system is touched: on
+    Windows, a path like "//host/share/x.js" would already open a network connection (SMB) to that host."""
+    parts = name.split("/")
+    if any(p in ("", ".", "..") or "\\" in p or ":" in p for p in parts):
+        return None
+    f = WEB.joinpath(*parts)
+    return f if f.is_file() else None
+
+
+def write_no_origin_allowed(local, authorization, token):
     """POST without Origin header: every browser sends one, so this is a program. Accepted from this machine itself
-    (PC: link of the notifications, local tools), or with the shared token ("Authorization: Bearer", for example the
-    PC that relays an action or a rerun to the server). Otherwise, any device of the network could run the declared
+    (`local`, see authentication.from_this_machine; PC: link of the notifications, local tools), or with the shared
+    token ("Authorization: Bearer", for example the PC that relays an action or a rerun to the server). Otherwise, any device of the network could run the declared
     actions of the server. `token`: function that reads it, called only when needed (sops: one or two seconds the
     first time)."""
-    if is_local(address):
+    if local:
         return True
     provided = authorization[7:].strip() if authorization[:7].lower() == "bearer " else ""
     if not provided:
@@ -113,8 +132,25 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
     service_token = lambda: tokens.read(svc.get("token", "SUPERVISION_TOKEN"), svc)  # noqa: E731
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = READ_TIMEOUT
+
         def log_message(self, *args):
             pass  # no log per request
+
+        def _local(self):
+            """A program of this machine talking to the service directly (not through a reverse proxy, see
+            from_this_machine); in proxy mode, never the address of a declared proxy."""
+            address = self.client_address[0]
+            relayed = auth.mode == "proxy" and auth.from_proxy(address)
+            return from_this_machine(address, self.headers, port) and not relayed
+
+        def _length(self):
+            """Length of the body announced by the client; -1 when it is unreadable or negative."""
+            try:
+                n = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                return -1
+            return n if n >= 0 else -1
 
         def _send(self, code, body, type_="application/json; charset=utf-8", cache="no-store", headers=()):
             if isinstance(body, (dict, list)):
@@ -123,6 +159,12 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             self.send_header("Content-Type", type_)
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", cache)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            if urllib.parse.urlsplit(self.path).path == "/tab":
+                self.send_header("Content-Security-Policy", FRAMES_TAB)
+            else:
+                self.send_header("Content-Security-Policy", FRAMES)
+                self.send_header("X-Frame-Options", "SAMEORIGIN")
             for name, value in headers:
                 self.send_header(name, value)
             self.end_headers()
@@ -132,7 +174,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             """Identification ([auth] section): this machine, the shared token, then the chosen mode. Refusal: a page
             redirects to the sign-in (builtin mode), the API answers 401 (the pages reload, see events.js)."""
             address = self.client_address[0]
-            if write_no_origin_allowed(address, self.headers.get("Authorization", ""), service_token):
+            if write_no_origin_allowed(self._local(), self.headers.get("Authorization", ""), service_token):
                 return False
             if auth.identifier(address, self.headers):
                 return False
@@ -185,13 +227,13 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             if self.headers.get("Host") in hosts_ok and (
                     self.command == "GET" or origin in origins
                     or (origin is None and write_no_origin_allowed(
-                        self.client_address[0], self.headers.get("Authorization", ""), service_token))):
+                        self._local(), self.headers.get("Authorization", ""), service_token))):
                 return False
             self._send(403, {"error": "hôte refusé"})
             return True
 
         def _body(self, maximum=4096):
-            length = min(int(self.headers.get("Content-Length") or 0), maximum)
+            length = min(max(self._length(), 0), maximum)
             body = json.loads(self.rfile.read(length) or b"{}")
             if not isinstance(body, dict):
                 raise ValueError("objet JSON attendu")
@@ -217,7 +259,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                         if c["action"] not in ("move", "use", "replace"):
                             raise ValueError("action inconnue")
                         engine.save_now()  # last results written before the copy
-                        message = location.move_data(current, c["path"], c["action"])
+                        message = location.move_data(current, c["path"], c["action"], engine.registry.data_files())
                     else:
                         if c["action"] not in ("merge", "use"):
                             raise ValueError("action inconnue")
@@ -325,9 +367,8 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
                     return self._send(404, {"error": "not_found"})
                 return self._send(200, f.read_bytes(), ("text/javascript" if name.endswith(".js") else "text/css") + "; charset=utf-8")
             pages = {"/": "index.html", "/index.html": "index.html", "/tab": "tab.html"}
-            name = pages.get(url.path) or url.path.removeprefix("/static/")
-            file = (WEB / name).resolve()
-            if WEB.resolve() not in file.parents or not file.is_file():
+            file = _web_file(pages.get(url.path) or url.path.removeprefix("/static/"))
+            if not file:
                 return self._send(404, {"error": "not_found"})
             type_ = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
             if type_.startswith("text/") or type_ == "application/javascript":
@@ -335,10 +376,15 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             self._send(200, file.read_bytes(), type_)
 
         def do_POST(self):
-            # Body read beforehand: a response sent without reading it (refusal, /api/rerun) makes Windows cut the connection.
-            length = int(self.headers.get("Content-Length") or 0)
-            if length <= 1_000_000:
-                self.rfile = io.BytesIO(self.rfile.read(length))
+            # Body read beforehand: a response sent without reading it (refusal, /api/rerun) makes Windows cut the
+            # connection. A length that is negative, unreadable or too large: refused without reading anything.
+            length = self._length()
+            if length < 0 or length > BODY_MAX:
+                self.close_connection = True
+                return self._send(400 if length < 0 else 413,
+                                  {"error": "longueur invalide" if length < 0 else "corps de la requête trop volumineux"},
+                                  headers=[("Connection", "close")])
+            self.rfile = io.BytesIO(self.rfile.read(length))
             if self._route_handled():
                 return
             if self.path == "/api/rerun":
@@ -370,7 +416,7 @@ def create(engine, port, prefs=None, tab=None, restart=None, listen="127.0.0.1",
             if self.path in actions:
                 return self._send(200, actions[self.path]())
             if self.path == "/api/tab/settings":
-                length = int(self.headers.get("Content-Length") or 0)
+                length = self._length()
                 if length > 200_000:
                     return self._send(413, {"error": "réglages trop volumineux"})
                 try:

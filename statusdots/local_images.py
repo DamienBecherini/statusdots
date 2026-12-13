@@ -27,7 +27,11 @@ class LocalImages:
             return []
 
     def path(self, name):
-        """Path of an image of the folder, or None (unknown name or attempt to leave the folder)."""
+        """Path of an image of the folder, or None (unknown name or attempt to leave the folder). A plain file name
+        only, checked before the disk is touched: on Windows, "//host/share/x.jpg" would already open a network
+        connection (SMB) to that host."""
+        if not isinstance(name, str) or name in ("", ".", "..") or any(c in name for c in "/\\:"):
+            return None
         f = (self.folder / name).resolve()
         if f.parent != self.folder.resolve() or f.suffix.lower() not in EXTENSIONS or not f.is_file():
             return None

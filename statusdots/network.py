@@ -80,13 +80,14 @@ def _verify_box(host, port, timeout):
         return False
 
 
-def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=None, details=None):
+def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=None, details=None, ca=None):
     """(code, bytes of the body, duration in s). Raises Unavailable when the service does not answer.
+    ca: certificate of the authority that signed the one of the service (HTTPS with a local authority).
     info: dict filled with "expires" (epoch of the end of the HTTPS certificate, when it was checked) and
     "headers" (headers of the response, lowercase names)."""
     u = urllib.parse.urlsplit(url)
     if u.scheme == "https":
-        ctx = ssl.create_default_context()
+        ctx = ssl.create_default_context(cafile=ca)
         if fingerprint is not None or u.hostname.replace(".", "").isdigit():
             # IP address or pinned certificate: no check by the authorities (self-signed).
             ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
@@ -128,9 +129,9 @@ def fetch(url, headers=None, body=None, fingerprint=None, timeout=15, method=Non
         conn.close()
 
 
-def json_api(url, headers=None, body=None, fingerprint=None, timeout=15):
+def json_api(url, headers=None, body=None, fingerprint=None, timeout=15, ca=None):
     """JSON response of an API; HTTP code other than 2xx → Unavailable."""
-    code, content, _ = fetch(url, headers, body, fingerprint, timeout)
+    code, content, _ = fetch(url, headers, body, fingerprint, timeout, ca=ca)
     if not 200 <= code < 300:
         raise Unavailable(f"{url} : HTTP {code} {content[:200].decode('utf-8', 'replace')}")
     return json.loads(content)
