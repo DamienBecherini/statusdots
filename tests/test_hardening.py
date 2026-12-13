@@ -251,7 +251,10 @@ class TestDataMove(CaseTrial):
                  "agenda-alarms.json"]
         for n in names:
             (source / n).write_text("[]", encoding="utf-8")
-        location.move_data(source, target, "move", ["agenda-alarms.json", "../escape.json", ""])
+        fixed = self.folder / "fixed"                        # never the location.json of a service in use
+        with mock.patch.object(location, "FIXED", fixed), mock.patch.object(location, "FILE", fixed / "location.json"):
+            location.move_data(source, target, "move", ["agenda-alarms.json", "../escape.json", ""])
+            self.assertEqual(location.read()["data"], str(target))
         self.assertEqual(sorted(p.name for p in source.iterdir()), [])
         self.assertTrue(all((target / n).exists() for n in names))
         self.assertFalse((self.folder / "escape.json").exists())
